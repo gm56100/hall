@@ -12,6 +12,9 @@ const CODE_ADMIN = 'change-moi';
 // 2) Code demandé aux collègues pour proposer une diapo. Vide = pas de code.
 const CODE_COLLEGUES = '';
 
+// 3) Code de la vie scolaire : il donne accès seulement à la liste « Merci de passer à la vie scolaire ».
+const CODE_VIESCO = 'vie-scolaire';
+
 // Onglet lu par le diffuseur (celui qui est publié). Sinon : l'onglet qui a une colonne « Actif ».
 const ONGLET_ID = 1771415386;
 const DOSSIER_IMAGES = 'Hall Mexique – images';
@@ -38,7 +41,9 @@ function doGet(e) {
     const csv = v.map(r => r.map(c => /[",\n\r]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c).join(',')).join('\n');
     return ContentService.createTextOutput(csv).setMimeType(ContentService.MimeType.CSV);
   }
-  return out_({ ok: true, app: 'hall-mexique', version: 2 });
+  // ?action=viesco : la liste des élèves attendus à la vie scolaire (affichée dans le hall)
+  if (e && e.parameter && e.parameter.action === 'viesco') return out_(Object.assign({ ok: true }, getVS_()));
+  return out_({ ok: true, app: 'hall-mexique', version: 3 });
 }
 
 function doPost(e) {
@@ -63,6 +68,10 @@ function doPost(e) {
       return out_(upload_(q));
     }
     if (q.action === 'needcode') return out_({ ok: true, colleagues: !!CODE_COLLEGUES });
+    if (q.action === 'viesco') {
+      if (!admin && !(CODE_VIESCO && q.code === CODE_VIESCO)) return out_({ ok: false, error: 'Code incorrect.' });
+      return withLock_(() => out_(Object.assign({ ok: true }, q.op ? setVS_(q.op, q.name) : getVS_())));
+    }
     return out_({ ok: false, error: 'Action inconnue.' });
   } catch (err) {
     return out_({ ok: false, error: String(err && err.message || err) });
@@ -207,6 +216,25 @@ function upload_(q) {
     return { ok: false, error: "L'image est enregistrée dans ton Drive, mais Google refuse de la partager « avec le lien » (règle de l'établissement ?). La TV ne pourra pas l'afficher." };
   }
   return { ok: true, url: 'https://drive.google.com/file/d/' + file.getId() + '/view', id: file.getId(), folder: folder.getUrl() };
+}
+
+// ---------- Liste vie scolaire (gardée dans le script, vidée chaque nuit) ----------
+function todayVS_() { return Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd'); }
+function getVS_() {
+  let d = {};
+  try { d = JSON.parse(PropertiesService.getScriptProperties().getProperty('viesco') || '{}'); } catch (err) {}
+  if (d.day !== todayVS_()) d = { names: [], day: todayVS_(), at: '' };   // nouvelle journée : liste vide
+  return { names: d.names || [], day: d.day, at: d.at || '' };
+}
+function setVS_(op, name) {
+  const d = getVS_();
+  name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (op === 'add' && name && !d.names.some(n => n.toLowerCase() === name.toLowerCase()) && d.names.length < 60) d.names.push(name);
+  if (op === 'remove') d.names = d.names.filter(n => n !== name);
+  if (op === 'clear') d.names = [];
+  d.at = new Date().toISOString();
+  PropertiesService.getScriptProperties().setProperty('viesco', JSON.stringify(d));
+  return d;
 }
 
 // ---------- Outils ----------
