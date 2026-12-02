@@ -125,6 +125,7 @@
 <div id="status"></div>
 <script>
 (() => {
+  const VERSION = 'v2026-12-02b';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Feuilles par défaut (l'adresse dans Fully reste courte) ; ?prog= et ?anniv= les remplacent si besoin
   const PROG_URL   = P.get('prog') || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT42bAyACMHqXgnFVw5CDeSgUAff1H_v1rK75a70c3mBtBL6ilbSNTA8o_3w4hfSNIArRk6JZMST0dk/pub?gid=1771415386&single=true&output=csv';
@@ -288,6 +289,19 @@
 
   // ---------- Anniversaires ----------
   let anniv = [];
+  // ---------- Mise à jour automatique : si le site a une nouvelle version, on recharge entre deux diapos ----------
+  let newVersion = false;
+  async function checkVersion() {
+    try {
+      const m = (await fetchText(location.pathname)).match(/const VERSION = '([^']+)'/);
+      if (m && m[1] !== VERSION) { newVersion = true; log('nouvelle version ' + m[1] + ' : rechargement à la prochaine diapo'); }
+    } catch {}
+  }
+  // Rechargement qui contourne le cache du navigateur (sinon il pourrait remettre l'ancienne page)
+  function freshReload() {
+    const u = new URL(location.href); u.searchParams.set('_v', Date.now()); location.replace(u);
+  }
+
   // ---------- Vie scolaire : élèves attendus (liste tenue sur vie-scolaire.html) ----------
   let viesco = { names: [] };
   try { viesco = JSON.parse(localStorage.getItem('hm-viesco') || '{"names":[]}'); } catch {}
@@ -523,7 +537,8 @@
     log(`diapo ${idx + 1} : ${s.type}${s.title ? ' – ' + s.title : ''}`);
 
     // Rechargement complet périodique, entre deux diapos
-    if (FULL_H > 0 && Date.now() - started > FULL_H * 3_600_000 && navigator.onLine) { location.reload(); return; }
+    if (newVersion && navigator.onLine) { freshReload(); return; }   // nouvelle version du site
+    if (FULL_H > 0 && Date.now() - started > FULL_H * 3_600_000 && navigator.onLine) { freshReload(); return; }
 
     const untilEnd = s.type === 'video' && !s.dur && L.video;
     const dur = (s.dur || DEF_DUR) * 1000;
@@ -593,6 +608,7 @@
     setInterval(loadProgram, PROG_REFRESH_MS);
     setInterval(loadAnniv, ANNIV_REFRESH_MS);
     setInterval(loadViesco, 30_000);
+    setInterval(checkVersion, 5 * 60_000);
   })();
 })();
 </script>
