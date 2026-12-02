@@ -59,7 +59,7 @@
   const API_DEFAULT = 'https://script.google.com/macros/s/AKfycbxZ0iMPUQ81Zq8uL9cBjomAkW9zrTHyJ_lJgWc_Kb74YbQF8x9BhmoWQb3HlE7ZK8OQ/exec';
   const P = new URLSearchParams(location.search);
   const DEMO = P.get('demo') === '1';
-  const API = P.get('api') || localStorage.getItem('hm-api') || API_DEFAULT;
+  const API = P.get('api') || API_DEFAULT;   // l'adresse intégrée passe avant celle gardée par le navigateur
   let CODE = localStorage.getItem('hm-code-vs') || '';
   let names = [], busy = 0;
   const $app = document.getElementById('app');
@@ -91,7 +91,7 @@
       <div class="err">${esc(msg || '')}</div>
       <button class="btn primary" style="margin-top:14px">Entrer</button></form>`;
     $app.querySelector('form').onsubmit = async (e) => {
-      e.preventDefault(); CODE = $('c').value;
+      e.preventDefault(); CODE = $('c').value.trim();
       try { const j = await api({}); localStorage.setItem('hm-code-vs', CODE); names = j.names; main(); }
       catch (err) { login(err.message); }
     };
