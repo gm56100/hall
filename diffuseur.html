@@ -9,7 +9,7 @@
   Il lit un PROGRAMME (feuille Google, une ligne = une diapo) et enchaîne les diapos.
 
   Colonnes reconnues dans la feuille (l'ordre n'a pas d'importance, le nom suffit) :
-    Type     Image | Vidéo | YouTube | Page web | Genially | Annonce | Anniversaires
+    Type     Image | Vidéo | YouTube | Page web | Genially | Annonce | Anniversaires | Météo
     Lien     adresse de l'image / vidéo / page (liens Google Drive et YouTube acceptés)
     Durée    en secondes (vide = 15 s ; pour une vidéo, vide = jusqu'à la fin)
     Début    date (JJ/MM/AAAA) à partir de laquelle la diapo passe (facultatif)
@@ -64,6 +64,27 @@
   .anniv li:nth-child(4n+3) { color:var(--jaune); } .anniv li:nth-child(4n+4) { color:var(--magenta); }
   .anniv .logo { position:absolute; left:3vw; top:3vh; width:13vw; }
   .confetti { position:absolute; border-radius:50%; opacity:.18; }
+
+  /* Diapo météo */
+  .meteo { background:linear-gradient(160deg,#eaf4fc 0%,#fff 60%); color:var(--ink); display:flex; flex-direction:column; }
+  .meteo .stripe { height:1.4vh; flex:none;
+    background:linear-gradient(90deg,var(--magenta) 0 25%,var(--jaune) 25% 50%,var(--vert) 50% 75%,var(--bleu) 75%); }
+  .meteo .body { flex:1; display:flex; flex-direction:column; padding:5vh 5vw 4vh; gap:4vh; position:relative; }
+  .meteo .logo { position:absolute; right:3vw; top:3vh; width:11vw; }
+  .meteo .now { display:flex; align-items:center; gap:4vw; }
+  .meteo .now .ico { font-size:22vh; line-height:1; }
+  .meteo .now h1 { margin:0; font-size:5vh; font-weight:800; color:var(--bleu); }
+  .meteo .now .temp { font-size:16vh; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
+  .meteo .now .desc { font-size:4vh; font-weight:700; margin-top:.5vh; }
+  .meteo .now .more { font-size:2.8vh; color:var(--muted); margin-top:1vh; }
+  .meteo .days { flex:1; display:grid; grid-template-columns:repeat(5,1fr); gap:1.6vw; }
+  .meteo .day { background:#fff; border-radius:2vh; box-shadow:0 .5vh 2vh rgba(0,40,90,.12); display:flex; flex-direction:column;
+    align-items:center; justify-content:center; padding:2vh 1vw; text-align:center; }
+  .meteo .day .n { font-size:3.2vh; font-weight:800; color:var(--bleu); }
+  .meteo .day .i { font-size:9vh; line-height:1.15; }
+  .meteo .day .t { font-size:4.2vh; font-weight:800; font-variant-numeric:tabular-nums; }
+  .meteo .day .t span { color:var(--muted); font-weight:600; }
+  .meteo .day .p { font-size:2.5vh; color:var(--muted); margin-top:.6vh; }
 
   /* Encart permanent logo + heure */
   #encart { position:fixed; z-index:10; display:flex; align-items:center; gap:1.4vh; background:rgba(255,255,255,.94);
@@ -189,6 +210,7 @@
   function detectType(t, url) {
     const n = norm(t);
     if (n.includes('anniv')) return 'anniv';
+    if (n.includes('meteo')) return 'meteo';
     if (n.includes('annonce') || n.includes('texte') || n.includes('message')) return 'text';
     if (n.includes('youtube') || n.includes('live') || /youtu\.?be/.test(url)) return 'youtube';
     if (n.includes('genially') || /genial\.?ly/.test(url)) return 'genially';
@@ -256,6 +278,31 @@
     return { list, weekend };
   }
 
+  // ---------- Météo (Open-Meteo, gratuit, sans clé) ----------
+  const METEO_LAT = Number(P.get('lat') || 47.75), METEO_LON = Number(P.get('lon') || -3.37);
+  const METEO_VILLE = P.get('ville') || 'Lorient';
+  let meteo = null;
+  try { meteo = JSON.parse(localStorage.getItem('hm-meteo') || 'null'); } catch {}
+  async function loadMeteo() {
+    try {
+      const u = `https://api.open-meteo.com/v1/forecast?latitude=${METEO_LAT}&longitude=${METEO_LON}` +
+        '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,is_day' +
+        '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset' +
+        '&timezone=Europe%2FParis&forecast_days=6';
+      const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+      meteo = await r.json(); meteo.fetched = Date.now();
+      localStorage.setItem('hm-meteo', JSON.stringify(meteo));
+    } catch (e) { log('météo indisponible (' + e.message + ')'); }
+  }
+  // Codes météo WMO -> [emoji jour, emoji nuit, libellé]
+  function wmo(c) {
+    const T = [[[0], '☀️', '🌙', 'Ensoleillé'], [[1], '🌤️', '🌙', 'Peu nuageux'], [[2], '⛅', '☁️', 'Éclaircies'], [[3], '☁️', '☁️', 'Couvert'],
+      [[45, 48], '🌫️', '🌫️', 'Brouillard'], [[51, 53, 55, 56, 57], '🌦️', '🌧️', 'Bruine'], [[61, 63, 66, 80, 81], '🌧️', '🌧️', 'Pluie'],
+      [[65, 67, 82], '🌧️', '🌧️', 'Forte pluie'], [[71, 73, 75, 77, 85, 86], '🌨️', '🌨️', 'Neige'], [[95, 96, 99], '⛈️', '⛈️', 'Orage']];
+    return T.find(t => t[0].includes(c)) || T[3];
+  }
+  const meteoOk = () => meteo && meteo.daily && Date.now() - (meteo.fetched || 0) < 12 * 3_600_000;
+
   // ---------- Liste des diapos à diffuser maintenant ----------
   function playlist(withAuto = true) {
     const t = todayNum();
@@ -263,7 +310,7 @@
     if (!list.length && FALLBACK_URL) list.push({ type: 'genially', url: FALLBACK_URL, dur: FALLBACK_DUR, auto: true });
     if (withAuto && ANNIV_SLIDE && !list.some(s => s.type === 'anniv') && birthdaysToday().list.length)
       list.push({ type: 'anniv', dur: ANNIV_DUR, auto: true });
-    return list.filter(s => s.type !== 'anniv' || birthdaysToday().list.length);
+    return list.filter(s => (s.type !== 'anniv' || birthdaysToday().list.length) && (s.type !== 'meteo' || meteoOk()));
   }
 
   // ---------- Construction d'une diapo ----------
@@ -273,7 +320,11 @@
   let logoSrc = '';
   const logoImg = (cls) => logoSrc ? `<img class="${cls}" src="${logoSrc}" alt="">` : '';
 
+  // Les lecteurs YouTube restent ouverts (cachés) entre deux passages, comme dans Genially :
+  // recréer le lecteur à chaque tour relance une publicité à chaque fois.
+  const keep = new Map();
   function build(s) {
+    if (s.type === 'youtube' && keep.has(s.url)) { const K = keep.get(s.url); K.ready = Promise.resolve(); return K; }
     const L = document.createElement('div'); L.className = 'layer';
     let ready;   // promesse résolue quand la diapo est prête (ou rejetée si elle est cassée)
     const onLoad = (el, ev = 'load') => new Promise((res, rej) => { el.addEventListener(ev, res, { once: true }); el.addEventListener('error', rej, { once: true }); });
@@ -296,11 +347,11 @@
       }
     } else if (s.type === 'youtube') {
       const id = ytId(s.url), ch = ytChannel(s.url);
-      const base = id ? `https://www.youtube.com/embed/${id}?playlist=${id}&loop=1&` : ch ? `https://www.youtube.com/embed/live_stream?channel=${ch}&` : '';
+      const base = id ? `https://www.youtube-nocookie.com/embed/${id}?playlist=${id}&loop=1&` : ch ? `https://www.youtube-nocookie.com/embed/live_stream?channel=${ch}&` : '';
       if (!base) return null;
       const f = document.createElement('iframe'); f.allow = 'autoplay; encrypted-media; fullscreen';
       f.src = base + `autoplay=1&mute=${SOUND ? 0 : 1}&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3`;
-      L.append(f); ready = onLoad(f);
+      L.append(f); ready = onLoad(f); L.keep = s.url; keep.set(s.url, L);
     } else if (s.type === 'genially' || s.type === 'web') {
       const f = document.createElement('iframe'); f.allow = 'autoplay; fullscreen; encrypted-media';
       if (s.type === 'genially') f.className = 'genially';
@@ -308,6 +359,32 @@
     } else if (s.type === 'text') {
       L.classList.add('annonce');
       L.innerHTML = `<div class="stripe"></div><div class="body">${s.title ? `<h1>${esc(s.title)}</h1>` : ''}<p>${esc(s.text || '')}</p></div>${logoImg('logo')}`;
+      ready = Promise.resolve();
+    } else if (s.type === 'meteo') {
+      if (!meteoOk()) return null;
+      const c = meteo.current, d = meteo.daily, [ , dayI, nightI, lab] = wmo(c.weather_code);
+      const r = (x) => Math.round(x);
+      const today = paris(); const key = `${today.y}-${String(today.m).padStart(2,'0')}-${String(today.d).padStart(2,'0')}`;
+      let start = d.time.indexOf(key); if (start < 0) start = 0;
+      const wd = (iso) => { const [y, m, dd] = iso.split('-').map(Number);
+        const t = new Intl.DateTimeFormat('fr-FR', { weekday:'long', day:'numeric', timeZone:'UTC' }).format(new Date(Date.UTC(y, m - 1, dd)));
+        return t.charAt(0).toUpperCase() + t.slice(1); };
+      const hm = (iso) => iso.slice(11, 16).replace(':', 'h');
+      const days = [];
+      for (let i = start; i < Math.min(d.time.length, start + 5); i++) {
+        const [, ic, , lb] = wmo(d.weather_code[i]);
+        days.push(`<div class="day"><div class="n">${i === start ? "Aujourd'hui" : wd(d.time[i])}</div><div class="i">${ic}</div>
+          <div class="t">${r(d.temperature_2m_max[i])}° <span>/ ${r(d.temperature_2m_min[i])}°</span></div>
+          <div class="p">${esc(lb)}<br>💧 ${d.precipitation_probability_max[i] ?? 0} % · 💨 ${r(d.wind_speed_10m_max[i])} km/h</div></div>`);
+      }
+      L.classList.add('meteo');
+      L.innerHTML = `<div class="stripe"></div><div class="body">${logoImg('logo')}
+        <div class="now"><div class="ico">${c.is_day ? dayI : nightI}</div><div>
+          <h1>Météo à ${esc(METEO_VILLE)}</h1><div class="temp">${r(c.temperature_2m)}°C</div>
+          <div class="desc">${esc(lab)}</div>
+          <div class="more">Ressenti ${r(c.apparent_temperature)}° · Vent ${r(c.wind_speed_10m)} km/h (rafales ${r(c.wind_gusts_10m)}) · ☀️ ${hm(d.sunrise[start])} – ${hm(d.sunset[start])}</div>
+        </div></div>
+        <div class="days">${days.join('')}</div></div>`;
       ready = Promise.resolve();
     } else if (s.type === 'anniv') {
       const { list, weekend } = birthdaysToday();
@@ -329,16 +406,19 @@
   }
 
   // ---------- Enchaînement ----------
-  let idx = -1, current = null, timer = null;
+  let idx = -1, current = null, timer = null, zTop = 1;
   async function prepareNext() {
     const list = playlist();
+    for (const [url, K] of keep) if (!list.some(s => s.type === 'youtube' && s.url === url) && K !== current) {
+      K.querySelectorAll('iframe').forEach(f => f.src = 'about:blank'); K.remove(); keep.delete(url);
+    }
     if (!list.length) return null;
     for (let tries = 0; tries < list.length; tries++) {
       idx = (idx + 1) % list.length;
       const s = list[idx], L = build(s);
       if (!L) { log(`diapo ${idx + 1} ignorée (lien non reconnu)`); continue; }
       try { await L.ready; return { s, L }; }
-      catch (e) { log(`diapo ${idx + 1} sautée (${e.message || 'erreur'})`); L.remove(); }
+      catch (e) { log(`diapo ${idx + 1} sautée (${e.message || 'erreur'})`); if (L.keep) keep.delete(L.keep); L.remove(); }
     }
     return null;
   }
@@ -349,10 +429,11 @@
     }
     const { s, L } = next;
     // Fondu par le noir : l'ancienne diapo s'efface, puis la nouvelle apparaît (pas de textes superposés)
-    const old = current; current = L;
-    if (old) { old.classList.remove('on'); setTimeout(() => { old.querySelectorAll('iframe').forEach(f => f.src = 'about:blank'); old.remove(); }, 700); }
+    const old = current === L ? null : current; current = L;
+    if (old) { old.classList.remove('on'); if (!old.keep) setTimeout(() => { old.querySelectorAll('iframe').forEach(f => f.src = 'about:blank'); old.remove(); }, 700); }
+    L.style.zIndex = ++zTop;   // premier plan (sans déplacer l'iframe, ce qui la rechargerait)
     setTimeout(() => { L.classList.add('on'); if (L.video) L.video.play().catch(() => {}); }, old ? 500 : 0);
-    $('encart').classList.toggle('hide', s.type === 'text' || s.type === 'anniv');
+    $('encart').classList.toggle('hide', s.type === 'text' || s.type === 'anniv' || s.type === 'meteo');
     log(`diapo ${idx + 1} : ${s.type}${s.title ? ' – ' + s.title : ''}`);
 
     // Rechargement complet périodique, entre deux diapos
@@ -396,7 +477,8 @@
   // ---------- Démarrage ----------
   (async () => {
     keepAwake();
-    await Promise.all([loadLogo(), loadProgram(), loadAnniv()]);
+    await Promise.all([loadLogo(), loadProgram(), loadAnniv(), loadMeteo()]);
+    setInterval(loadMeteo, 30 * 60_000);
     show(await prepareNext());
     setInterval(loadProgram, PROG_REFRESH_MS);
     setInterval(loadAnniv, ANNIV_REFRESH_MS);
