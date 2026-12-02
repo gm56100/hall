@@ -123,7 +123,7 @@
   // Feuilles par défaut (l'adresse dans Fully reste courte) ; ?prog= et ?anniv= les remplacent si besoin
   const PROG_URL   = P.get('prog') || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT42bAyACMHqXgnFVw5CDeSgUAff1H_v1rK75a70c3mBtBL6ilbSNTA8o_3w4hfSNIArRk6JZMST0dk/pub?gid=1771415386&single=true&output=csv';
   // Adresse du script Google de l'appli (admin.html) : lecture directe de la feuille, sans le délai de publication
-  const API_URL    = P.get('api') || '';
+  const API_URL    = P.get('api') ?? 'https://script.google.com/macros/s/AKfycbwpTDMWjGgSpQJO45Khtzs43gcjEAuDaSQkmDtL6wyjpy7XDdqZHD5u9rzcnWo5Mg14/exec';
   const ANNIV_URL  = P.get('anniv') || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQeVffD36C1mJJE1wLSCoO8ALn58hBXRBAgEm01RGVhE7OtdN6-V-wNtWa0BZqzmVWpjt6ST5a3k6Vd/pub?gid=198564422&single=true&output=csv';
   const ENCART     = P.get('encart') || 'tl';
   const ANNIV_SLIDE = P.get('annivslide') !== '0';
@@ -269,7 +269,7 @@
     if (!PROG_URL && !API_URL) return;
     try {
       let text = null;
-      if (API_URL) try { text = await fetchText(API_URL + (API_URL.includes('?') ? '&' : '?') + 'action=csv'); if (!/^\S/.test(text) || text.startsWith('<')) text = null; } catch { text = null; }
+      if (API_URL) try { text = await fetchText(API_URL + (API_URL.includes('?') ? '&' : '?') + 'action=csv'); if (!/type/i.test(text.split('\n', 1)[0]) || text.startsWith('{') || text.startsWith('<')) text = null; } catch { text = null; }   // pas un programme : on lit la feuille publiée
       if (text == null) text = await fetchText(PROG_URL);
       program = toProgram(parseCSV(text));
       localStorage.setItem('hm-prog', JSON.stringify(program));
