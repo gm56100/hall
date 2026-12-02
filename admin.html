@@ -185,8 +185,9 @@
   const P = new URLSearchParams(location.search);
   const DEMO = P.get('demo') === '1';
   const MODE = P.get('mode') === 'proposer' ? 'propose' : 'admin';
-  if (P.get('api')) localStorage.setItem('hm-api', P.get('api'));
-  let API = DEMO ? 'demo' : (localStorage.getItem('hm-api') || DEFAULT_API);
+  // L'adresse intégrée passe avant une ancienne adresse gardée par le navigateur
+  if (DEFAULT_API) localStorage.removeItem('hm-api'); else if (P.get('api')) localStorage.setItem('hm-api', P.get('api'));
+  let API = DEMO ? 'demo' : (P.get('api') || DEFAULT_API || localStorage.getItem('hm-api') || '');
   let CODE = localStorage.getItem(MODE === 'admin' ? 'hm-code' : 'hm-code-coll') || '';
 
   const $app = document.getElementById('app');
@@ -397,7 +398,7 @@
         ${DEMO ? '' : '<button type="button" class="btn ghost" id="reset">Changer de script</button>'}
       </div></form>`));
     $app.querySelector('form').onsubmit = (e) => { e.preventDefault(); busy(e.submitter || $app.querySelector('.primary'), async () => {
-      CODE = $('c').value;
+      CODE = $('c').value.trim();
       try { await api('login'); localStorage.setItem('hm-code', CODE); viewAdmin(); }
       catch (err) { viewLogin(err.message); }
     }); };
