@@ -58,6 +58,12 @@
   .annonce .logo { position:absolute; right:4vw; bottom:4vh; width:16vw; }
   .annonce h1 { margin:0 0 4vh; font-size:9vh; line-height:1.05; font-weight:800; color:var(--bleu); }
   .annonce h1::after { content:""; display:block; width:12vw; height:1vh; margin-top:3vh; background:var(--magenta); border-radius:1vh; }
+  .viesco h1 { color:var(--magenta); animation:vsPulse 2.4s ease-in-out infinite; }
+  .viesco h1::before { content:"🔔 "; }
+  .viesco h1::after { background:var(--bleu); }
+  @keyframes vsPulse { 50% { transform:scale(1.03); } }
+  .viesco .names { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(var(--cols),1fr); gap:1.6vh 3vw; max-width:84vw; }
+  .viesco .names li { font-size:var(--fs); font-weight:700; padding:1vh 1.6vw; background:#f2f5fa; border-left:.8vh solid var(--bleu); border-radius:1vh; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .annonce.urgent { background:#b3121b; color:#fff; }
   .annonce.urgent .stripe { background:repeating-linear-gradient(45deg,#ffd400 0 3vh,#111 3vh 6vh); height:2.4vh; }
   .annonce.urgent h1 { color:#fff; font-size:11vh; } .annonce.urgent h1::after { background:#ffd400; }
@@ -123,10 +129,11 @@
   // Feuilles par défaut (l'adresse dans Fully reste courte) ; ?prog= et ?anniv= les remplacent si besoin
   const PROG_URL   = P.get('prog') || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT42bAyACMHqXgnFVw5CDeSgUAff1H_v1rK75a70c3mBtBL6ilbSNTA8o_3w4hfSNIArRk6JZMST0dk/pub?gid=1771415386&single=true&output=csv';
   // Adresse du script Google de l'appli (admin.html) : lecture directe de la feuille, sans le délai de publication
-  const API_URL    = P.get('api') ?? 'https://script.google.com/macros/s/AKfycbwpTDMWjGgSpQJO45Khtzs43gcjEAuDaSQkmDtL6wyjpy7XDdqZHD5u9rzcnWo5Mg14/exec';
+  const API_URL    = P.get('api') ?? 'https://script.google.com/macros/s/AKfycbxZ0iMPUQ81Zq8uL9cBjomAkW9zrTHyJ_lJgWc_Kb74YbQF8x9BhmoWQb3HlE7ZK8OQ/exec';
   const ANNIV_URL  = P.get('anniv') || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQeVffD36C1mJJE1wLSCoO8ALn58hBXRBAgEm01RGVhE7OtdN6-V-wNtWa0BZqzmVWpjt6ST5a3k6Vd/pub?gid=198564422&single=true&output=csv';
   const ENCART     = P.get('encart') || 'tl';
   const ANNIV_SLIDE = P.get('annivslide') !== '0';
+  const VS_EVERY    = Math.max(1, Number(P.get('viesco') || 2));   // diapo vie scolaire toutes les N diapos
   const ANNIV_DUR  = Number(P.get('annivduree') || 15);
   const DEF_DUR    = Number(P.get('duree') || 15);
   const SOUND      = P.get('son') === '1';
@@ -224,6 +231,7 @@
   function detectType(t, url) {
     const n = norm(t);
     // 1) La colonne Type décide si elle est remplie
+    if (n.includes('vie scolaire') || n.includes('viesco')) return 'viesco';
     if (n.includes('anniv')) return 'anniv';
     if (n.includes('meteo')) return 'meteo';
     if (n.includes('annonce') || n.includes('texte') || n.includes('message')) return 'text';
@@ -280,6 +288,24 @@
 
   // ---------- Anniversaires ----------
   let anniv = [];
+  // ---------- Vie scolaire : élèves attendus (liste tenue sur vie-scolaire.html) ----------
+  let viesco = { names: [] };
+  try { viesco = JSON.parse(localStorage.getItem('hm-viesco') || '{"names":[]}'); } catch {}
+  async function loadViesco() {
+    if (!API_URL) return;
+    try {
+      const j = JSON.parse(await fetchText(API_URL + (API_URL.includes('?') ? '&' : '?') + 'action=viesco'));
+      if (j.ok && Array.isArray(j.names)) { viesco = j; localStorage.setItem('hm-viesco', JSON.stringify(j)); }
+    } catch {}
+  }
+  function viescoSlide() {
+    const row = program.find(s => s.type === 'viesco'), t = todayNum();
+    if (row && (!row.active || (row.start && t < row.start) || (row.end && t > row.end))) return null;   // désactivée dans l'appli
+    const p = paris(), day = `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
+    if (!viesco.names?.length || (viesco.day && viesco.day !== day)) return null;                        // personne : pas de diapo
+    return { type: 'viesco', title: row?.title || 'Merci de passer à la vie scolaire', names: viesco.names, dur: row?.dur || 15 };
+  }
+
   async function loadAnniv() {
     if (!ANNIV_URL) return;
     try {
@@ -336,7 +362,7 @@
   // ---------- Liste des diapos à diffuser maintenant ----------
   function playlist(withAuto = true) {
     const t = todayNum();
-    const list = program.filter(s => s.active && (!s.start || t >= s.start) && (!s.end || t <= s.end));
+    const list = program.filter(s => s.type !== 'viesco' && s.active && (!s.start || t >= s.start) && (!s.end || t <= s.end));
     const urgent = list.filter(s => s.urgent);
     if (urgent.length) return urgent;                  // annonce urgente : elle seule passe à l'écran
     if (!list.length && FALLBACK_URL) list.push({ type: 'genially', url: FALLBACK_URL, dur: FALLBACK_DUR, auto: true });
@@ -410,6 +436,12 @@
       L.classList.add('annonce'); if (s.urgent) L.classList.add('urgent');
       L.innerHTML = `<div class="stripe"></div><div class="body">${s.title ? `<h1>${esc(s.title)}</h1>` : ''}<p>${esc(s.text || '')}</p></div>`;
       ready = Promise.resolve();
+    } else if (s.type === 'viesco') {
+      const n = s.names.length, cols = n <= 5 ? 1 : n <= 12 ? 2 : n <= 24 ? 3 : 4;
+      L.classList.add('annonce', 'viesco');
+      L.innerHTML = `<div class="stripe"></div><div class="body"><h1>${esc(s.title)}</h1>
+        <ul class="names" style="--cols:${cols};--fs:${[0, 7, 5.6, 4.4, 3.4][cols]}vh">${s.names.slice(0, 40).map(x => `<li>${esc(x)}</li>`).join('')}${n > 40 ? `<li>… et ${n - 40} autres</li>` : ''}</ul></div>`;
+      ready = Promise.resolve();
     } else if (s.type === 'meteo') {
       if (!meteoOk()) return null;
       const c = meteo.current, d = meteo.daily, [ , dayI, nightI, lab] = wmo(c.weather_code);
@@ -456,13 +488,18 @@
   }
 
   // ---------- Enchaînement ----------
-  let idx = -1, current = null, currentS = null, timer = null, zTop = 1;
+  let idx = -1, current = null, currentS = null, timer = null, zTop = 1, sinceVS = 99;
   async function prepareNext() {
     const list = playlist();
     for (const [url, K] of keep) if (!list.some(s => s.type === 'youtube' && s.url === url) && K !== current) {
       K.querySelectorAll('iframe').forEach(f => f.src = 'about:blank'); K.remove(); keep.delete(url);
     }
+    const vs = list.some(s => s.urgent) ? null : viescoSlide();
+    if (vs && (sinceVS >= VS_EVERY || !list.length)) {
+      const L = build(vs); await L.ready; sinceVS = 0; return { s: vs, L };
+    }
     if (!list.length) return null;
+    sinceVS++;
     for (let tries = 0; tries < list.length; tries++) {
       idx = (idx + 1) % list.length;
       const s = list[idx], L = build(s);
@@ -550,11 +587,12 @@
   // ---------- Démarrage ----------
   (async () => {
     keepAwake();
-    await Promise.all([loadLogo(), loadProgram(), loadAnniv(), loadMeteo()]);
+    await Promise.all([loadLogo(), loadProgram(), loadAnniv(), loadMeteo(), loadViesco()]);
     setInterval(loadMeteo, 30 * 60_000);
     show(await prepareNext());
     setInterval(loadProgram, PROG_REFRESH_MS);
     setInterval(loadAnniv, ANNIV_REFRESH_MS);
+    setInterval(loadViesco, 30_000);
   })();
 })();
 </script>
