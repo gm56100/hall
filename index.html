@@ -71,10 +71,10 @@
     background:linear-gradient(90deg,var(--magenta) 0 25%,var(--jaune) 25% 50%,var(--vert) 50% 75%,var(--bleu) 75%); }
   .meteo .body { flex:1; display:flex; flex-direction:column; padding:5vh 5vw 4vh; gap:4vh; position:relative; }
   .meteo .logo { position:absolute; right:3vw; top:3vh; width:11vw; }
-  .meteo .now { display:flex; align-items:center; gap:4vw; }
-  .meteo .now .ico { font-size:22vh; line-height:1; }
+  .meteo .now { display:flex; align-items:center; justify-content:flex-end; gap:3vw; padding-right:2vw; }
+  .meteo .now .ico { font-size:18vh; line-height:1; }
   .meteo .now h1 { margin:0; font-size:5vh; font-weight:800; color:var(--bleu); }
-  .meteo .now .temp { font-size:16vh; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
+  .meteo .now .temp { font-size:13vh; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
   .meteo .now .desc { font-size:4vh; font-weight:700; margin-top:.5vh; }
   .meteo .now .more { font-size:2.8vh; color:var(--muted); margin-top:1vh; }
   .meteo .days { flex:1; display:grid; grid-template-columns:repeat(5,1fr); gap:1.6vw; }
@@ -209,13 +209,20 @@
   const isYes = (v) => /^(true|vrai|oui|x|1|yes|ok|✓|✔|☑)$/i.test(String(v).trim());
   function detectType(t, url) {
     const n = norm(t);
+    // 1) La colonne Type décide si elle est remplie
     if (n.includes('anniv')) return 'anniv';
     if (n.includes('meteo')) return 'meteo';
     if (n.includes('annonce') || n.includes('texte') || n.includes('message')) return 'text';
-    if (n.includes('youtube') || n.includes('live') || /youtu\.?be/.test(url)) return 'youtube';
-    if (n.includes('genially') || /genial\.?ly/.test(url)) return 'genially';
-    if (n.includes('video') || /\.(mp4|webm|mov)(\?|$)/i.test(url)) return 'video';
-    if (n.includes('image') || n.includes('photo') || n.includes('affiche') || /\.(jpe?g|png|gif|webp)(\?|$)/i.test(url)) return 'image';
+    if (n.includes('image') || n.includes('photo') || n.includes('affiche')) return 'image';
+    if (n.includes('youtube') || n.includes('live')) return 'youtube';
+    if (n.includes('video')) return 'video';
+    if (n.includes('genially')) return 'genially';
+    if (n.includes('page') || n.includes('web') || n.includes('site')) return 'web';
+    // 2) Sinon, on devine d'après le lien
+    if (/youtu\.?be/.test(url)) return 'youtube';
+    if (/\.(jpe?g|png|gif|webp)(\?|$|\/)|compressed-images\.genially/i.test(url)) return 'image';
+    if (/\.(mp4|webm|mov)(\?|$)/i.test(url)) return 'video';
+    if (/view\.genial\.?ly/.test(url)) return 'genially';
     if (url) return 'web';
     return '';
   }
@@ -362,7 +369,7 @@
       f.src = s.url; L.append(f); ready = onLoad(f);
     } else if (s.type === 'text') {
       L.classList.add('annonce');
-      L.innerHTML = `<div class="stripe"></div><div class="body">${s.title ? `<h1>${esc(s.title)}</h1>` : ''}<p>${esc(s.text || '')}</p></div>${logoImg('logo')}`;
+      L.innerHTML = `<div class="stripe"></div><div class="body">${s.title ? `<h1>${esc(s.title)}</h1>` : ''}<p>${esc(s.text || '')}</p></div>`;
       ready = Promise.resolve();
     } else if (s.type === 'meteo') {
       if (!meteoOk()) return null;
@@ -382,7 +389,7 @@
           <div class="p">${esc(lb)}<br>💧 ${d.precipitation_probability_max[i] ?? 0} % · 💨 ${r(d.wind_speed_10m_max[i])} km/h</div></div>`);
       }
       L.classList.add('meteo');
-      L.innerHTML = `<div class="stripe"></div><div class="body">${logoImg('logo')}
+      L.innerHTML = `<div class="stripe"></div><div class="body">
         <div class="now"><div class="ico">${c.is_day ? dayI : nightI}</div><div>
           <h1>Météo à ${esc(METEO_VILLE)}</h1><div class="temp">${r(c.temperature_2m)}°C</div>
           <div class="desc">${esc(lab)}</div>
@@ -397,7 +404,7 @@
         const c = ['--magenta','--jaune','--vert','--bleu'][i % 4], sz = 2 + (i * 7 % 5);
         return `<span class="confetti" style="left:${(i * 37) % 100}%;top:${(i * 53) % 100}%;width:${sz}vh;height:${sz}vh;background:var(${c})"></span>`;
       }).join('');
-      L.innerHTML = `<div class="stripe"></div><div class="body">${dots}${logoImg('logo')}
+      L.innerHTML = `<div class="stripe"></div><div class="body">${dots}
         <h1>🎂 Joyeux anniversaire !</h1>
         <div class="sub">${esc(longDate())} · ${esc(feteDuJour())}${weekend ? ' · avec ceux du week-end' : ''}</div>
         <ul>${list.map(a => `<li>${esc(a.name)}${a.cls ? `<span>${esc(a.cls)}</span>` : ''}</li>`).join('')}</ul></div>`;
@@ -437,7 +444,6 @@
     if (old) { old.classList.remove('on'); if (!old.keep) setTimeout(() => { old.querySelectorAll('iframe').forEach(f => f.src = 'about:blank'); old.remove(); }, 700); }
     L.style.zIndex = ++zTop;   // premier plan (sans déplacer l'iframe, ce qui la rechargerait)
     setTimeout(() => { L.classList.add('on'); if (L.video) L.video.play().catch(() => {}); }, old ? 500 : 0);
-    $('encart').classList.toggle('hide', s.type === 'text' || s.type === 'anniv' || s.type === 'meteo');
     log(`diapo ${idx + 1} : ${s.type}${s.title ? ' – ' + s.title : ''}`);
 
     // Rechargement complet périodique, entre deux diapos
