@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hall Mexique – Diapos</title>
+<!--
+  Appli de gestion des diapos du hall Mexique.
+  Elle lit et écrit la feuille « programme » par un petit script Google (apps-script.gs).
+  Le diffuseur (index.html) continue de lire la feuille publiée.
+
+  admin.html                 gestion (code administrateur)
+  admin.html?mode=proposer   formulaire pour les collègues (les diapos arrivent désactivées)
+  admin.html?demo=1          démonstration sans feuille
+  &api=<adresse du script>   adresse de l'appli Web Apps Script (sinon : celle enregistrée)
+-->
+<style>
+  :root {
+    --navy:#0f1b2d; --magenta:#e6007e; --jaune:#f9b000; --vert:#95c11f; --bleu:#0069b4;
+    --bg:#f3f4f7; --card:#fff; --ink:#1d1d2b; --muted:#6b6b7b; --line:#e3e4ea; --r:14px;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button, input, textarea, select { font:inherit; color:inherit; }
+  a { color:var(--bleu); }
+  [hidden] { display:none !important; }
+
+  header { background:var(--navy); color:#fff; position:sticky; top:0; z-index:20; }
+  header .in { max-width:1100px; margin:0 auto; padding:12px 18px; display:flex; align-items:center; gap:14px; }
+  header h1 { margin:0; font-size:18px; font-weight:800; letter-spacing:.2px; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header h1 small { font-weight:500; opacity:.7; margin-left:8px; }
+  header .stripe { height:4px; background:linear-gradient(90deg,var(--magenta) 0 25%,var(--jaune) 25% 50%,var(--vert) 50% 75%,var(--bleu) 75%); }
+  .hbtn { background:rgba(255,255,255,.12); border:0; color:#fff; padding:8px 12px; border-radius:10px; cursor:pointer; text-decoration:none; white-space:nowrap; }
+  .hbtn:hover { background:rgba(255,255,255,.22); }
+
+  main { max-width:1100px; margin:0 auto; padding:20px 18px 120px; }
+  .card { background:var(--card); border-radius:var(--r); box-shadow:0 1px 2px rgba(0,0,0,.05), 0 0 0 1px var(--line); padding:22px; }
+  .narrow { max-width:620px; margin:30px auto; }
+  h2 { margin:0 0 6px; font-size:22px; }
+  .muted { color:var(--muted); }
+  .btn { border:0; border-radius:10px; padding:10px 16px; cursor:pointer; background:#e9eaf0; font-weight:600; display:inline-flex; align-items:center; gap:6px; text-decoration:none; color:var(--ink); }
+  .btn:hover { filter:brightness(.96); }
+  .btn.primary { background:var(--bleu); color:#fff; }
+  .btn.green { background:#2e9a4a; color:#fff; }
+  .btn.danger { background:#fdecec; color:#b3261e; }
+  .btn.ghost { background:transparent; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  label.f { display:block; font-weight:600; margin:14px 0 6px; }
+  label.f .muted { font-weight:400; }
+  input.t, textarea.t { width:100%; border:1px solid #cfd2dc; border-radius:10px; padding:10px 12px; background:#fff; }
+  input.t:focus, textarea.t:focus { outline:2px solid var(--bleu); outline-offset:-1px; border-color:transparent; }
+  textarea.t { min-height:90px; resize:vertical; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+  .err { color:#b3261e; margin-top:10px; }
+  ol.steps { padding-left:20px; } ol.steps li { margin:8px 0; }
+  pre.code { background:#0f1b2d; color:#e8ecf3; padding:14px; border-radius:10px; max-height:240px; overflow:auto; font-size:12px; }
+
+  /* Barre d'outils */
+  .tools { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; flex:1; }
+  .chip { border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 12px; cursor:pointer; }
+  .chip.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .chip b { font-weight:700; margin-left:4px; }
+  .summary { margin:-4px 0 14px; color:var(--muted); }
+
+  /* Liste des diapos */
+  .list { display:flex; flex-direction:column; gap:10px; }
+  .slide { display:grid; grid-template-columns:28px 128px 1fr auto; gap:14px; align-items:center; background:#fff; border-radius:var(--r); padding:10px 14px 10px 8px; box-shadow:0 0 0 1px var(--line); }
+  .slide.off { background:#fafafb; }
+  .slide.off .thumb, .slide.off .info { opacity:.55; }
+  .slide.drag { opacity:.4; }
+  .slide.over { box-shadow:0 0 0 2px var(--bleu); }
+  .handle { cursor:grab; color:#aab; text-align:center; user-select:none; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .handle button { border:0; background:none; cursor:pointer; color:#99a; padding:0 4px; font-size:13px; line-height:1; }
+  .handle button:hover { color:var(--ink); }
+  .thumb { width:128px; aspect-ratio:16/9; border-radius:8px; overflow:hidden; background:#1c2433 center/cover no-repeat; position:relative; display:flex; align-items:center; justify-content:center; color:#fff; font-size:30px; }
+  .thumb.text { background:#fff; box-shadow:inset 0 0 0 1px var(--line); color:var(--ink); font-size:9px; font-weight:800; padding:6px; text-align:center; line-height:1.2; }
+  .thumb.text::before { content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:linear-gradient(var(--magenta) 0 25%,var(--jaune) 25% 50%,var(--vert) 50% 75%,var(--bleu) 75%); }
+  .thumb .n { position:absolute; left:5px; top:4px; background:rgba(0,0,0,.6); color:#fff; font-size:11px; font-weight:700; border-radius:6px; padding:0 6px; }
+  .info { min-width:0; }
+  .info .tt { font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .info .tt .none { color:var(--muted); font-weight:500; font-style:italic; }
+  .info .meta { color:var(--muted); font-size:13px; display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:3px; }
+  .badge { display:inline-block; font-size:12px; font-weight:700; border-radius:999px; padding:1px 9px; }
+  .b-live { background:#e3f4e7; color:#1f7a37; }
+  .b-soon { background:#e6f0fa; color:#0b5394; }
+  .b-past { background:#eee; color:#666; }
+  .b-off { background:#fff3d6; color:#8a5a00; }
+  .acts { display:flex; align-items:center; gap:4px; }
+  .ibtn { border:0; background:none; cursor:pointer; width:36px; height:36px; border-radius:9px; font-size:17px; }
+  .ibtn:hover { background:#eef0f4; }
+  .switch { position:relative; width:46px; height:26px; flex:none; cursor:pointer; margin-right:6px; }
+  .switch input { opacity:0; width:0; height:0; position:absolute; }
+  .switch span { position:absolute; inset:0; background:#c9ccd6; border-radius:999px; transition:.2s; }
+  .switch span::after { content:""; position:absolute; left:3px; top:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:.2s; box-shadow:0 1px 2px rgba(0,0,0,.25); }
+  .switch input:checked + span { background:#2e9a4a; }
+  .switch input:checked + span::after { transform:translateX(20px); }
+  .empty { text-align:center; padding:40px; color:var(--muted); }
+
+  /* Barre d'enregistrement */
+  .savebar { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:var(--navy); color:#fff; border-radius:14px; padding:10px 10px 10px 18px; display:flex; align-items:center; gap:10px; box-shadow:0 10px 30px rgba(0,0,0,.25); z-index:30; max-width:calc(100% - 24px); }
+  .savebar .btn.ghost { color:#fff; }
+  .toast { position:fixed; left:50%; top:76px; transform:translateX(-50%); background:#1f7a37; color:#fff; padding:10px 18px; border-radius:12px; z-index:60; box-shadow:0 8px 24px rgba(0,0,0,.2); max-width:calc(100% - 24px); }
+  .toast.bad { background:#b3261e; }
+
+  /* Fenêtre d'édition */
+  .modal { position:fixed; inset:0; background:rgba(10,15,30,.55); z-index:40; display:flex; align-items:flex-start; justify-content:center; overflow:auto; padding:30px 12px; }
+  .modal .box { background:#fff; border-radius:18px; width:min(1000px,100%); display:grid; grid-template-columns:1.05fr 1fr; overflow:hidden; }
+  .modal .form { padding:22px 24px; }
+  .modal .side { background:#f6f7fa; padding:22px 24px; border-left:1px solid var(--line); }
+  .types { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .types button { border:1px solid var(--line); background:#fff; border-radius:12px; padding:10px 4px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:13px; font-weight:600; }
+  .types button span { font-size:22px; }
+  .types button.on { border-color:var(--bleu); box-shadow:0 0 0 2px var(--bleu) inset; background:#f0f6fc; }
+  .hint { font-size:13px; color:var(--muted); margin-top:5px; }
+  .drop { border:2px dashed #c3c7d3; border-radius:12px; padding:16px; text-align:center; cursor:pointer; color:var(--muted); margin-top:8px; background:#fafbfc; }
+  .drop.over { border-color:var(--bleu); background:#f0f6fc; }
+  .modal .foot { display:flex; gap:8px; justify-content:flex-end; margin-top:20px; flex-wrap:wrap; }
+  .modal .foot .sp { flex:1; }
+
+  /* Aperçu 16:9 */
+  .pv { position:relative; width:100%; aspect-ratio:16/9; background:#000; border-radius:10px; overflow:hidden; box-shadow:0 4px 18px rgba(0,0,0,.18); }
+  .pv .bg { position:absolute; inset:-10%; background:center/cover; filter:blur(14px) brightness(.55); }
+  .pv img.main { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  .pv .bar { position:absolute; left:0; right:0; top:0; height:14%; background:#0f1b2d; color:#fff; display:flex; align-items:center; padding-left:24%; font-weight:800; font-size:clamp(10px,2.4vw,20px); z-index:2; white-space:nowrap; overflow:hidden; }
+  .pv .bar::after { content:""; position:absolute; left:0; right:0; bottom:0; height:6%; background:linear-gradient(90deg,var(--magenta) 0 25%,var(--jaune) 25% 50%,var(--vert) 50% 75%,var(--bleu) 75%); }
+  .pv .media { position:absolute; left:0; right:0; bottom:0; top:0; overflow:hidden; }
+  .pv.titled .media { top:14%; }
+  .pv iframe { position:absolute; left:0; top:0; width:1280px; height:720px; border:0; transform-origin:0 0; pointer-events:none; background:#fff; }
+  .pv .clock { position:absolute; left:2%; top:3%; background:#fff; border-radius:6px; padding:2% 2.5%; font-weight:800; font-size:clamp(9px,2vw,17px); z-index:3; box-shadow:0 2px 8px rgba(0,0,0,.2); }
+  .pv .ann { position:absolute; inset:0; background:#fff; display:flex; flex-direction:column; justify-content:center; padding:6% 8% 6% 10%; color:var(--ink); }
+  .pv .ann::before { content:""; position:absolute; left:0; top:0; bottom:0; width:3%; background:linear-gradient(var(--magenta) 0 25%,var(--jaune) 25% 50%,var(--vert) 50% 75%,var(--bleu) 75%); }
+  .pv .ann h3 { margin:0 0 3%; font-size:clamp(14px,4vw,34px); line-height:1.1; color:var(--bleu); }
+  .pv .ann p { margin:0; font-size:clamp(10px,2.3vw,19px); white-space:pre-wrap; }
+  .pv .auto { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; background:linear-gradient(135deg,#1b3b6f,#0f1b2d); text-align:center; padding:10%; }
+  .pv .auto span { font-size:52px; }
+  .pv .play { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:46px; color:#fff; text-shadow:0 2px 10px rgba(0,0,0,.6); }
+
+  /* Proposer */
+  .ok-big { text-align:center; padding:30px 10px; }
+  .ok-big .ico { font-size:60px; }
+  .spin { display:inline-block; width:16px; height:16px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:sp .7s linear infinite; vertical-align:-3px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+
+  @media (max-width: 760px) {
+    .slide { grid-template-columns:22px 92px 1fr; grid-template-areas:"h t i" "h a a"; }
+    .slide .handle { grid-area:h; } .slide .thumb { grid-area:t; width:92px; } .slide .info { grid-area:i; } .slide .acts { grid-area:a; justify-content:flex-end; }
+    .modal .box { grid-template-columns:1fr; }
+    .modal .side { border-left:0; border-top:1px solid var(--line); }
+    .types { grid-template-columns:repeat(4,1fr); }
+    .row3 { grid-template-columns:1fr 1fr; }
+    header h1 small { display:none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="in">
+    <h1>Hall Mexique · Diapos <small id="hsub"></small></h1>
+    <a class="hbtn" id="hScreen" href="./" target="_blank" rel="noopener">📺 Voir l'écran</a>
+    <button class="hbtn" id="hMenu" hidden>⋯</button>
+  </div>
+  <div class="stripe"></div>
+</header>
+
+<main id="app"></main>
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+(() => {
+  // Adresse de l'appli Web Apps Script. Laisse vide : elle est demandée au premier lancement.
+  const DEFAULT_API = '';
+
+  const P = new URLSearchParams(location.search);
+  const DEMO = P.get('demo') === '1';
+  const MODE = P.get('mode') === 'proposer' ? 'propose' : 'admin';
+  if (P.get('api')) localStorage.setItem('hm-api', P.get('api'));
+  let API = DEMO ? 'demo' : (localStorage.getItem('hm-api') || DEFAULT_API);
+  let CODE = localStorage.getItem(MODE === 'admin' ? 'hm-code' : 'hm-code-coll') || '';
+
+  const $app = document.getElementById('app');
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+  const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+
+  // ---------- Types de diapos ----------
+  const TYPES = [
+    { k:'Image',         ico:'🖼️', url:true, upload:true, title:'note',  label:'Image / affiche' },
+    { k:'Vidéo',         ico:'🎬', url:true, title:'bar',  label:'Vidéo' },
+    { k:'YouTube',       ico:'▶️', url:true, title:'bar',  label:'YouTube' },
+    { k:'Page web',      ico:'🌐', url:true, title:'bar',  label:'Page web' },
+    { k:'Genially',      ico:'✨', url:true, title:'bar',  label:'Genially' },
+    { k:'Annonce',       ico:'📢', text:true, title:'big', label:'Annonce' },
+    { k:'Météo',         ico:'🌤️', auto:true, title:'note', label:'Météo' },
+    { k:'Anniversaires', ico:'🎂', auto:true, title:'note', label:'Anniv.' },
+  ];
+  const T = Object.fromEntries(TYPES.map(t => [t.k, t]));
+  function typeKey(type, url) {
+    const n = norm(type);
+    if (n.includes('anniv')) return 'Anniversaires';
+    if (n.includes('meteo')) return 'Météo';
+    if (/annonce|texte|message/.test(n)) return 'Annonce';
+    if (/image|photo|affiche/.test(n)) return 'Image';
+    if (/youtube|live/.test(n)) return 'YouTube';
+    if (n.includes('video')) return 'Vidéo';
+    if (n.includes('genially')) return 'Genially';
+    if (/page|web|site/.test(n)) return 'Page web';
+    url = url || '';
+    if (/youtu\.?be/.test(url)) return 'YouTube';
+    if (/\.(jpe?g|png|gif|webp)(\?|$|\/)|compressed-images\.genially/i.test(url)) return 'Image';
+    if (/\.(mp4|webm|mov)(\?|$)/i.test(url)) return 'Vidéo';
+    if (/view\.genial\.?ly/.test(url)) return 'Genially';
+    return url ? 'Page web' : 'Annonce';
+  }
+  const driveId = (u) => (String(u).match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=|thumbnail\?id=)([\w-]{20,})/) || [])[1];
+  const ytId = (u) => (String(u).match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/) || [])[1];
+  function imgSrc(url, w = 800) {
+    const id = driveId(url);
+    return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w${w}` : url;
+  }
+  function thumbOf(it) {
+    if (it.k === 'Image' && it.url) return imgSrc(it.url, 400);
+    if (it.k === 'YouTube' && ytId(it.url)) return `https://i.ytimg.com/vi/${ytId(it.url)}/mqdefault.jpg`;
+    return '';
+  }
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+
+  // ---------- Dates (heure de Paris) ----------
+  const today = () => new Intl.DateTimeFormat('en-CA', { timeZone:'Europe/Paris' }).format(new Date());
+  const frDate = (s) => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${+m[3]}/${+m[2]}` : ''; };
+  function status(it) {
+    const d = today();
+    if (!it.active) return it.by ? { c:'b-off', t:`À valider · proposée par ${it.by}`, f:'off' } : { c:'b-off', t:'Désactivée', f:'off' };
+    if (it.end && it.end < d) return { c:'b-past', t:`Terminée le ${frDate(it.end)}`, f:'past' };
+    if (it.start && it.start > d) return { c:'b-soon', t:`À partir du ${frDate(it.start)}`, f:'soon' };
+    return { c:'b-live', t:"À l'écran", f:'live' };
+  }
+  const fmtDur = (s) => s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ' ' + String(s % 60).padStart(2, '0') : ''}` : `${s} s`;
+
+  // ---------- Serveur ----------
+  async function api(action, data = {}) {
+    if (DEMO) return demoApi(action, data);
+    if (!API) throw new Error("L'adresse du script n'est pas réglée.");
+    let r;
+    try {
+      r = await fetch(API, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, code: CODE }, data)) });
+    } catch { throw new Error('Pas de réponse du script Google (connexion, ou adresse incorrecte ?).'); }
+    let j; try { j = await r.json(); } catch { throw new Error("Réponse inattendue du script : vérifie qu'il est déployé en « Appli Web », accès « Tout le monde »."); }
+    if (!j.ok) throw Object.assign(new Error(j.error || 'Erreur'), j);
+    return j;
+  }
+
+  // Démo : programme en mémoire (rien n'est envoyé)
+  function demoApi(action, data) {
+    let db = JSON.parse(sessionStorage.getItem('hm-demo') || 'null');
+    if (!db) db = { v:1, rows:[
+      { type:'Page web', title:'Direct Lorient La Base', url:'https://www.skaping.com/lorient/port-de-la-base/video-sortie', dur:30, active:true },
+      { type:'Météo', title:'Météo Lorient', dur:15, active:true },
+      { type:'Annonce', title:'Rappel', text:'Téléphone portable interdit dans les bâtiments 📵', dur:12, active:true },
+      { type:'Image', title:'Café linguistique', url:'https://compressed-images.genially.com/img/5ee21c32735be00f29bade05/3bf4000d-f788-43be-baca-50b01b1fd984.png/format=webp', dur:15, active:true },
+      { type:'YouTube', title:'', url:'https://www.youtube.com/watch?v=G51dD-A-ccc', dur:60, active:true },
+      { type:'Annonce', title:'Club échecs', text:'Le jeudi midi au CDI, ouvert à tous !', active:false, by:'M. Le Goff' },
+    ] };
+    const list = () => ({ ok:true, rows: db.rows.map((r, i) => Object.assign({ start:'', end:'', text:'', url:'', by:'', dur:'' }, r, { row:i })), hash:'v' + db.v });
+    const put = () => sessionStorage.setItem('hm-demo', JSON.stringify(db));
+    return new Promise((res, rej) => setTimeout(() => {
+      if (action === 'login') return CODE ? res({ ok:true }) : rej(new Error('Saisis un code (en démo, n\'importe lequel).'));
+      if (action === 'needcode') return res({ ok:true, colleagues:false });
+      if (action === 'list') return res(list());
+      if (action === 'save') {
+        if (data.hash !== 'v' + db.v) return rej(Object.assign(new Error('La feuille a été modifiée entre-temps.'), { conflict:true }));
+        db.rows = data.rows.map(({ row, ...r }) => r); db.v++; put(); return res(list());
+      }
+      if (action === 'propose') { db.rows.push(Object.assign({}, data.row, { active:false })); db.v++; put(); return res({ ok:true }); }
+      if (action === 'upload') return res({ ok:true, url:'data:' + data.mime + ';base64,' + data.data });
+      rej(new Error('Action inconnue'));
+    }, 350));
+  }
+
+  // ---------- Petits outils d'interface ----------
+  function toast(msg, bad) {
+    const t = h(`<div class="toast${bad ? ' bad' : ''}">${esc(msg)}</div>`);
+    document.getElementById('toastRoot').replaceChildren(t);
+    setTimeout(() => t.remove(), bad ? 7000 : 4000);
+  }
+  async function busy(btn, fn) {
+    const old = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spin"></span> ' + old;
+    try { return await fn(); } finally { btn.disabled = false; btn.innerHTML = old; }
+  }
+  // Réduit l'image (1920 px max) avant l'envoi : plus léger pour le Drive et pour la TV
+  function shrink(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => {
+        const k = Math.min(1, 1920 / im.naturalWidth, 1920 / im.naturalHeight);
+        const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        res(c.toDataURL('image/jpeg', 0.86).split(',')[1]);
+      };
+      im.onerror = () => rej(new Error("Ce fichier n'est pas une image lisible (JPG, PNG…). Pour un PDF, fais d'abord une capture d'écran."));
+      im.src = url;
+    });
+  }
+
+  // ---------- Écran : installation ----------
+  function viewSetup(msg) {
+    document.getElementById('hsub').textContent = 'installation';
+    $app.replaceChildren(h(`<div class="card narrow">
+      <h2>Brancher l'appli sur ta feuille</h2>
+      <p class="muted">Une seule fois, 5 minutes. L'appli passe par un petit script Google installé dans ta feuille « programme » : elle reste privée, et la TV continue de la lire comme avant.</p>
+      <ol class="steps">
+        <li>Ouvre la feuille <b>programme</b>, puis <b>Extensions › Apps Script</b>.</li>
+        <li>Efface le contenu, colle le script ci-dessous <button class="btn" id="cp" style="padding:4px 10px">📋 Copier</button><pre class="code" id="code">Chargement du script…</pre></li>
+        <li>Tout en haut du script, remplace <code>change-moi</code> par <b>ton code administrateur</b>. Enregistre (💾).</li>
+        <li>Choisis la fonction <b>autoriser</b> puis clique <b>▶ Exécuter</b> et accepte les autorisations (« Paramètres avancés › Accéder au projet » si Google insiste).</li>
+        <li><b>Déployer › Nouveau déploiement</b> › type <b>Application Web</b> · Exécuter en tant que : <b>moi</b> · Qui a accès : <b>Tout le monde</b> › Déployer.</li>
+        <li>Copie l'<b>URL de l'application Web</b> (elle finit par <code>/exec</code>) et colle-la ici :</li>
+      </ol>
+      <label class="f" for="u">Adresse de l'application Web</label>
+      <input class="t" id="u" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(API)}">
+      <div class="err" id="e">${esc(msg || '')}</div>
+      <div class="foot" style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+        <button class="btn primary" id="go">Tester et continuer</button>
+        <a class="btn ghost" href="?demo=1">Essayer la démo d'abord</a>
+      </div></div>`));
+    fetch('apps-script.gs', { cache:'no-store' }).then(r => r.ok ? r.text() : Promise.reject()).then(t => { $('code').textContent = t; })
+      .catch(() => { $('code').textContent = "Le script est dans le fichier apps-script.gs du site."; });
+    $('cp').onclick = async () => { await navigator.clipboard.writeText($('code').textContent); toast('Script copié ✓'); };
+    $('go').onclick = (e) => busy(e.currentTarget, async () => {
+      const u = $('u').value.trim();
+      if (!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u)) return $('e').textContent = "Ce n'est pas une adresse de script Google (elle commence par https://script.google.com/macros/…).";
+      try {
+        const j = await (await fetch(u)).json();
+        if (j.app !== 'hall-mexique') throw 0;
+      } catch { return $('e').textContent = "Le script ne répond pas. Vérifie le déploiement : « Application Web », accès « Tout le monde »."; }
+      API = u; localStorage.setItem('hm-api', u); start();
+    });
+  }
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- Écran : connexion ----------
+  function viewLogin(msg) {
+    document.getElementById('hsub').textContent = DEMO ? 'démo' : '';
+    $app.replaceChildren(h(`<form class="card narrow" style="max-width:420px">
+      <h2>Gestion des diapos</h2>
+      <p class="muted">${DEMO ? 'Démo : tape n\'importe quel code.' : 'Ton code administrateur (celui écrit en haut du script).'}</p>
+      <label class="f" for="c">Code</label>
+      <input class="t" id="c" type="password" autocomplete="current-password" autofocus>
+      <div class="err">${esc(msg || '')}</div>
+      <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+        <button class="btn primary">Entrer</button>
+        <a class="btn ghost" href="?mode=proposer${DEMO ? '&demo=1' : ''}">Proposer une diapo</a>
+        ${DEMO ? '' : '<button type="button" class="btn ghost" id="reset">Changer de script</button>'}
+      </div></form>`));
+    $app.querySelector('form').onsubmit = (e) => { e.preventDefault(); busy(e.submitter || $app.querySelector('.primary'), async () => {
+      CODE = $('c').value;
+      try { await api('login'); localStorage.setItem('hm-code', CODE); viewAdmin(); }
+      catch (err) { viewLogin(err.message); }
+    }); };
+    if ($('reset')) $('reset').onclick = () => viewSetup();
+  }
+
+  // ---------- Écran : gestion ----------
+  let items = [], saved = '', hash = '', filter = 'all';
+  const snap = () => JSON.stringify(items.map(({ _id, ...r }) => r));
+  const dirty = () => snap() !== saved;
+  let uid = 0;
+  function load(rows) {
+    items = rows.map(r => Object.assign({ _id: ++uid, k: typeKey(r.type, r.url) }, r));
+    saved = snap();
+  }
+  addEventListener('beforeunload', (e) => { if (MODE === 'admin' && items.length && dirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+  async function viewAdmin() {
+    document.getElementById('hsub').textContent = DEMO ? 'démo' : '';
+    $app.replaceChildren(h(`<div class="empty"><span class="spin"></span> Lecture de la feuille…</div>`));
+    try { const j = await api('list'); load(j.rows); hash = j.hash; }
+    catch (err) { return err.message.includes('Code') ? viewLogin(err.message) : viewError(err.message); }
+    $app.replaceChildren(h(`<div>
+      <div class="tools">
+        <div class="chips" id="chips"></div>
+        <button class="btn primary" id="add">＋ Nouvelle diapo</button>
+      </div>
+      <div class="summary" id="sum"></div>
+      <div class="list" id="list"></div>
+      <div class="card" style="margin-top:26px">
+        <b>Lien pour les collègues</b>
+        <p class="muted" style="margin:4px 0 10px">Ils proposent une diapo depuis leur téléphone ou leur ordi ; elle arrive ici désactivée, tu n'as plus qu'à l'activer.</p>
+        <div style="display:flex;gap:8px"><input class="t" id="plink" readonly><button class="btn" id="pcopy">📋 Copier</button></div>
+      </div>
+    </div>`));
+    const pl = new URL(location.href); pl.search = ''; pl.searchParams.set('mode', 'proposer');
+    if (DEMO) pl.searchParams.set('demo', '1'); else if (API !== DEFAULT_API) pl.searchParams.set('api', API);
+    $('plink').value = pl.toString();
+    $('pcopy').onclick = async () => { await navigator.clipboard.writeText($('plink').value); toast('Lien copié ✓'); };
+    $('add').onclick = () => editor(null);
+    render();
+  }
+  function viewError(msg) {
+    $app.replaceChildren(h(`<div class="card narrow"><h2>Oups</h2><p>${esc(msg)}</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="again">Réessayer</button><button class="btn ghost" id="setup">Revoir l'installation</button></div></div>`));
+    $('again').onclick = start; $('setup').onclick = () => viewSetup();
+  }
+
+  function render() {
+    const st = items.map(status);
+    const count = (f) => st.filter(s => s.f === f).length;
+    const chips = [['all', 'Toutes', items.length], ['live', "À l'écran", count('live')], ['off', 'À valider / désactivées', count('off')], ['soon', 'Programmées', count('soon')], ['past', 'Terminées', count('past')]];
+    $('chips').innerHTML = chips.filter(c => c[0] === 'all' || c[2]).map(([f, l, n]) => `<button class="chip${filter === f ? ' on' : ''}" data-f="${f}">${l}<b>${n}</b></button>`).join('');
+    $('chips').querySelectorAll('.chip').forEach(b => b.onclick = () => { filter = b.dataset.f; render(); });
+    const live = items.filter((it, i) => st[i].f === 'live');
+    const known = live.reduce((a, it) => a + (Number(it.dur) || (it.k === 'Vidéo' ? 0 : 15)), 0);
+    $('sum').textContent = live.length ? `${live.length} diapo${live.length > 1 ? 's' : ''} à l'écran · un tour dure environ ${fmtDur(known)}${live.some(it => it.k === 'Vidéo' && !Number(it.dur)) ? ' (+ les vidéos jusqu\'à la fin)' : ''}.` : "Aucune diapo à l'écran : la TV affiche ton Genially de secours.";
+    const L = $('list'); L.replaceChildren();
+    let n = 0;
+    items.forEach((it, i) => {
+      const s = st[i]; if (s.f === 'live') n++;
+      if (filter !== 'all' && s.f !== filter) return;
+      L.append(card(it, i, s, s.f === 'live' ? n : 0));
+    });
+    if (!L.children.length) L.append(h(`<div class="empty">${items.length ? 'Rien dans cette catégorie.' : 'Aucune diapo pour l\'instant. Clique « Nouvelle diapo ».'}</div>`));
+    saveBar();
+  }
+  function thumbHTML(it, num) {
+    const tb = thumbOf(it), t = T[it.k] || {};
+    const nb = num ? `<span class="n">${num}</span>` : '';
+    if (it.k === 'Annonce') return `<div class="thumb text">${nb}${esc(it.title || it.text || '').slice(0, 60)}</div>`;
+    return `<div class="thumb" ${tb ? `style="background-image:url('${esc(tb).replace(/'/g, '%27')}')"` : ''}>${nb}${tb ? '' : (t.ico || '❔')}</div>`;
+  }
+  function card(it, i, s, num) {
+    const t = T[it.k] || {};
+    const title = it.title || (it.k === 'Annonce' ? (it.text || '').slice(0, 80) : '') || (t.auto ? it.k : '');
+    const dates = it.start || it.end ? `📅 ${it.start ? 'du ' + frDate(it.start) : ''}${it.end ? ' au ' + frDate(it.end) : ''}` : '';
+    const el = h(`<div class="slide${it.active ? '' : ' off'}" draggable="true">
+      <div class="handle" title="Glisser pour changer l'ordre"><button data-a="up" title="Monter">▲</button>⋮⋮<button data-a="down" title="Descendre">▼</button></div>
+      ${thumbHTML(it, num)}
+      <div class="info">
+        <div class="tt">${title ? esc(title) : `<span class="none">${it.url ? esc(host(it.url)) : 'Sans titre'}</span>`}</div>
+        <div class="meta"><span>${t.ico || ''} ${esc(it.k)}</span><span>⏱ ${it.dur ? fmtDur(Number(it.dur)) : (it.k === 'Vidéo' ? "jusqu'à la fin" : '15 s')}</span>${dates ? `<span>${dates}</span>` : ''}<span class="badge ${s.c}">${esc(s.t)}</span></div>
+      </div>
+      <div class="acts">
+        <label class="switch" title="Diffuser ou non"><input type="checkbox" ${it.active ? 'checked' : ''}><span></span></label>
+        <button class="ibtn" data-a="edit" title="Modifier">✏️</button>
+        <button class="ibtn" data-a="dup" title="Dupliquer">⧉</button>
+        <button class="ibtn" data-a="del" title="Supprimer">🗑️</button>
+      </div></div>`);
+    el.querySelector('.switch input').onchange = (e) => { it.active = e.target.checked; render(); };
+    el.querySelectorAll('[data-a]').forEach(b => b.onclick = (e) => {
+      e.stopPropagation();
+      const a = b.dataset.a;
+      if (a === 'edit') editor(it);
+      if (a === 'dup') { const c = Object.assign({}, it, { _id: ++uid, row: null, active:false, title: it.title ? it.title + ' (copie)' : '' }); items.splice(i + 1, 0, c); render(); }
+      if (a === 'del' && confirm(`Supprimer « ${title || it.k} » ?\n(Rien n'est effacé tant que tu n'as pas cliqué « Enregistrer ».)`)) { items.splice(i, 1); render(); }
+      if (a === 'up' || a === 'down') move(i, a === 'up' ? -1 : 1);
+    });
+    el.querySelector('.info').ondblclick = () => editor(it);
+    // Glisser-déposer
+    el.addEventListener('dragstart', (e) => { el.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); });
+    el.addEventListener('dragend', () => el.classList.remove('drag'));
+    el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('over'); });
+    el.addEventListener('dragleave', () => el.classList.remove('over'));
+    el.addEventListener('drop', (e) => {
+      e.preventDefault(); el.classList.remove('over');
+      const from = Number(e.dataTransfer.getData('text/plain')); if (isNaN(from) || from === i) return;
+      const [x] = items.splice(from, 1); items.splice(i, 0, x); render();
+    });
+    return el;
+  }
+  // Monte/descend en sautant les diapos masquées par le filtre
+  function move(i, d) {
+    const vis = items.map((it, k) => [it, k]).filter(([it]) => filter === 'all' || status(it).f === filter).map(([, k]) => k);
+    const p = vis.indexOf(i), j = vis[p + d]; if (j == null) return;
+    const [x] = items.splice(i, 1); items.splice(j, 0, x); render();
+  }
+  function saveBar() {
+    let bar = document.querySelector('.savebar');
+    if (!dirty()) { bar?.remove(); return; }
+    if (!bar) {
+      bar = h(`<div class="savebar"><span>Modifications non enregistrées</span><button class="btn ghost" id="undo">Annuler</button><button class="btn green" id="save">💾 Enregistrer</button></div>`);
+      document.body.append(bar);
+      bar.querySelector('#undo').onclick = () => { if (confirm('Annuler toutes les modifications depuis le dernier enregistrement ?')) { load(JSON.parse(saved)); render(); } };
+      bar.querySelector('#save').onclick = (e) => busy(e.currentTarget, save);
+    }
+  }
+  async function save() {
+    const rows = items.map(it => ({ row: it.row ?? null, type: it.k, title: it.title || '', text: it.text || '', url: it.url || '', dur: it.dur === '' || it.dur == null ? '' : Number(it.dur), start: it.start || '', end: it.end || '', active: !!it.active, by: it.by || '' }));
+    try {
+      const j = await api('save', { rows, hash });
+      load(j.rows); hash = j.hash; render();
+      toast(DEMO ? 'Enregistré ✓ (démo : rien n\'est envoyé)' : "Enregistré ✓ L'écran se met à jour d'ici 5 minutes environ.");
+    } catch (err) {
+      if (err.conflict) { if (confirm(err.message + '\n\nRecharger maintenant ? (tes modifications non enregistrées seront perdues)')) { saved = snap(); viewAdmin(); } }
+      else toast(err.message, true);
+    }
+  }
+
+  // ---------- Fenêtre d'édition (gestion) et formulaire (collègues) ----------
+  function fieldsHTML(d, propose) {
+    const t = T[d.k];
+    const typeBtns = TYPES.filter(x => !propose || !x.auto).map(x => `<button type="button" data-k="${x.k}" class="${x.k === d.k ? 'on' : ''}"><span>${x.ico}</span>${x.label}</button>`).join('');
+    const titleLabel = t.title === 'big' ? 'Grand titre' : t.title === 'bar' ? 'Titre <span class="muted">(bandeau en haut de l\'écran ; vide = plein écran)</span>' : 'Titre <span class="muted">(pour t\'y retrouver, pas affiché)</span>';
+    const urlLabel = { 'Image':"Lien de l'image", 'Vidéo':'Lien de la vidéo', 'YouTube':'Lien YouTube', 'Page web':'Adresse de la page', 'Genially':'Lien de partage du Genially' }[d.k];
+    const urlHint = { 'Image':'Ou dépose un fichier juste en dessous : il est rangé dans le Drive et partagé tout seul.', 'Vidéo':'Lien Google Drive partagé « Tous les utilisateurs disposant du lien », ou fichier .mp4. YouTube (même non répertorié) est plus fiable.', 'YouTube':'Une vidéo ou un direct (ex. France Info). La pub est réduite au minimum.', 'Page web':'Certaines pages refusent de s\'afficher dans un autre site : vérifie l\'aperçu.', 'Genially':'Bouton « Partager » du Genially, puis « Lien ».' }[d.k];
+    return `
+      <div class="types">${typeBtns}</div>
+      ${t.auto ? `<p class="hint" style="margin-top:14px">${d.k === 'Météo' ? 'La météo de Lorient (maintenant + 5 jours) est générée toute seule.' : 'Les anniversaires du jour sont affichés tout seuls (ajoutés automatiquement à chaque tour ; cette ligne sert seulement à choisir leur place et leur durée).'}</p>` : ''}
+      ${!t.auto || !propose ? `<label class="f" for="fTitle">${titleLabel}</label><input class="t" id="fTitle" value="${esc(d.title)}" maxlength="120">` : ''}
+      ${t.text ? `<label class="f" for="fText">Texte</label><textarea class="t" id="fText" maxlength="600">${esc(d.text)}</textarea>` : ''}
+      ${t.url ? `<label class="f" for="fUrl">${urlLabel}</label><input class="t" id="fUrl" value="${esc(String(d.url).startsWith('data:') ? '' : d.url)}" placeholder="https://…"><div class="hint">${urlHint}</div>` : ''}
+      ${t.upload ? `<div class="drop" id="drop">📎 Dépose une image ici, ou <u>clique pour choisir</u><input type="file" id="file" accept="image/*" hidden></div>` : ''}
+      <div class="row3">
+        <div><label class="f" for="fDur">Durée <span class="muted">(s)</span></label><input class="t" id="fDur" type="number" min="3" max="3600" value="${esc(d.dur)}" placeholder="${d.k === 'Vidéo' ? 'jusqu\'à la fin' : '15'}"></div>
+        <div><label class="f" for="fStart">Début <span class="muted">(facultatif)</span></label><input class="t" id="fStart" type="date" value="${esc(d.start)}"></div>
+        <div><label class="f" for="fEnd">Fin <span class="muted">(facultatif)</span></label><input class="t" id="fEnd" type="date" value="${esc(d.end)}"></div>
+      </div>`;
+  }
+  function readForm(root, d) {
+    const v = (id) => root.querySelector('#' + id)?.value;
+    if (v('fBy') != null) d.by = v('fBy').trim();
+    if (v('fTitle') != null) d.title = v('fTitle').trim();
+    if (v('fText') != null) d.text = v('fText').trim();
+    if (v('fUrl') != null && !(String(d.url).startsWith('data:') && !v('fUrl'))) d.url = v('fUrl').trim();
+    d.dur = v('fDur') ? Math.max(3, Math.round(Number(v('fDur')))) : '';
+    d.start = v('fStart') || ''; d.end = v('fEnd') || '';
+    return d;
+  }
+  function check(d) {
+    const t = T[d.k];
+    if (t.url && !d.url) return d.k === 'Image' ? "Ajoute une image (lien ou fichier)." : 'Il manque le lien.';
+    if (t.url && !/^(https?:|data:)/.test(d.url)) return 'Le lien doit commencer par https://';
+    if (d.k === 'YouTube' && !/youtu\.?be/.test(d.url)) return "Ce n'est pas un lien YouTube.";
+    if (t.text && !d.title && !d.text) return "Écris au moins un titre ou un texte.";
+    if (d.start && d.end && d.end < d.start) return 'La date de fin est avant la date de début.';
+    return '';
+  }
+  function preview(el, d) {
+    const t = T[d.k]; const titled = t.title === 'bar' && d.title;
+    let inner = '';
+    if (d.k === 'Image') inner = d.url ? `<div class="bg" style="background-image:url('${esc(imgSrc(d.url, 1200)).replace(/'/g, '%27')}')"></div><img class="main" referrerpolicy="no-referrer" src="${esc(imgSrc(d.url, 1200))}" alt="">` : `<div class="auto"><span>🖼️</span>Ajoute une image</div>`;
+    else if (d.k === 'Annonce') inner = `<div class="ann">${d.title ? `<h3>${esc(d.title)}</h3>` : ''}<p>${esc(d.text)}</p></div>`;
+    else if (d.k === 'YouTube') inner = ytId(d.url) ? `<img class="main" style="object-fit:cover" src="https://i.ytimg.com/vi/${ytId(d.url)}/hqdefault.jpg" alt=""><div class="play">▶</div>` : `<div class="auto"><span>▶️</span>${d.url ? 'Direct ou chaîne YouTube' : 'Colle un lien YouTube'}</div>`;
+    else if ((d.k === 'Page web' || d.k === 'Genially') && /^https:/.test(d.url)) inner = `<iframe src="${esc(d.url)}" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin"></iframe>`;
+    else if (d.k === 'Vidéo') inner = `<div class="auto"><span>🎬</span>${d.url ? esc(host(d.url)) : 'Colle le lien de la vidéo'}</div>`;
+    else inner = `<div class="auto"><span>${t.ico}</span>${d.k === 'Météo' ? 'Météo de Lorient, générée toute seule' : d.k === 'Anniversaires' ? 'Anniversaires du jour, générés tout seuls' : 'Colle le lien'}</div>`;
+    const old = el.querySelector('iframe')?.getAttribute('src');
+    el.className = 'pv' + (titled ? ' titled' : '');
+    el.innerHTML = `${titled ? `<div class="bar">${esc(d.title)}</div>` : ''}<div class="clock">${new Intl.DateTimeFormat('fr-FR', { timeZone:'Europe/Paris', hour:'2-digit', minute:'2-digit' }).format(new Date())}</div><div class="media">${inner}</div>`;
+    const f = el.querySelector('iframe');
+    if (f) { const fit = () => f.style.transform = `scale(${el.querySelector('.media').clientWidth / 1280})`; fit(); requestAnimationFrame(fit); if (old === f.getAttribute('src')) {} }
+  }
+  // Relie les champs du formulaire à l'aperçu et à l'envoi d'images
+  function wire(root, d, propose, rerender) {
+    root.querySelectorAll('.types button').forEach(b => b.onclick = () => { readForm(root, d); d.k = b.dataset.k; rerender(); });
+    let tm; root.querySelectorAll('input.t, textarea.t').forEach(inp => inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { readForm(root, d); preview(root.querySelector('.pv'), d); }, inp.id === 'fUrl' ? 600 : 150); }));
+    const drop = root.querySelector('#drop'), file = root.querySelector('#file');
+    if (drop) {
+      const send = async (f) => {
+        if (!f) return;
+        drop.innerHTML = '<span class="spin"></span> Envoi de l\'image…';
+        try {
+          const data = await shrink(f);
+          const j = await api('upload', { name: f.name.replace(/\.\w+$/, '') + '.jpg', mime:'image/jpeg', data });
+          d.url = j.url; if (!d.title) d.title = f.name.replace(/\.\w+$/, '').replace(/[_-]+/g, ' ');
+          rerender(); toast('Image envoyée ✓');
+        } catch (err) { drop.textContent = '📎 Dépose une image ici, ou clique pour choisir'; toast(err.message, true); }
+      };
+      drop.onclick = () => file.click();
+      file.onchange = () => send(file.files[0]);
+      drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
+      drop.ondragleave = () => drop.classList.remove('over');
+      drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); send(e.dataTransfer.files[0]); };
+    }
+  }
+
+  function editor(it) {
+    const isNew = !it;
+    const d = it ? Object.assign({}, it) : { k:'Image', title:'', text:'', url:'', dur:'', start:'', end:'', active:true, by:'' };
+    const root = document.getElementById('modalRoot');
+    const draw = () => {
+      root.innerHTML = `<div class="modal"><div class="box">
+        <form class="form" autocomplete="off">
+          <h2>${isNew ? 'Nouvelle diapo' : 'Modifier la diapo'}</h2>
+          ${d.by ? `<p class="muted" style="margin:0">Proposée par ${esc(d.by)}</p>` : ''}
+          <div style="margin-top:14px">${fieldsHTML(d, false)}</div>
+          <label style="display:flex;align-items:center;gap:10px;margin-top:16px;font-weight:600"><span class="switch"><input type="checkbox" id="fAct" ${d.active ? 'checked' : ''}><span></span></span> Diffuser sur l'écran</label>
+          <div class="err" id="fErr"></div>
+          <div class="foot"><button type="button" class="btn ghost" id="cancel">Annuler</button><button class="btn primary">${isNew ? 'Ajouter' : 'Valider'}</button></div>
+        </form>
+        <div class="side"><b>Aperçu</b><p class="muted" style="margin:2px 0 12px;font-size:13px">À peu près ce que verra le hall.</p><div class="pv"></div>
+          <p class="hint" style="margin-top:12px">${isNew ? 'La diapo est ajoutée à la fin de la liste ; tu pourras la déplacer.' : ''} Rien ne change sur l'écran tant que tu n'as pas cliqué « Enregistrer ».</p></div>
+      </div></div>`;
+      preview(root.querySelector('.pv'), d);
+      wire(root, d, false, draw);
+      root.querySelector('#fAct').onchange = (e) => d.active = e.target.checked;
+      root.querySelector('#cancel').onclick = close;
+      root.querySelector('.modal').onmousedown = (e) => { if (e.target.classList.contains('modal')) close(); };
+      root.querySelector('form').onsubmit = (e) => {
+        e.preventDefault(); readForm(root, d);
+        const bad = check(d); if (bad) return root.querySelector('#fErr').textContent = bad;
+        if (isNew) items.push(Object.assign(d, { _id: ++uid, row: null })); else Object.assign(it, d);
+        close(); render();
+      };
+      root.querySelector('#fTitle, #fUrl, #fText')?.focus();
+    };
+    const close = () => { root.innerHTML = ''; removeEventListener('keydown', onKey); };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    addEventListener('keydown', onKey);
+    draw();
+  }
+
+  // ---------- Écran : proposer (collègues) ----------
+  async function viewPropose() {
+    document.getElementById('hsub').textContent = 'proposer une diapo';
+    let needCode = false;
+    try { needCode = !!(await api('needcode')).colleagues; } catch (err) { return viewError(err.message); }
+    const d = { k:'Image', title:'', text:'', url:'', dur:'', start:'', end:'', by: localStorage.getItem('hm-nom') || '' };
+    const draw = () => {
+      $app.innerHTML = `<form class="card narrow" style="max-width:760px" autocomplete="off">
+        <h2>Proposer une diapo pour le hall</h2>
+        <p class="muted" style="margin-top:0">Elle sera vérifiée avant de passer à l'écran.</p>
+        <div class="row2">
+          <div><label class="f" for="fBy">Ton nom</label><input class="t" id="fBy" value="${esc(d.by)}" maxlength="60" placeholder="Mme Dupont"></div>
+          ${needCode ? `<div><label class="f" for="fCode">Code collègues</label><input class="t" id="fCode" type="password" value="${esc(CODE)}"></div>` : '<div></div>'}
+        </div>
+        <label class="f">Type de diapo</label>
+        ${fieldsHTML(d, true)}
+        <label class="f">Aperçu</label><div class="pv" style="max-width:520px"></div>
+        <div class="err" id="fErr"></div>
+        <div style="margin-top:18px"><button class="btn primary">📨 Envoyer la proposition</button></div>
+      </form>`;
+      const root = $app.querySelector('form');
+      preview(root.querySelector('.pv'), d);
+      wire(root, d, true, draw);
+      root.onsubmit = (e) => { e.preventDefault(); busy(root.querySelector('.primary'), async () => {
+        readForm(root, d); d.by = root.querySelector('#fBy').value.trim();
+        if (needCode) { CODE = root.querySelector('#fCode').value; localStorage.setItem('hm-code-coll', CODE); }
+        const bad = !d.by ? 'Indique ton nom.' : check(d); if (bad) return root.querySelector('#fErr').textContent = bad;
+        localStorage.setItem('hm-nom', d.by);
+        try {
+          await api('propose', { row: { type: d.k, title: d.title, text: d.text, url: d.url, dur: d.dur, start: d.start, end: d.end, by: d.by } });
+          $app.innerHTML = `<div class="card narrow ok-big"><div class="ico">✅</div><h2>Merci ${esc(d.by)} !</h2><p class="muted">Ta diapo est enregistrée. Elle passera à l'écran une fois validée.</p><button class="btn primary" id="again">Proposer une autre diapo</button></div>`;
+          $('again').onclick = viewPropose;
+        } catch (err) { root.querySelector('#fErr').textContent = err.message; }
+      }); };
+    };
+    draw();
+  }
+
+  // ---------- Démarrage ----------
+  function start() {
+    if (!API) return viewSetup();
+    if (MODE === 'propose') return viewPropose();
+    if (!CODE) return viewLogin();
+    viewAdmin();
+  }
+  if (MODE === 'propose') document.getElementById('hScreen').hidden = true;
+  start();
+})();
+</script>
+</body>
+</html>
