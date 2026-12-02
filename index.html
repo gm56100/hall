@@ -3,156 +3,404 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hall Mexique – Affichage</title>
+<title>Hall Mexique – Diffuseur</title>
 <!--
-  Lecteur d'affichage dynamique auto-réparant pour le Genially "HALL MEXIQUE TV".
+  Diffuseur d'affichage dynamique du hall (ouvert par Fully Kiosk sur le stick).
+  Il lit un PROGRAMME (feuille Google, une ligne = une diapo) et enchaîne les diapos.
 
-  - Charge le Genially DIRECTEMENT (sans la couche Canva + canva-embed = 2 niveaux d'iframe en moins).
-  - Recharge le contenu périodiquement en double tampon (nouveau cadre chargé en arrière-plan,
-    puis bascule => pas d'écran noir).
-  - Recharge toute la page toutes les X heures pour vider la mémoire (YouTube + webcam fuient à la longue).
-  - Recharge automatiquement quand le réseau revient après une coupure.
-  - Empêche la mise en veille de l'écran (Wake Lock) et masque le curseur.
+  Colonnes reconnues dans la feuille (l'ordre n'a pas d'importance, le nom suffit) :
+    Type     Image | Vidéo | YouTube | Page web | Genially | Annonce | Anniversaires
+    Lien     adresse de l'image / vidéo / page (liens Google Drive et YouTube acceptés)
+    Durée    en secondes (vide = 15 s ; pour une vidéo, vide = jusqu'à la fin)
+    Début    date (JJ/MM/AAAA) à partir de laquelle la diapo passe (facultatif)
+    Fin      date jusqu'à laquelle elle passe (facultatif)
+    Actif    case à cocher : seules les diapos cochées sont diffusées
+    Titre    titre (affiché sur les annonces)
+    Texte    texte de l'annonce
 
-  Paramètres d'URL (facultatifs) :
-    ?url=<adresse>   contenu à afficher (défaut : le Genially Hall Mexique)
-    &refresh=30      rechargement du contenu, en minutes (défaut 30, 0 = jamais)
-    &cut=240         hauteur (px) ajoutée au cadre pour faire sortir la barre Genially de l'écran
-                     (défaut 240, 0 = barre visible)
-    &full=6          rechargement complet de la page, en heures (défaut 6, 0 = jamais)
-    &debug=1         affiche un petit bandeau d'état en bas à droite
+  Paramètres d'URL :
+    ?prog=<adresse CSV du programme>
+    &anniv=<adresse CSV des anniversaires>   (Prénom ; Date JJ/MM ; Classe)
+    &encart=tl          position de l'encart logo/heure : tl, tr, bl, br, off
+    &annivslide=1       diapo anniversaires automatique à chaque tour (0 = non)
+    &annivduree=15      durée de cette diapo, en secondes
+    &duree=15           durée par défaut d'une diapo
+    &son=1              laisse le son des vidéos (par défaut : muet)
+    &full=6             rechargement complet de la page toutes les X heures
+    &debug=1            affiche l'état en bas à droite
 -->
 <style>
-  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
-  /* Le cadre est plus haut que l'écran et décalé vers le haut : Genially centre la diapo 16:9
-     (qui remplit l'écran) et place sa barre de navigation tout en bas du cadre, donc hors écran. */
-  iframe {
-    position: fixed; left: 0; top: calc(var(--cut, 0px) / -2);
-    width: 100vw; height: calc(100vh + var(--cut, 0px)); border: 0;
-    background: #000; transition: opacity .8s ease;
-  }
-  iframe.hidden { opacity: 0; pointer-events: none; }
-  #status {
-    position: fixed; right: 8px; bottom: 8px; z-index: 10;
-    font: 12px/1.4 system-ui, sans-serif; color: #fff; background: rgba(0,0,0,.6);
-    padding: 4px 8px; border-radius: 4px; display: none;
-  }
-  #offline {
-    position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 10;
-    font: 16px system-ui, sans-serif; color: #fff; background: rgba(180,30,30,.85);
-    padding: 6px 14px; border-radius: 6px; display: none;
-  }
+  :root { --magenta:#e6007e; --jaune:#f9b000; --vert:#95c11f; --bleu:#0069b4; --ink:#1d1d2b; --muted:#6b6b7b; }
+  html, body { margin:0; height:100%; background:#000; overflow:hidden; cursor:none;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #stage { position:fixed; inset:0; }
+  .layer { position:absolute; inset:0; opacity:0; transition:opacity .5s ease; overflow:hidden; background:#000; }
+  .layer.on { opacity:1; }
+  .layer iframe { position:absolute; left:0; top:0; width:100%; height:100%; border:0; background:#000; }
+  .layer iframe.genially { top:-120px; height:calc(100% + 240px); }
+  .layer video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000; }
+  .layer .blur { position:absolute; inset:-5%; background-size:cover; background-position:center; filter:blur(40px) brightness(.55); }
+  .layer img.main { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+
+  /* Diapo annonce */
+  .annonce { background:#fff; color:var(--ink); display:flex; flex-direction:column; }
+  .annonce .stripe, .anniv .stripe { height:1.4vh; flex:none;
+    background:linear-gradient(90deg,var(--magenta) 0 25%,var(--jaune) 25% 50%,var(--vert) 50% 75%,var(--bleu) 75%); }
+  .annonce .body { flex:1; display:flex; flex-direction:column; justify-content:center; padding:6vh 8vw; }
+  .annonce .logo { position:absolute; right:4vw; bottom:4vh; width:16vw; }
+  .annonce h1 { margin:0 0 4vh; font-size:9vh; line-height:1.05; font-weight:800; color:var(--bleu); }
+  .annonce h1::after { content:""; display:block; width:12vw; height:1vh; margin-top:3vh; background:var(--magenta); border-radius:1vh; }
+  .annonce p { margin:0; font-size:5vh; line-height:1.35; white-space:pre-line; max-width:70vw; }
+
+  /* Diapo anniversaires */
+  .anniv { background:#fff; color:var(--ink); display:flex; flex-direction:column; }
+  .anniv .body { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4vh 6vw; text-align:center; position:relative; }
+  .anniv h1 { margin:0; font-size:10vh; font-weight:800; color:var(--magenta); }
+  .anniv .sub { font-size:3.6vh; color:var(--muted); margin:1.5vh 0 5vh; }
+  .anniv ul { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; justify-content:center; gap:2.5vh 4vw; max-width:85vw; }
+  .anniv li { font-size:6vh; font-weight:800; display:flex; flex-direction:column; align-items:center; }
+  .anniv li span { font-size:2.8vh; font-weight:600; color:var(--muted); margin-top:.6vh; }
+  .anniv li:nth-child(4n+1) { color:var(--bleu); } .anniv li:nth-child(4n+2) { color:var(--vert); }
+  .anniv li:nth-child(4n+3) { color:var(--jaune); } .anniv li:nth-child(4n+4) { color:var(--magenta); }
+  .anniv .logo { position:absolute; left:3vw; top:3vh; width:13vw; }
+  .confetti { position:absolute; border-radius:50%; opacity:.18; }
+
+  /* Encart permanent logo + heure */
+  #encart { position:fixed; z-index:10; display:flex; align-items:center; gap:1.4vh; background:rgba(255,255,255,.94);
+    color:var(--ink); border-radius:1.6vh; padding:1.2vh 2vh; box-shadow:0 .6vh 2.4vh rgba(0,0,0,.3); transition:opacity .6s ease; }
+  #encart.tl { left:2.5vh; top:2.5vh; } #encart.tr { right:2.5vh; top:2.5vh; }
+  #encart.bl { left:2.5vh; bottom:2.5vh; } #encart.br { right:2.5vh; bottom:2.5vh; }
+  #encart.off, #encart.hide { opacity:0; }
+  #encart img { height:7vh; width:auto; display:block; }
+  #encart img:not([src]) { display:none; }
+  #encart .t { font-size:5.2vh; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
+  #encart .d { font-size:1.9vh; font-weight:600; color:var(--muted); margin-top:.4vh; }
+
+  #status { position:fixed; right:8px; bottom:8px; z-index:20; font:12px/1.4 system-ui; color:#fff; background:rgba(0,0,0,.65);
+    padding:4px 8px; border-radius:4px; display:none; }
 </style>
 </head>
 <body>
-<div id="offline">Connexion perdue – reprise automatique…</div>
+<div id="stage"></div>
+<div id="encart" class="tl"><img id="encart-logo" alt=""><div><div class="t" id="encart-t"></div><div class="d" id="encart-d"></div></div></div>
 <div id="status"></div>
 <script>
 (() => {
   const P = new URLSearchParams(location.search);
-  const URL_CONTENT = P.get('url') || 'https://view.genially.com/6946564c84bccbded8e894ce';
-  const REFRESH_MIN = Number(P.get('refresh') ?? 30);
-  const CUT_PX      = Number(P.get('cut') ?? 240);
-  document.documentElement.style.setProperty('--cut', CUT_PX + 'px');
-  const FULL_H      = Number(P.get('full') ?? 6);
-  const DEBUG       = P.get('debug') === '1';
-  const LOAD_TIMEOUT_MS = 45_000;   // si le nouveau cadre ne charge pas, on garde l'ancien
-  const PING_MS         = 30_000;   // test réseau
-
-  const statusEl = document.getElementById('status');
-  const offlineEl = document.getElementById('offline');
-  if (DEBUG) statusEl.style.display = 'block';
+  // Feuilles par défaut (l'adresse dans Fully reste courte) ; ?prog= et ?anniv= les remplacent si besoin
+  const PROG_URL   = P.get('prog') || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT42bAyACMHqXgnFVw5CDeSgUAff1H_v1rK75a70c3mBtBL6ilbSNTA8o_3w4hfSNIArRk6JZMST0dk/pub?gid=1771415386&single=true&output=csv';
+  const ANNIV_URL  = P.get('anniv') || 'https://docs.google.com/spreadsheets/d/1IfFEqNrs7jylohyQ3i3RO-5aJC7X6xh-tiM7Ksxggq0/export?format=csv';
+  const ENCART     = P.get('encart') || 'tl';
+  const ANNIV_SLIDE = P.get('annivslide') !== '0';
+  const ANNIV_DUR  = Number(P.get('annivduree') || 15);
+  const DEF_DUR    = Number(P.get('duree') || 15);
+  const SOUND      = P.get('son') === '1';
+  const FULL_H     = Number(P.get('full') ?? 6);
+  const DEBUG      = P.get('debug') === '1';
+  // Diapo de secours quand aucune diapo du programme n'est active : le Genially du hall
+  const FALLBACK_URL = P.get('secours') || 'https://view.genially.com/6946564c84bccbded8e894ce';
+  const FALLBACK_DUR = 300;
+  const TZ = 'Europe/Paris';
+  const PRELOAD_MS = 6000;          // la diapo suivante se prépare 6 s avant
+  const LOAD_TIMEOUT_MS = 15000;    // au-delà, la diapo est sautée
+  const PROG_REFRESH_MS = 2 * 60_000;
+  const ANNIV_REFRESH_MS = 30 * 60_000;
   const started = Date.now();
-  let reloads = 0, current = null, swapping = false;
 
-  const log = (msg) => {
-    const t = new Date().toLocaleTimeString('fr-FR');
-    console.log(`[player ${t}] ${msg}`);
-    if (DEBUG) statusEl.textContent = `${t} · ${msg} · rechargements ${reloads}`;
-  };
+  // Calendrier des fêtes (un mois par ligne, jours séparés par "|"). "!" = événement, pas un prénom.
+  const FETES = [
+    "!Jour de l'An|Basile|Geneviève|Odilon|Édouard|Mélaine|Raymond|Lucien|Alix|Guillaume|Paulin|Tatiana|Yvette|Nina|Rémi|Marcel|Roseline|Prisca|Marius|Sébastien|Agnès|Vincent|Barnard|François de Sales|!Conversion de saint Paul|Paule|Angèle|Thomas d'Aquin|Gildas|Martine|Marcelle",
+    "Ella|!Chandeleur|Blaise|Véronique|Agathe|Gaston|Eugénie|Jacqueline|Apolline|Arnaud|!Notre-Dame de Lourdes|Félix|Béatrice|Valentin|Claude|Julienne|Alexis|Bernadette|Gabin|Aimée|Pierre Damien|Isabelle|Lazare|Modeste|Roméo|Nestor|Honorine|Romain|Auguste",
+    "Aubin|Charles le Bon|Guénolé|Casimir|Olive|Colette|Félicité|Jean de Dieu|Françoise|Vivien|Rosine|Justine|Rodrigue|Mathilde|Louise|Bénédicte|Patrice|Cyrille|Joseph|Herbert|Clémence|Léa|Victorien|Catherine de Suède|!Annonciation|Larissa|Habib|Gontran|Gwladys|Amédée|Benjamin",
+    "Hugues|Sandrine|Richard|Isidore|Irène|Marcellin|Jean-Baptiste de La Salle|Julie|Gautier|Fulbert|Stanislas|Jules|Ida|Maxime|Paterne|Benoît-Joseph|Anicet|Parfait|Emma|Odette|Anselme|Alexandre|Georges|Fidèle|Marc|Alida|Zita|Valérie|Catherine de Sienne|Robert",
+    "!Fête du Travail|Boris|Philippe et Jacques|Sylvain|Judith|Prudence|Gisèle|Désiré|Pacôme|Solange|Estelle|Achille|Rolande|Matthias|Denise|Honoré|Pascal|Éric|Yves|Bernardin|Constantin|Émile|Didier|Donatien|Sophie|Bérenger|Augustin|Germain|Aymar|Ferdinand|Perrine",
+    "Justin|Blandine|Kévin|Clotilde|Igor|Norbert|Gilbert|Médard|Diane|Landry|Barnabé|Guy|Antoine de Padoue|Élisée|Germaine|Jean-François Régis|Hervé|Léonce|Romuald|Silvère|Rodolphe|Alban|Audrey|Jean-Baptiste|Prosper|Anthelme|Fernand|Irénée|Pierre et Paul|Martial",
+    "Thierry|Martinien|Thomas|Florent|Antoine|Mariette|Raoul|Thibaut|Amandine|Ulrich|Benoît|Olivier|Henri et Joël|Camille|Donald|Carmen|Charlotte|Frédéric|Arsène|Marina|Victor|Marie-Madeleine|Brigitte|Christine|Jacques|Anne et Joachim|Nathalie|Samson|Marthe|Juliette|Ignace de Loyola",
+    "Alphonse|Julien Eymard|Lydie|Jean-Marie Vianney|Abel|!Transfiguration|Gaétan|Dominique|Amour|Laurent|Claire|Clarisse|Hippolyte|Evrard|Marie|Armel|Hyacinthe|Hélène|Jean Eudes|Bernard|Christophe|Fabrice|Rose de Lima|Barthélemy|Louis|Natacha|Monique|Augustin|Sabine|Fiacre|Aristide",
+    "Gilles|Ingrid|Grégoire|Rosalie|Raïssa|Bertrand|Reine|Adrien|Alain|Inès|Adelphe|Apollinaire|Aimé|!Croix glorieuse|Roland|Édith|Renaud|Nadège|Émilie|Davy|Matthieu|Maurice|Constant|Thècle|Hermann|Côme et Damien|Vincent de Paul|Venceslas|Michel, Gabriel et Raphaël|Jérôme",
+    "Thérèse de l'Enfant-Jésus|Léger|Gérard|François d'Assise|Fleur|Bruno|Serge|Pélagie|Denis|Ghislain|Firmin|Wilfried|Géraud|Juste|Thérèse d'Avila|Edwige|Baudouin|Luc|René|Adeline|Céline|Élodie|Jean de Capistran|Florentin|Crépin|Dimitri|Émeline|Simon et Jude|Narcisse|Bienvenue|Quentin",
+    "!Toussaint|!Commémoration des défunts|Hubert|Charles|Sylvie|Bertille|Carine|Geoffroy|Théodore|Léon|Martin|Christian|Brice|Sidoine|Albert|Marguerite|Élisabeth|Aude|Tanguy|Edmond|!Présentation de Marie|Cécile|Clément|Flora|Catherine|Delphine|Séverin|Jacques de la Marche|Saturnin|André",
+    "Florence|Viviane|François-Xavier|Barbara|Gérald|Nicolas|Ambroise|!Immaculée Conception|Pierre Fourier|Romaric|Daniel|Jeanne-Françoise de Chantal|Lucie|Odile|Ninon|Alice|Gaël|Gatien|Urbain|Théophile|Pierre Canisius|Françoise-Xavière|Armand|Adèle|!Noël|Étienne|Jean|!Saints Innocents|David|Roger|Sylvestre"
+  ].map(m => m.split('|'));
 
-  function makeFrame() {
-    const f = document.createElement('iframe');
-    f.className = 'hidden';
-    f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture';
-    f.allowFullscreen = true;
-    f.referrerPolicy = 'strict-origin-when-cross-origin';
-    // Paramètre anti-cache pour forcer un vrai rechargement
-    const u = new URL(URL_CONTENT);
-    u.searchParams.set('_t', Date.now());
-    f.src = u.toString();
-    document.body.appendChild(f);
-    return f;
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage');
+  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+  const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  if (DEBUG) $('status').style.display = 'block';
+  const log = (m) => { console.log('[diffuseur] ' + m); if (DEBUG) $('status').textContent = new Date().toLocaleTimeString('fr-FR') + ' · ' + m; };
+
+  // ---------- Dates (heure de Paris) ----------
+  function paris(d = new Date()) {
+    const o = {};
+    for (const p of new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, year:'numeric', month:'numeric', day:'numeric',
+      hour:'2-digit', minute:'2-digit', hour12:false }).formatToParts(d)) o[p.type] = p.value;
+    return { y:+o.year, m:+o.month, d:+o.day, hh:o.hour.padStart(2,'0'), mm:o.minute };
+  }
+  const dayNum = (y, m, d) => y * 10000 + m * 100 + d;
+  const todayNum = () => { const p = paris(); return dayNum(p.y, p.m, p.d); };
+  function parseDate(s) {
+    s = String(s || '').trim(); if (!s) return null;
+    let m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);
+    if (m) { let y = +m[3]; if (y < 100) y += 2000; return dayNum(y, +m[2], +m[1]); }
+    m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) return dayNum(+m[1], +m[2], +m[3]);
+    return null;
+  }
+  function longDate(d = new Date()) {
+    const t = new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, weekday:'long', day:'numeric', month:'long' }).format(d);
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  function feteDuJour() {
+    const p = paris(); const f = FETES[p.m - 1][p.d - 1] || '';
+    return f.startsWith('!') ? f.slice(1) : 'Fête du jour : ' + f;
   }
 
-  // Double tampon : charge un nouveau cadre caché, bascule quand il est prêt.
-  function swap(reason) {
-    if (swapping) return;
-    swapping = true;
-    log(`rechargement (${reason})`);
-    const next = makeFrame();
-    let done = false;
-    const finish = (ok) => {
-      if (done) return; done = true; swapping = false;
-      if (!ok) { next.remove(); log('échec de chargement, on garde l\'affichage actuel'); return; }
-      // Laisse 3 s au contenu pour s'afficher avant de basculer
-      setTimeout(() => {
-        next.classList.remove('hidden');
-        const old = current; current = next; reloads++;
-        if (old) setTimeout(() => { old.src = 'about:blank'; old.remove(); }, 1200);
-        log('contenu à jour');
-      }, 3000);
-    };
-    next.addEventListener('load', () => finish(true), { once: true });
-    setTimeout(() => finish(false), LOAD_TIMEOUT_MS);
-  }
-
-  // Premier chargement
-  current = makeFrame();
-  current.addEventListener('load', () => { current.classList.remove('hidden'); log('démarré'); }, { once: true });
-  setTimeout(() => current.classList.remove('hidden'), 8000);
-
-  // Rechargement périodique du contenu
-  if (REFRESH_MIN > 0) setInterval(() => swap('périodique'), REFRESH_MIN * 60_000);
-
-  // Rechargement complet de la page (libère toute la mémoire)
-  if (FULL_H > 0) setTimeout(() => {
-    if (navigator.onLine) location.reload();
-  }, FULL_H * 3_600_000);
-
-  // Surveillance réseau : à la reprise après coupure, on recharge
-  let wasOffline = false;
-  async function ping() {
-    let ok = navigator.onLine;
-    if (ok) {
-      try {
-        const c = new AbortController(); const to = setTimeout(() => c.abort(), 8000);
-        await fetch('https://www.gstatic.com/generate_204?_=' + Date.now(), { mode: 'no-cors', cache: 'no-store', signal: c.signal });
-        clearTimeout(to);
-      } catch { ok = false; }
+  // ---------- CSV (gère les guillemets, virgules et retours à la ligne dans les cellules) ----------
+  function parseCSV(text) {
+    text = text.replace(/^﻿/, '');
+    const first = text.split(/\r?\n/, 1)[0];
+    const sep = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : (first.includes('\t') ? '\t' : ',');
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += c;
+      } else if (c === '"') q = true;
+      else if (c === sep) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
     }
-    if (!ok && !wasOffline) { wasOffline = true; offlineEl.style.display = 'block'; log('réseau perdu'); }
-    if (ok && wasOffline)   { wasOffline = false; offlineEl.style.display = 'none'; swap('retour du réseau'); }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.map(r => r.map(c => c.trim()));
   }
-  setInterval(ping, PING_MS);
-  addEventListener('online', ping);
-  addEventListener('offline', ping);
+  async function fetchText(url) {
+    const u = new URL(url, location.href); u.searchParams.set('_t', Date.now());
+    const r = await fetch(u, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.text();
+  }
 
-  // Empêche la mise en veille de l'écran
+  // ---------- Programme ----------
+  let program = [];
+  try { program = JSON.parse(localStorage.getItem('hm-prog') || '[]'); } catch {}
+  const isYes = (v) => /^(true|vrai|oui|x|1|yes|ok|✓|✔|☑)$/i.test(String(v).trim());
+  function detectType(t, url) {
+    const n = norm(t);
+    if (n.includes('anniv')) return 'anniv';
+    if (n.includes('annonce') || n.includes('texte') || n.includes('message')) return 'text';
+    if (n.includes('youtube') || n.includes('live') || /youtu\.?be/.test(url)) return 'youtube';
+    if (n.includes('genially') || /genial\.?ly/.test(url)) return 'genially';
+    if (n.includes('video') || /\.(mp4|webm|mov)(\?|$)/i.test(url)) return 'video';
+    if (n.includes('image') || n.includes('photo') || n.includes('affiche') || /\.(jpe?g|png|gif|webp)(\?|$)/i.test(url)) return 'image';
+    if (url) return 'web';
+    return '';
+  }
+  function toProgram(rows) {
+    if (!rows.length) return [];
+    const head = rows[0].map(norm);
+    const col = (...keys) => head.findIndex(h => keys.some(k => k instanceof RegExp ? k.test(h) : h.includes(k)));
+    const C = {
+      type: col('type'), url: col('lien', 'url', 'adresse'), dur: col('duree'),
+      start: col('debut'), end: col(/\bfin\b/), active: col('actif', 'valid'),
+      title: col('titre'), text: col('texte', 'message'),
+    };
+    const g = (r, k) => C[k] >= 0 ? (r[C[k]] || '') : '';
+    const out = [];
+    for (const r of rows.slice(1)) {
+      if (!r.some(Boolean)) continue;
+      const url = g(r, 'url'), type = detectType(g(r, 'type'), url);
+      if (!type) continue;
+      out.push({
+        type, url, title: g(r, 'title'), text: g(r, 'text'),
+        dur: parseFloat(String(g(r, 'dur')).replace(',', '.')) || 0,
+        start: parseDate(g(r, 'start')), end: parseDate(g(r, 'end')),
+        active: C.active < 0 ? true : isYes(g(r, 'active')),
+      });
+    }
+    return out;
+  }
+  async function loadProgram() {
+    if (!PROG_URL) return;
+    try {
+      program = toProgram(parseCSV(await fetchText(PROG_URL)));
+      localStorage.setItem('hm-prog', JSON.stringify(program));
+      log(`programme : ${program.length} lignes, ${playlist(false).length} diffusées`);
+    } catch (e) { log('programme indisponible, on garde le précédent (' + e.message + ')'); }
+  }
+
+  // ---------- Anniversaires ----------
+  let anniv = [];
+  async function loadAnniv() {
+    if (!ANNIV_URL) return;
+    try {
+      const rows = parseCSV(await fetchText(ANNIV_URL)); const out = [];
+      for (const cells of rows) {
+        const di = cells.findIndex(c => /^\d{1,2}[\/.\-]\d{1,2}([\/.\-]\d{2,4})?$/.test(c));
+        if (di < 0) continue;
+        const [d, m] = cells[di].split(/[\/.\-]/).map(Number);
+        const rest = cells.filter((c, i) => i !== di && c);
+        if (rest.length && d >= 1 && d <= 31 && m >= 1 && m <= 12) out.push({ name: rest[0], cls: rest.slice(1).join(' '), d, m });
+      }
+      anniv = out; log(`${anniv.length} anniversaires chargés`);
+    } catch (e) { log('anniversaires indisponibles (' + e.message + ')'); }
+  }
+  function birthdaysToday() {
+    const p = paris(); const on = (d, m) => anniv.filter(a => a.d === d && a.m === m);
+    let list = on(p.d, p.m), weekend = false;
+    const base = Date.UTC(p.y, p.m - 1, p.d);
+    if (new Date(base).getUTCDay() === 5) {
+      for (const k of [1, 2]) { const x = new Date(base + k * 864e5); const w = on(x.getUTCDate(), x.getUTCMonth() + 1); if (w.length) weekend = true; list = list.concat(w); }
+    }
+    return { list, weekend };
+  }
+
+  // ---------- Liste des diapos à diffuser maintenant ----------
+  function playlist(withAuto = true) {
+    const t = todayNum();
+    const list = program.filter(s => s.active && (!s.start || t >= s.start) && (!s.end || t <= s.end));
+    if (!list.length && FALLBACK_URL) list.push({ type: 'genially', url: FALLBACK_URL, dur: FALLBACK_DUR, auto: true });
+    if (withAuto && ANNIV_SLIDE && !list.some(s => s.type === 'anniv') && birthdaysToday().list.length)
+      list.push({ type: 'anniv', dur: ANNIV_DUR, auto: true });
+    return list.filter(s => s.type !== 'anniv' || birthdaysToday().list.length);
+  }
+
+  // ---------- Construction d'une diapo ----------
+  const ytId = (u) => (u.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/live\/|\/shorts\/)([\w-]{11})/) || [])[1];
+  const ytChannel = (u) => (u.match(/\/channel\/(UC[\w-]{20,})/) || [])[1];
+  const driveId = (u) => (u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]{20,})/) || [])[1];
+  let logoSrc = '';
+  const logoImg = (cls) => logoSrc ? `<img class="${cls}" src="${logoSrc}" alt="">` : '';
+
+  function build(s) {
+    const L = document.createElement('div'); L.className = 'layer';
+    let ready;   // promesse résolue quand la diapo est prête (ou rejetée si elle est cassée)
+    const onLoad = (el, ev = 'load') => new Promise((res, rej) => { el.addEventListener(ev, res, { once: true }); el.addEventListener('error', rej, { once: true }); });
+
+    if (s.type === 'image') {
+      const id = driveId(s.url);
+      const src = id ? `https://drive.google.com/thumbnail?id=${id}&sz=w1920` : s.url;
+      const img = new Image(); img.className = 'main'; img.referrerPolicy = 'no-referrer';
+      const blur = document.createElement('div'); blur.className = 'blur';
+      ready = onLoad(img).then(() => { blur.style.backgroundImage = `url("${img.src}")`; });
+      img.src = src; L.append(blur, img);
+    } else if (s.type === 'video') {
+      const id = driveId(s.url);
+      if (id) {                                           // vidéo Drive : lecteur intégré de Drive
+        const f = document.createElement('iframe'); f.allow = 'autoplay; fullscreen';
+        f.src = `https://drive.google.com/file/d/${id}/preview`; L.append(f); ready = onLoad(f);
+      } else {
+        const v = document.createElement('video'); v.muted = !SOUND; v.playsInline = true; v.preload = 'auto';
+        v.src = s.url; L.append(v); L.video = v; ready = onLoad(v, 'canplay');
+      }
+    } else if (s.type === 'youtube') {
+      const id = ytId(s.url), ch = ytChannel(s.url);
+      const base = id ? `https://www.youtube.com/embed/${id}?playlist=${id}&loop=1&` : ch ? `https://www.youtube.com/embed/live_stream?channel=${ch}&` : '';
+      if (!base) return null;
+      const f = document.createElement('iframe'); f.allow = 'autoplay; encrypted-media; fullscreen';
+      f.src = base + `autoplay=1&mute=${SOUND ? 0 : 1}&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3`;
+      L.append(f); ready = onLoad(f);
+    } else if (s.type === 'genially' || s.type === 'web') {
+      const f = document.createElement('iframe'); f.allow = 'autoplay; fullscreen; encrypted-media';
+      if (s.type === 'genially') f.className = 'genially';
+      f.src = s.url; L.append(f); ready = onLoad(f);
+    } else if (s.type === 'text') {
+      L.classList.add('annonce');
+      L.innerHTML = `<div class="stripe"></div><div class="body">${s.title ? `<h1>${esc(s.title)}</h1>` : ''}<p>${esc(s.text || '')}</p></div>${logoImg('logo')}`;
+      ready = Promise.resolve();
+    } else if (s.type === 'anniv') {
+      const { list, weekend } = birthdaysToday();
+      L.classList.add('anniv');
+      const dots = Array.from({ length: 26 }, (_, i) => {
+        const c = ['--magenta','--jaune','--vert','--bleu'][i % 4], sz = 2 + (i * 7 % 5);
+        return `<span class="confetti" style="left:${(i * 37) % 100}%;top:${(i * 53) % 100}%;width:${sz}vh;height:${sz}vh;background:var(${c})"></span>`;
+      }).join('');
+      L.innerHTML = `<div class="stripe"></div><div class="body">${dots}${logoImg('logo')}
+        <h1>🎂 Joyeux anniversaire !</h1>
+        <div class="sub">${esc(longDate())} · ${esc(feteDuJour())}${weekend ? ' · avec ceux du week-end' : ''}</div>
+        <ul>${list.map(a => `<li>${esc(a.name)}${a.cls ? `<span>${esc(a.cls)}</span>` : ''}</li>`).join('')}</ul></div>`;
+      ready = Promise.resolve();
+    } else return null;
+
+    L.ready = Promise.race([ready, new Promise((_, rej) => setTimeout(() => rej(new Error('délai dépassé')), LOAD_TIMEOUT_MS))]);
+    stage.append(L);
+    return L;
+  }
+
+  // ---------- Enchaînement ----------
+  let idx = -1, current = null, timer = null;
+  async function prepareNext() {
+    const list = playlist();
+    if (!list.length) return null;
+    for (let tries = 0; tries < list.length; tries++) {
+      idx = (idx + 1) % list.length;
+      const s = list[idx], L = build(s);
+      if (!L) { log(`diapo ${idx + 1} ignorée (lien non reconnu)`); continue; }
+      try { await L.ready; return { s, L }; }
+      catch (e) { log(`diapo ${idx + 1} sautée (${e.message || 'erreur'})`); L.remove(); }
+    }
+    return null;
+  }
+  function show(next) {
+    if (!next) {                                       // rien à diffuser : écran d'attente
+      next = { s: { type: 'text', title: 'Bienvenue au lycée', text: longDate() + '\n' + feteDuJour(), dur: 30 } };
+      next.L = build(next.s);
+    }
+    const { s, L } = next;
+    // Fondu par le noir : l'ancienne diapo s'efface, puis la nouvelle apparaît (pas de textes superposés)
+    const old = current; current = L;
+    if (old) { old.classList.remove('on'); setTimeout(() => { old.querySelectorAll('iframe').forEach(f => f.src = 'about:blank'); old.remove(); }, 700); }
+    setTimeout(() => { L.classList.add('on'); if (L.video) L.video.play().catch(() => {}); }, old ? 500 : 0);
+    $('encart').classList.toggle('hide', s.type === 'text' || s.type === 'anniv');
+    log(`diapo ${idx + 1} : ${s.type}${s.title ? ' – ' + s.title : ''}`);
+
+    // Rechargement complet périodique, entre deux diapos
+    if (FULL_H > 0 && Date.now() - started > FULL_H * 3_600_000 && navigator.onLine) { location.reload(); return; }
+
+    const untilEnd = s.type === 'video' && !s.dur && L.video;
+    const dur = (s.dur || DEF_DUR) * 1000;
+    clearTimeout(timer);
+    if (untilEnd) {
+      L.video.addEventListener('ended', async () => show(await prepareNext()), { once: true });
+      timer = setTimeout(async () => show(await prepareNext()), 15 * 60_000);   // sécurité
+    } else {
+      const switchAt = Date.now() + dur;
+      timer = setTimeout(async () => {
+        const n = await prepareNext();
+        setTimeout(() => show(n), Math.max(0, switchAt - Date.now()));
+      }, Math.max(0, dur - PRELOAD_MS));
+    }
+  }
+
+  // ---------- Encart logo + heure ----------
+  $('encart').className = ENCART;
+  function tickEncart() { const p = paris(); $('encart-t').textContent = `${p.hh}:${p.mm}`; $('encart-d').textContent = longDate(); }
+  tickEncart(); setInterval(tickEncart, 5000);
+
+  // Logo : repris du widget (même site), pour ne pas le dupliquer
+  async function loadLogo() {
+    try {
+      const t = await fetchText('widget.html');
+      const m = t.match(/src="(data:image\/[a-z]+;base64,[^"]+)"/);
+      if (m) { logoSrc = m[1]; $('encart-logo').src = logoSrc; }
+    } catch {}
+  }
+
+  // ---------- Fiabilité ----------
   let lock = null;
-  async function keepAwake() {
-    try { if ('wakeLock' in navigator && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); } } catch {}
-  }
-  keepAwake();
+  async function keepAwake() { try { if ('wakeLock' in navigator && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); } } catch {} }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
+  addEventListener('online', () => { loadProgram(); loadAnniv(); });
 
-  // Si l'onglet a été mis en pause longtemps (veille, onglet en arrière-plan), on recharge au retour
-  let lastTick = Date.now();
-  setInterval(() => {
-    const now = Date.now();
-    if (now - lastTick > 120_000) swap('reprise après pause');
-    lastTick = now;
-  }, 10_000);
+  // ---------- Démarrage ----------
+  (async () => {
+    keepAwake();
+    await Promise.all([loadLogo(), loadProgram(), loadAnniv()]);
+    show(await prepareNext());
+    setInterval(loadProgram, PROG_REFRESH_MS);
+    setInterval(loadAnniv, ANNIV_REFRESH_MS);
+  })();
 })();
 </script>
 </body>
