@@ -87,6 +87,15 @@
   .b-soon { background:#e6f0fa; color:#0b5394; }
   .b-past { background:#eee; color:#666; }
   .b-off { background:#fff3d6; color:#8a5a00; }
+  .b-urg { background:#b3121b; color:#fff; }
+  .urgbar { background:#b3121b; color:#fff; border-radius:var(--r); padding:12px 16px; margin-bottom:14px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .urgbar b { flex:1; }
+  .btn.red { background:#b3121b; color:#fff; }
+  .slide.urg { box-shadow:0 0 0 2px #b3121b; }
+  .pv .ann.urg { background:#b3121b; color:#fff; } .pv .ann.urg h3 { color:#fff; } .pv .ann.urg h3::before { content:"⚠ "; }
+  .pv .ann.urg::before { background:repeating-linear-gradient(45deg,#ffd400 0 8px,#111 8px 16px); }
+  .check { display:flex; gap:10px; align-items:flex-start; margin-top:14px; padding:10px 12px; border-radius:10px; background:#fdecec; color:#7a1016; cursor:pointer; }
+  .check input { margin-top:3px; width:18px; height:18px; accent-color:#b3121b; }
   .acts { display:flex; align-items:center; gap:4px; }
   .ibtn { border:0; background:none; cursor:pointer; width:36px; height:36px; border-radius:9px; font-size:17px; }
   .ibtn:hover { background:#eef0f4; }
@@ -235,6 +244,8 @@
     if (!it.active) return it.by ? { c:'b-off', t:`À valider · proposée par ${it.by}`, f:'off' } : { c:'b-off', t:'Désactivée', f:'off' };
     if (it.end && it.end < d) return { c:'b-past', t:`Terminée le ${frDate(it.end)}`, f:'past' };
     if (it.start && it.start > d) return { c:'b-soon', t:`À partir du ${frDate(it.start)}`, f:'soon' };
+    if (it.k === 'Annonce' && it.urgent) return { c:'b-urg', t:"🚨 URGENT · seule diapo à l'écran", f:'live' };
+    if (it.k === 'Anniversaires') return { c:'b-live', t:"À l'écran les jours d'anniversaire", f:'live' };
     return { c:'b-live', t:"À l'écran", f:'live' };
   }
   const fmtDur = (s) => s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ' ' + String(s % 60).padStart(2, '0') : ''}` : `${s} s`;
@@ -300,10 +311,37 @@
         URL.revokeObjectURL(url);
         res(c.toDataURL('image/jpeg', 0.86).split(',')[1]);
       };
-      im.onerror = () => rej(new Error("Ce fichier n'est pas une image lisible (JPG, PNG…). Pour un PDF, fais d'abord une capture d'écran."));
+      im.onerror = () => rej(new Error("Ce fichier n'est pas une image lisible (JPG, PNG…) ni un PDF."));
       im.src = url;
     });
   }
+
+  // PDF -> une image JPEG par page (12 pages max), avec pdf.js chargé à la demande
+  async function pdfPages(file, say) {
+    if (!window.pdfjsLib) await new Promise((res, rej) => {
+      const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      sc.onload = res; sc.onerror = () => rej(new Error('Impossible de charger le lecteur de PDF (connexion ?).')); document.head.append(sc);
+    });
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    let pdf;
+    try { pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise; }
+    catch { throw new Error('Ce PDF ne peut pas être lu (protégé par mot de passe ?).'); }
+    const n = Math.min(pdf.numPages, 12), out = [];
+    for (let i = 1; i <= n; i++) {
+      say(`Conversion de la page ${i} sur ${n}…`);
+      const page = await pdf.getPage(i), v1 = page.getViewport({ scale: 1 });
+      const k = Math.min(1920 / v1.width, 1920 / v1.height) ;
+      const vp = page.getViewport({ scale: k });
+      const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      await page.render({ canvasContext: g, viewport: vp }).promise;
+      out.push(c.toDataURL('image/jpeg', 0.86).split(',')[1]);
+    }
+    if (pdf.numPages > 12) toast(`Seules les 12 premières pages du PDF sont gardées (il en a ${pdf.numPages}).`);
+    return out;
+  }
+  // Pages 2, 3… d'un PDF : une diapo de plus par page, juste après la première
+  const extraSlides = (d) => (d.extra || []).map((url, i) => ({ k:'Image', type:'Image', title: (d.title || 'PDF') + ` (page ${i + 2})`, text:'', url, dur: d.dur, start: d.start, end: d.end, active: d.active, by: d.by || '', urgent:false }));
 
   // ---------- Écran : installation ----------
   function viewSetup(msg) {
@@ -369,7 +407,10 @@
   const dirty = () => snap() !== saved;
   let uid = 0;
   function load(rows) {
-    items = rows.map(r => Object.assign({ _id: ++uid, k: typeKey(r.type, r.url) }, r));
+    items = rows.map(r => Object.assign({ _id: ++uid, k: typeKey(r.type, r.url), urgent: /urgen|alerte/.test(norm(r.type)) }, r));
+    // La diapo anniversaires est toujours dans la liste, pour pouvoir l'activer, la désactiver ou la déplacer
+    if (!items.some(it => it.k === 'Anniversaires'))
+      items.push({ _id: ++uid, k:'Anniversaires', type:'Anniversaires', title:'', text:'', url:'', dur:'', start:'', end:'', active:true, by:'', row:null, urgent:false });
     saved = snap();
   }
   addEventListener('beforeunload', (e) => { if (MODE === 'admin' && items.length && dirty()) { e.preventDefault(); e.returnValue = ''; } });
@@ -382,8 +423,10 @@
     $app.replaceChildren(h(`<div>
       <div class="tools">
         <div class="chips" id="chips"></div>
+        <button class="btn red" id="urg">🚨 Annonce urgente</button>
         <button class="btn primary" id="add">＋ Nouvelle diapo</button>
       </div>
+      <div id="urgbar"></div>
       <div class="summary" id="sum"></div>
       <div class="list" id="list"></div>
       <div class="card" style="margin-top:26px">
@@ -397,6 +440,7 @@
     $('plink').value = pl.toString();
     $('pcopy').onclick = async () => { await navigator.clipboard.writeText($('plink').value); toast('Lien copié ✓'); };
     $('add').onclick = () => editor(null);
+    $('urg').onclick = () => editor(null, { k:'Annonce', urgent:true, title:'', text:'' });
     render();
   }
   function viewError(msg) {
@@ -413,7 +457,11 @@
     $('chips').querySelectorAll('.chip').forEach(b => b.onclick = () => { filter = b.dataset.f; render(); });
     const live = items.filter((it, i) => st[i].f === 'live');
     const known = live.reduce((a, it) => a + (Number(it.dur) || (it.k === 'Vidéo' ? 0 : 15)), 0);
-    $('sum').textContent = live.length ? `${live.length} diapo${live.length > 1 ? 's' : ''} à l'écran · un tour dure environ ${fmtDur(known)}${live.some(it => it.k === 'Vidéo' && !Number(it.dur)) ? ' (+ les vidéos jusqu\'à la fin)' : ''}.` : "Aucune diapo à l'écran : la TV affiche ton Genially de secours.";
+    const urgLive = live.filter(it => it.k === 'Annonce' && it.urgent);
+    $('sum').textContent = urgLive.length ? `Les ${live.length - urgLive.length} autres diapos reprendront à la fin de l'urgence.` : live.length ? `${live.length} diapo${live.length > 1 ? 's' : ''} à l'écran · un tour dure environ ${fmtDur(known)}${live.some(it => it.k === 'Vidéo' && !Number(it.dur)) ? ' (+ les vidéos jusqu\'à la fin)' : ''}.` : "Aucune diapo à l'écran : la TV affiche ton Genially de secours.";
+    const urg = items.filter((it, i) => st[i].f === 'live' && it.k === 'Annonce' && it.urgent);
+    $('urgbar').innerHTML = urg.length ? `<div class="urgbar"><b>🚨 Mode urgence : l'écran n'affiche que ${urg.length > 1 ? 'les annonces urgentes' : '« ' + esc(urg[0].title || urg[0].text.slice(0, 40)) + ' »'}.</b><button class="btn" id="endurg">Terminer l'urgence</button></div>` : '';
+    if (urg.length) $('endurg').onclick = () => { urg.forEach(it => it.active = false); render(); save(); };
     const L = $('list'); L.replaceChildren();
     let n = 0;
     items.forEach((it, i) => {
@@ -434,7 +482,7 @@
     const t = T[it.k] || {};
     const title = it.title || (it.k === 'Annonce' ? (it.text || '').slice(0, 80) : '') || (t.auto ? it.k : '');
     const dates = it.start || it.end ? `📅 ${it.start ? 'du ' + frDate(it.start) : ''}${it.end ? ' au ' + frDate(it.end) : ''}` : '';
-    const el = h(`<div class="slide${it.active ? '' : ' off'}" draggable="true">
+    const el = h(`<div class="slide${it.active ? '' : ' off'}${it.urgent && it.k === 'Annonce' ? ' urg' : ''}" draggable="true">
       <div class="handle" title="Glisser pour changer l'ordre"><button data-a="up" title="Monter">▲</button>⋮⋮<button data-a="down" title="Descendre">▼</button></div>
       ${thumbHTML(it, num)}
       <div class="info">
@@ -447,7 +495,7 @@
         <button class="ibtn" data-a="dup" title="Dupliquer">⧉</button>
         <button class="ibtn" data-a="del" title="Supprimer">🗑️</button>
       </div></div>`);
-    el.querySelector('.switch input').onchange = (e) => { it.active = e.target.checked; render(); };
+    el.querySelector('.switch input').onchange = (e) => { it.active = e.target.checked; render(); if (it.urgent && it.k === 'Annonce') save(); };
     el.querySelectorAll('[data-a]').forEach(b => b.onclick = (e) => {
       e.stopPropagation();
       const a = b.dataset.a;
@@ -486,7 +534,7 @@
     }
   }
   async function save() {
-    const rows = items.map(it => ({ row: it.row ?? null, type: it.k, title: it.title || '', text: it.text || '', url: it.url || '', dur: it.dur === '' || it.dur == null ? '' : Number(it.dur), start: it.start || '', end: it.end || '', active: !!it.active, by: it.by || '' }));
+    const rows = items.map(it => ({ row: it.row ?? null, type: it.k === 'Annonce' && it.urgent ? 'Annonce urgente' : it.k, title: it.title || '', text: it.text || '', url: it.url || '', dur: it.dur === '' || it.dur == null ? '' : Number(it.dur), start: it.start || '', end: it.end || '', active: !!it.active, by: it.by || '' }));
     try {
       const j = await api('save', { rows, hash });
       load(j.rows); hash = j.hash; render();
@@ -503,14 +551,15 @@
     const typeBtns = TYPES.filter(x => !propose || !x.auto).map(x => `<button type="button" data-k="${x.k}" class="${x.k === d.k ? 'on' : ''}"><span>${x.ico}</span>${x.label}</button>`).join('');
     const titleLabel = t.title === 'big' ? 'Grand titre' : t.title === 'bar' ? 'Titre <span class="muted">(bandeau en haut de l\'écran ; vide = plein écran)</span>' : 'Titre <span class="muted">(pour t\'y retrouver, pas affiché)</span>';
     const urlLabel = { 'Image':"Lien de l'image", 'Vidéo':'Lien de la vidéo', 'YouTube':'Lien YouTube', 'Page web':'Adresse de la page', 'Genially':'Lien de partage du Genially' }[d.k];
-    const urlHint = { 'Image':'Ou dépose un fichier juste en dessous : il est rangé dans le Drive et partagé tout seul.', 'Vidéo':'Lien Google Drive partagé « Tous les utilisateurs disposant du lien », ou fichier .mp4. YouTube (même non répertorié) est plus fiable.', 'YouTube':'Une vidéo ou un direct (ex. France Info). La pub est réduite au minimum.', 'Page web':'Certaines pages refusent de s\'afficher dans un autre site : vérifie l\'aperçu.', 'Genially':'Bouton « Partager » du Genially, puis « Lien ».' }[d.k];
+    const urlHint = { 'Image':'Ou dépose un fichier juste en dessous (image ou PDF) : il est rangé dans le Drive et partagé tout seul. Un PDF de plusieurs pages donne une diapo par page.', 'Vidéo':'Lien Google Drive partagé « Tous les utilisateurs disposant du lien », ou fichier .mp4. YouTube (même non répertorié) est plus fiable.', 'YouTube':'Une vidéo ou un direct (ex. France Info). La pub est réduite au minimum.', 'Page web':'Certaines pages refusent de s\'afficher dans un autre site : vérifie l\'aperçu.', 'Genially':'Bouton « Partager » du Genially, puis « Lien ».' }[d.k];
     return `
       <div class="types">${typeBtns}</div>
-      ${t.auto ? `<p class="hint" style="margin-top:14px">${d.k === 'Météo' ? 'La météo de Lorient (maintenant + 5 jours) est générée toute seule.' : 'Les anniversaires du jour sont affichés tout seuls (ajoutés automatiquement à chaque tour ; cette ligne sert seulement à choisir leur place et leur durée).'}</p>` : ''}
+      ${t.auto ? `<p class="hint" style="margin-top:14px">${d.k === 'Météo' ? 'La météo de Lorient (maintenant + 5 jours) est générée toute seule.' : 'Les anniversaires du jour (et du week-end le vendredi) sont générés tout seuls, seulement les jours où il y en a. Désactive cette diapo pour ne plus les afficher.'}</p>` : ''}
       ${!t.auto || !propose ? `<label class="f" for="fTitle">${titleLabel}</label><input class="t" id="fTitle" value="${esc(d.title)}" maxlength="120">` : ''}
       ${t.text ? `<label class="f" for="fText">Texte</label><textarea class="t" id="fText" maxlength="600">${esc(d.text)}</textarea>` : ''}
+      ${t.text && !propose ? `<label class="check"><input type="checkbox" id="fUrg" ${d.urgent ? 'checked' : ''}><span><b>🚨 Urgent</b> : en rouge, et <b>seule diapo à l'écran</b> tant qu'elle est active (les autres reprennent ensuite). Enregistrée tout de suite.</span></label>` : ''}
       ${t.url ? `<label class="f" for="fUrl">${urlLabel}</label><input class="t" id="fUrl" value="${esc(String(d.url).startsWith('data:') ? '' : d.url)}" placeholder="https://…"><div class="hint">${urlHint}</div>` : ''}
-      ${t.upload ? `<div class="drop" id="drop">📎 Dépose une image ici, ou <u>clique pour choisir</u><input type="file" id="file" accept="image/*" hidden></div>` : ''}
+      ${t.upload ? `<div class="drop" id="drop">📎 Dépose une image ou un PDF ici, ou <u>clique pour choisir</u><input type="file" id="file" accept="image/*,application/pdf,.pdf" hidden></div>` : ''}
       <div class="row3">
         <div><label class="f" for="fDur">Durée <span class="muted">(s)</span></label><input class="t" id="fDur" type="number" min="3" max="3600" value="${esc(d.dur)}" placeholder="${d.k === 'Vidéo' ? 'jusqu\'à la fin' : '15'}"></div>
         <div><label class="f" for="fStart">Début <span class="muted">(facultatif)</span></label><input class="t" id="fStart" type="date" value="${esc(d.start)}"></div>
@@ -523,6 +572,7 @@
     if (v('fTitle') != null) d.title = v('fTitle').trim();
     if (v('fText') != null) d.text = v('fText').trim();
     if (v('fUrl') != null && !(String(d.url).startsWith('data:') && !v('fUrl'))) d.url = v('fUrl').trim();
+    if (root.querySelector('#fUrg')) d.urgent = root.querySelector('#fUrg').checked;
     d.dur = v('fDur') ? Math.max(3, Math.round(Number(v('fDur')))) : '';
     d.start = v('fStart') || ''; d.end = v('fEnd') || '';
     return d;
@@ -540,7 +590,7 @@
     const t = T[d.k]; const titled = t.title === 'bar' && d.title;
     let inner = '';
     if (d.k === 'Image') inner = d.url ? `<div class="bg" style="background-image:url('${esc(imgSrc(d.url, 1200)).replace(/'/g, '%27')}')"></div><img class="main" referrerpolicy="no-referrer" src="${esc(imgSrc(d.url, 1200))}" alt="">` : `<div class="auto"><span>🖼️</span>Ajoute une image</div>`;
-    else if (d.k === 'Annonce') inner = `<div class="ann">${d.title ? `<h3>${esc(d.title)}</h3>` : ''}<p>${esc(d.text)}</p></div>`;
+    else if (d.k === 'Annonce') inner = `<div class="ann${d.urgent ? ' urg' : ''}">${d.title ? `<h3>${esc(d.title)}</h3>` : ''}<p>${esc(d.text)}</p></div>`;
     else if (d.k === 'YouTube') inner = ytId(d.url) ? `<img class="main" style="object-fit:cover" src="https://i.ytimg.com/vi/${ytId(d.url)}/hqdefault.jpg" alt=""><div class="play">▶</div>` : `<div class="auto"><span>▶️</span>${d.url ? 'Direct ou chaîne YouTube' : 'Colle un lien YouTube'}</div>`;
     else if ((d.k === 'Page web' || d.k === 'Genially') && /^https:/.test(d.url)) inner = `<iframe src="${esc(d.url)}" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin"></iframe>`;
     else if (d.k === 'Vidéo') inner = `<div class="auto"><span>🎬</span>${d.url ? esc(host(d.url)) : 'Colle le lien de la vidéo'}</div>`;
@@ -553,19 +603,27 @@
   }
   // Relie les champs du formulaire à l'aperçu et à l'envoi d'images
   function wire(root, d, propose, rerender) {
+    root.querySelector('#fUrg')?.addEventListener('change', () => { readForm(root, d); preview(root.querySelector('.pv'), d); });
     root.querySelectorAll('.types button').forEach(b => b.onclick = () => { readForm(root, d); d.k = b.dataset.k; rerender(); });
     let tm; root.querySelectorAll('input.t, textarea.t').forEach(inp => inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { readForm(root, d); preview(root.querySelector('.pv'), d); }, inp.id === 'fUrl' ? 600 : 150); }));
     const drop = root.querySelector('#drop'), file = root.querySelector('#file');
     if (drop) {
       const send = async (f) => {
         if (!f) return;
-        drop.innerHTML = '<span class="spin"></span> Envoi de l\'image…';
+        const base = f.name.replace(/\.\w+$/, '');
+        const say = (m) => drop.innerHTML = '<span class="spin"></span> ' + esc(m);
         try {
-          const data = await shrink(f);
-          const j = await api('upload', { name: f.name.replace(/\.\w+$/, '') + '.jpg', mime:'image/jpeg', data });
-          d.url = j.url; if (!d.title) d.title = f.name.replace(/\.\w+$/, '').replace(/[_-]+/g, ' ');
-          rerender(); toast('Image envoyée ✓');
-        } catch (err) { drop.textContent = '📎 Dépose une image ici, ou clique pour choisir'; toast(err.message, true); }
+          const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+          say(isPdf ? 'Lecture du PDF…' : "Envoi de l'image…");
+          const pages = isPdf ? await pdfPages(f, say) : [await shrink(f)];
+          const urls = [];
+          for (let i = 0; i < pages.length; i++) {
+            say(pages.length > 1 ? `Envoi de la page ${i + 1} sur ${pages.length}…` : "Envoi de l'image…");
+            urls.push((await api('upload', { name: base + (pages.length > 1 ? ` p${i + 1}` : '') + '.jpg', mime:'image/jpeg', data: pages[i] })).url);
+          }
+          d.url = urls[0]; d.extra = urls.slice(1); if (!d.title) d.title = base.replace(/[_-]+/g, ' ');
+          rerender(); toast(urls.length > 1 ? `PDF converti : ${urls.length} pages = ${urls.length} diapos ✓` : 'Image envoyée ✓');
+        } catch (err) { drop.textContent = '📎 Dépose une image ou un PDF ici, ou clique pour choisir'; toast(err.message, true); }
       };
       drop.onclick = () => file.click();
       file.onchange = () => send(file.files[0]);
@@ -575,14 +633,14 @@
     }
   }
 
-  function editor(it) {
+  function editor(it, preset) {
     const isNew = !it;
-    const d = it ? Object.assign({}, it) : { k:'Image', title:'', text:'', url:'', dur:'', start:'', end:'', active:true, by:'' };
+    const d = it ? Object.assign({}, it) : Object.assign({ k:'Image', title:'', text:'', url:'', dur:'', start:'', end:'', active:true, by:'', urgent:false }, preset);
     const root = document.getElementById('modalRoot');
     const draw = () => {
       root.innerHTML = `<div class="modal"><div class="box">
         <form class="form" autocomplete="off">
-          <h2>${isNew ? 'Nouvelle diapo' : 'Modifier la diapo'}</h2>
+          <h2>${d.urgent && isNew ? '🚨 Annonce urgente' : isNew ? 'Nouvelle diapo' : 'Modifier la diapo'}</h2>
           ${d.by ? `<p class="muted" style="margin:0">Proposée par ${esc(d.by)}</p>` : ''}
           <div style="margin-top:14px">${fieldsHTML(d, false)}</div>
           <label style="display:flex;align-items:center;gap:10px;margin-top:16px;font-weight:600"><span class="switch"><input type="checkbox" id="fAct" ${d.active ? 'checked' : ''}><span></span></span> Diffuser sur l'écran</label>
@@ -600,8 +658,14 @@
       root.querySelector('form').onsubmit = (e) => {
         e.preventDefault(); readForm(root, d);
         const bad = check(d); if (bad) return root.querySelector('#fErr').textContent = bad;
-        if (isNew) items.push(Object.assign(d, { _id: ++uid, row: null })); else Object.assign(it, d);
+        if (d.k !== 'Annonce') d.urgent = false;
+        const extra = extraSlides(d).map(x => Object.assign(x, { _id: ++uid, row: null })); delete d.extra;
+        let at;
+        if (isNew) { d.urgent ? items.unshift(Object.assign(d, { _id: ++uid, row: null })) : items.push(Object.assign(d, { _id: ++uid, row: null })); at = items.indexOf(d); }
+        else { Object.assign(it, d); at = items.indexOf(it); }
+        items.splice(at + 1, 0, ...extra);
         close(); render();
+        if (d.urgent && d.active) save();          // une urgence part tout de suite
       };
       root.querySelector('#fTitle, #fUrl, #fText')?.focus();
     };
@@ -641,6 +705,7 @@
         localStorage.setItem('hm-nom', d.by);
         try {
           await api('propose', { row: { type: d.k, title: d.title, text: d.text, url: d.url, dur: d.dur, start: d.start, end: d.end, by: d.by } });
+          for (const x of extraSlides(d)) await api('propose', { row: { type: x.type, title: x.title, text:'', url: x.url, dur: x.dur, start: x.start, end: x.end, by: d.by } });
           $app.innerHTML = `<div class="card narrow ok-big"><div class="ico">✅</div><h2>Merci ${esc(d.by)} !</h2><p class="muted">Ta diapo est enregistrée. Elle passera à l'écran une fois validée.</p><button class="btn primary" id="again">Proposer une autre diapo</button></div>`;
           $('again').onclick = viewPropose;
         } catch (err) { root.querySelector('#fErr').textContent = err.message; }
