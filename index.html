@@ -58,6 +58,10 @@
   .annonce .logo { position:absolute; right:4vw; bottom:4vh; width:16vw; }
   .annonce h1 { margin:0 0 4vh; font-size:9vh; line-height:1.05; font-weight:800; color:var(--bleu); }
   .annonce h1::after { content:""; display:block; width:12vw; height:1vh; margin-top:3vh; background:var(--magenta); border-radius:1vh; }
+  .annonce.urgent { background:#b3121b; color:#fff; }
+  .annonce.urgent .stripe { background:repeating-linear-gradient(45deg,#ffd400 0 3vh,#111 3vh 6vh); height:2.4vh; }
+  .annonce.urgent h1 { color:#fff; font-size:11vh; } .annonce.urgent h1::after { background:#ffd400; }
+  .annonce.urgent h1::before { content:"⚠ "; }
   .annonce p { margin:0; font-size:5vh; line-height:1.35; white-space:pre-line; max-width:70vw; }
 
   /* Diapo anniversaires */
@@ -118,6 +122,8 @@
   const P = new URLSearchParams(location.search);
   // Feuilles par défaut (l'adresse dans Fully reste courte) ; ?prog= et ?anniv= les remplacent si besoin
   const PROG_URL   = P.get('prog') || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT42bAyACMHqXgnFVw5CDeSgUAff1H_v1rK75a70c3mBtBL6ilbSNTA8o_3w4hfSNIArRk6JZMST0dk/pub?gid=1771415386&single=true&output=csv';
+  // Adresse du script Google de l'appli (admin.html) : lecture directe de la feuille, sans le délai de publication
+  const API_URL    = P.get('api') || '';
   const ANNIV_URL  = P.get('anniv') || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQeVffD36C1mJJE1wLSCoO8ALn58hBXRBAgEm01RGVhE7OtdN6-V-wNtWa0BZqzmVWpjt6ST5a3k6Vd/pub?gid=198564422&single=true&output=csv';
   const ENCART     = P.get('encart') || 'tl';
   const ANNIV_SLIDE = P.get('annivslide') !== '0';
@@ -132,7 +138,7 @@
   const TZ = 'Europe/Paris';
   const PRELOAD_MS = 6000;          // la diapo suivante se prépare 6 s avant
   const LOAD_TIMEOUT_MS = 15000;    // au-delà, la diapo est sautée
-  const PROG_REFRESH_MS = 2 * 60_000;
+  const PROG_REFRESH_MS = 60_000;
   const ANNIV_REFRESH_MS = 30 * 60_000;
   const started = Date.now();
 
@@ -251,6 +257,7 @@
       if (!type) continue;
       out.push({
         type, url, title: g(r, 'title'), text: g(r, 'text'),
+        urgent: type === 'text' && /urgen|alerte/.test(norm(g(r, 'type'))),
         dur: parseFloat(String(g(r, 'dur')).replace(',', '.')) || 0,
         start: parseDate(g(r, 'start')), end: parseDate(g(r, 'end')),
         active: C.active < 0 ? true : isYes(g(r, 'active')),
@@ -259,11 +266,15 @@
     return out;
   }
   async function loadProgram() {
-    if (!PROG_URL) return;
+    if (!PROG_URL && !API_URL) return;
     try {
-      program = toProgram(parseCSV(await fetchText(PROG_URL)));
+      let text = null;
+      if (API_URL) try { text = await fetchText(API_URL + (API_URL.includes('?') ? '&' : '?') + 'action=csv'); if (!/^\S/.test(text) || text.startsWith('<')) text = null; } catch { text = null; }
+      if (text == null) text = await fetchText(PROG_URL);
+      program = toProgram(parseCSV(text));
       localStorage.setItem('hm-prog', JSON.stringify(program));
       log(`programme : ${program.length} lignes, ${playlist(false).length} diffusées`);
+      if (playlist(false).some(x => x.urgent) && currentS && !currentS.urgent) { clearTimeout(timer); log('annonce urgente : on interrompt'); show(await prepareNext()); }
     } catch (e) { log('programme indisponible, on garde le précédent (' + e.message + ')'); }
   }
 
@@ -326,8 +337,10 @@
   function playlist(withAuto = true) {
     const t = todayNum();
     const list = program.filter(s => s.active && (!s.start || t >= s.start) && (!s.end || t <= s.end));
+    const urgent = list.filter(s => s.urgent);
+    if (urgent.length) return urgent;                  // annonce urgente : elle seule passe à l'écran
     if (!list.length && FALLBACK_URL) list.push({ type: 'genially', url: FALLBACK_URL, dur: FALLBACK_DUR, auto: true });
-    if (withAuto && ANNIV_SLIDE && !list.some(s => s.type === 'anniv') && birthdaysToday().list.length)
+    if (withAuto && ANNIV_SLIDE && !program.some(s => s.type === 'anniv') && birthdaysToday().list.length)
       list.push({ type: 'anniv', dur: ANNIV_DUR, auto: true });
     return list.filter(s => (s.type !== 'anniv' || birthdaysToday().list.length) && (s.type !== 'meteo' || meteoOk()));
   }
@@ -394,7 +407,7 @@
       if (s.type === 'genially') f.className = 'genially';
       f.src = s.url; framed(L, s).append(f); ready = onLoad(f);
     } else if (s.type === 'text') {
-      L.classList.add('annonce');
+      L.classList.add('annonce'); if (s.urgent) L.classList.add('urgent');
       L.innerHTML = `<div class="stripe"></div><div class="body">${s.title ? `<h1>${esc(s.title)}</h1>` : ''}<p>${esc(s.text || '')}</p></div>`;
       ready = Promise.resolve();
     } else if (s.type === 'meteo') {
@@ -443,7 +456,7 @@
   }
 
   // ---------- Enchaînement ----------
-  let idx = -1, current = null, timer = null, zTop = 1;
+  let idx = -1, current = null, currentS = null, timer = null, zTop = 1;
   async function prepareNext() {
     const list = playlist();
     for (const [url, K] of keep) if (!list.some(s => s.type === 'youtube' && s.url === url) && K !== current) {
@@ -466,7 +479,7 @@
     }
     const { s, L } = next;
     // Fondu par le noir : l'ancienne diapo s'efface, puis la nouvelle apparaît (pas de textes superposés)
-    const old = current === L ? null : current; current = L;
+    const old = current === L ? null : current; current = L; currentS = s;
     if (old) { old.classList.remove('on'); if (!old.keep) setTimeout(() => { old.querySelectorAll('iframe').forEach(f => f.src = 'about:blank'); old.remove(); }, 700); }
     L.style.zIndex = ++zTop;   // premier plan (sans déplacer l'iframe, ce qui la rechargerait)
     setTimeout(() => { L.classList.add('on'); if (L.video) L.video.play().catch(() => {}); }, old ? 500 : 0);
