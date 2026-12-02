@@ -30,8 +30,15 @@ const COLS = [
   ['by',     'Proposé par',h => h.includes('propos')],
 ];
 
-function doGet() {
-  return out_({ ok: true, app: 'hall-mexique', version: 1 });
+function doGet(e) {
+  // ?action=csv : le programme pour le diffuseur, sans le délai de « Publier sur le Web » (annonces urgentes)
+  if (e && e.parameter && e.parameter.action === 'csv') {
+    const sh = sheet_();
+    const v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), Math.max(sh.getLastColumn(), 1)).getDisplayValues();
+    const csv = v.map(r => r.map(c => /[",\n\r]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c).join(',')).join('\n');
+    return ContentService.createTextOutput(csv).setMimeType(ContentService.MimeType.CSV);
+  }
+  return out_({ ok: true, app: 'hall-mexique', version: 2 });
 }
 
 function doPost(e) {
@@ -199,7 +206,7 @@ function upload_(q) {
   } catch (err) {
     return { ok: false, error: "L'image est enregistrée dans ton Drive, mais Google refuse de la partager « avec le lien » (règle de l'établissement ?). La TV ne pourra pas l'afficher." };
   }
-  return { ok: true, url: 'https://drive.google.com/file/d/' + file.getId() + '/view', id: file.getId() };
+  return { ok: true, url: 'https://drive.google.com/file/d/' + file.getId() + '/view', id: file.getId(), folder: folder.getUrl() };
 }
 
 // ---------- Outils ----------
