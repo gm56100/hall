@@ -110,7 +110,7 @@
   const P = new URLSearchParams(location.search);
   // Feuilles par défaut (l'adresse dans Fully reste courte) ; ?prog= et ?anniv= les remplacent si besoin
   const PROG_URL   = P.get('prog') || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT42bAyACMHqXgnFVw5CDeSgUAff1H_v1rK75a70c3mBtBL6ilbSNTA8o_3w4hfSNIArRk6JZMST0dk/pub?gid=1771415386&single=true&output=csv';
-  const ANNIV_URL  = P.get('anniv') || 'https://docs.google.com/spreadsheets/d/1IfFEqNrs7jylohyQ3i3RO-5aJC7X6xh-tiM7Ksxggq0/export?format=csv';
+  const ANNIV_URL  = P.get('anniv') || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQeVffD36C1mJJE1wLSCoO8ALn58hBXRBAgEm01RGVhE7OtdN6-V-wNtWa0BZqzmVWpjt6ST5a3k6Vd/pub?gid=198564422&single=true&output=csv';
   const ENCART     = P.get('encart') || 'tl';
   const ANNIV_SLIDE = P.get('annivslide') !== '0';
   const ANNIV_DUR  = Number(P.get('annivduree') || 15);
@@ -259,9 +259,13 @@
     try {
       const rows = parseCSV(await fetchText(ANNIV_URL)); const out = [];
       for (const cells of rows) {
-        const di = cells.findIndex(c => /^\d{1,2}[\/.\-]\d{1,2}([\/.\-]\d{2,4})?$/.test(c));
-        if (di < 0) continue;
-        const [d, m] = cells[di].split(/[\/.\-]/).map(Number);
+        let di = cells.findIndex(c => /^\d{1,2}[\/.\-]\d{1,2}([\/.\-]\d{2,4})?$/.test(c)), d, m;
+        if (di >= 0) [d, m] = cells[di].split(/[\/.\-]/).map(Number);
+        else {   // date en « numéro de série » Google Sheets (ex. 46358 = 2 décembre 2026)
+          di = cells.findIndex((c, k) => k > 0 && /^\d{5}$/.test(c));
+          if (di < 0) continue;
+          const x = new Date(Date.UTC(1899, 11, 30) + Number(cells[di]) * 864e5); d = x.getUTCDate(); m = x.getUTCMonth() + 1;
+        }
         const rest = cells.filter((c, i) => i !== di && c);
         if (rest.length && d >= 1 && d <= 31 && m >= 1 && m <= 12) out.push({ name: rest[0], cls: rest.slice(1).join(' '), d, m });
       }
