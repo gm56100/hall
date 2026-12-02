@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hall Mexique – Affichage</title>
+<!--
+  Lecteur d'affichage dynamique auto-réparant pour le Genially "HALL MEXIQUE TV".
+
+  - Charge le Genially DIRECTEMENT (sans la couche Canva + canva-embed = 2 niveaux d'iframe en moins).
+  - Recharge le contenu périodiquement en double tampon (nouveau cadre chargé en arrière-plan,
+    puis bascule => pas d'écran noir).
+  - Recharge toute la page toutes les X heures pour vider la mémoire (YouTube + webcam fuient à la longue).
+  - Recharge automatiquement quand le réseau revient après une coupure.
+  - Empêche la mise en veille de l'écran (Wake Lock) et masque le curseur.
+
+  Paramètres d'URL (facultatifs) :
+    ?url=<adresse>   contenu à afficher (défaut : le Genially Hall Mexique)
+    &refresh=30      rechargement du contenu, en minutes (défaut 30, 0 = jamais)
+    &cut=240         hauteur (px) ajoutée au cadre pour faire sortir la barre Genially de l'écran
+                     (défaut 240, 0 = barre visible)
+    &full=6          rechargement complet de la page, en heures (défaut 6, 0 = jamais)
+    &debug=1         affiche un petit bandeau d'état en bas à droite
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
+  /* Le cadre est plus haut que l'écran et décalé vers le haut : Genially centre la diapo 16:9
+     (qui remplit l'écran) et place sa barre de navigation tout en bas du cadre, donc hors écran. */
+  iframe {
+    position: fixed; left: 0; top: calc(var(--cut, 0px) / -2);
+    width: 100vw; height: calc(100vh + var(--cut, 0px)); border: 0;
+    background: #000; transition: opacity .8s ease;
+  }
+  iframe.hidden { opacity: 0; pointer-events: none; }
+  #status {
+    position: fixed; right: 8px; bottom: 8px; z-index: 10;
+    font: 12px/1.4 system-ui, sans-serif; color: #fff; background: rgba(0,0,0,.6);
+    padding: 4px 8px; border-radius: 4px; display: none;
+  }
+  #offline {
+    position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 10;
+    font: 16px system-ui, sans-serif; color: #fff; background: rgba(180,30,30,.85);
+    padding: 6px 14px; border-radius: 6px; display: none;
+  }
+</style>
+</head>
+<body>
+<div id="offline">Connexion perdue – reprise automatique…</div>
+<div id="status"></div>
+<script>
+(() => {
+  const P = new URLSearchParams(location.search);
+  const URL_CONTENT = P.get('url') || 'https://view.genially.com/6946564c84bccbded8e894ce';
+  const REFRESH_MIN = Number(P.get('refresh') ?? 30);
+  const CUT_PX      = Number(P.get('cut') ?? 240);
+  document.documentElement.style.setProperty('--cut', CUT_PX + 'px');
+  const FULL_H      = Number(P.get('full') ?? 6);
+  const DEBUG       = P.get('debug') === '1';
+  const LOAD_TIMEOUT_MS = 45_000;   // si le nouveau cadre ne charge pas, on garde l'ancien
+  const PING_MS         = 30_000;   // test réseau
+
+  const statusEl = document.getElementById('status');
+  const offlineEl = document.getElementById('offline');
+  if (DEBUG) statusEl.style.display = 'block';
+  const started = Date.now();
+  let reloads = 0, current = null, swapping = false;
+
+  const log = (msg) => {
+    const t = new Date().toLocaleTimeString('fr-FR');
+    console.log(`[player ${t}] ${msg}`);
+    if (DEBUG) statusEl.textContent = `${t} · ${msg} · rechargements ${reloads}`;
+  };
+
+  function makeFrame() {
+    const f = document.createElement('iframe');
+    f.className = 'hidden';
+    f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture';
+    f.allowFullscreen = true;
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    // Paramètre anti-cache pour forcer un vrai rechargement
+    const u = new URL(URL_CONTENT);
+    u.searchParams.set('_t', Date.now());
+    f.src = u.toString();
+    document.body.appendChild(f);
+    return f;
+  }
+
+  // Double tampon : charge un nouveau cadre caché, bascule quand il est prêt.
+  function swap(reason) {
+    if (swapping) return;
+    swapping = true;
+    log(`rechargement (${reason})`);
+    const next = makeFrame();
+    let done = false;
+    const finish = (ok) => {
+      if (done) return; done = true; swapping = false;
+      if (!ok) { next.remove(); log('échec de chargement, on garde l\'affichage actuel'); return; }
+      // Laisse 3 s au contenu pour s'afficher avant de basculer
+      setTimeout(() => {
+        next.classList.remove('hidden');
+        const old = current; current = next; reloads++;
+        if (old) setTimeout(() => { old.src = 'about:blank'; old.remove(); }, 1200);
+        log('contenu à jour');
+      }, 3000);
+    };
+    next.addEventListener('load', () => finish(true), { once: true });
+    setTimeout(() => finish(false), LOAD_TIMEOUT_MS);
+  }
+
+  // Premier chargement
+  current = makeFrame();
+  current.addEventListener('load', () => { current.classList.remove('hidden'); log('démarré'); }, { once: true });
+  setTimeout(() => current.classList.remove('hidden'), 8000);
+
+  // Rechargement périodique du contenu
+  if (REFRESH_MIN > 0) setInterval(() => swap('périodique'), REFRESH_MIN * 60_000);
+
+  // Rechargement complet de la page (libère toute la mémoire)
+  if (FULL_H > 0) setTimeout(() => {
+    if (navigator.onLine) location.reload();
+  }, FULL_H * 3_600_000);
+
+  // Surveillance réseau : à la reprise après coupure, on recharge
+  let wasOffline = false;
+  async function ping() {
+    let ok = navigator.onLine;
+    if (ok) {
+      try {
+        const c = new AbortController(); const to = setTimeout(() => c.abort(), 8000);
+        await fetch('https://www.gstatic.com/generate_204?_=' + Date.now(), { mode: 'no-cors', cache: 'no-store', signal: c.signal });
+        clearTimeout(to);
+      } catch { ok = false; }
+    }
+    if (!ok && !wasOffline) { wasOffline = true; offlineEl.style.display = 'block'; log('réseau perdu'); }
+    if (ok && wasOffline)   { wasOffline = false; offlineEl.style.display = 'none'; swap('retour du réseau'); }
+  }
+  setInterval(ping, PING_MS);
+  addEventListener('online', ping);
+  addEventListener('offline', ping);
+
+  // Empêche la mise en veille de l'écran
+  let lock = null;
+  async function keepAwake() {
+    try { if ('wakeLock' in navigator && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); } } catch {}
+  }
+  keepAwake();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
+
+  // Si l'onglet a été mis en pause longtemps (veille, onglet en arrière-plan), on recharge au retour
+  let lastTick = Date.now();
+  setInterval(() => {
+    const now = Date.now();
+    if (now - lastTick > 120_000) swap('reprise après pause');
+    lastTick = now;
+  }, 10_000);
+})();
+</script>
+</body>
+</html>
