@@ -339,11 +339,12 @@
   let logoSrc = '';
   const logoImg = (cls) => logoSrc ? `<img class="${cls}" src="${logoSrc}" alt="">` : '';
 
-  // Bandeau titre + zone média ; renvoie la zone où mettre la vidéo ou la page
+  // Bandeau titre (seulement si la colonne Titre est remplie) + zone média ; renvoie la zone où mettre la vidéo ou la page
   function framed(L, s) {
-    const bar = document.createElement('div'); bar.className = 'bar';
-    bar.innerHTML = `<h2>${esc(s.title || '')}</h2>`;
     const M = document.createElement('div'); M.className = 'media';
+    if (!String(s.title || '').trim()) { M.style.top = '0'; L.append(M); return M; }   // pas de titre = plein écran
+    const bar = document.createElement('div'); bar.className = 'bar';
+    bar.innerHTML = `<h2>${esc(s.title)}</h2>`;
     L.append(bar, M); return M;
   }
   // Si l'image (affichée en entier) passe sous l'encart de l'heure, on la descend juste en dessous
