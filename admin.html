@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hall Mexique – Diapos</title>
+<meta name="theme-color" content="#0f1b2d">
+<link rel="apple-touch-icon" href="icons/admin-192.png">
+<script>
+  // Appli installable : « Proposer » et « Gestion » s'installent séparément
+  (() => { const prop = /[?&]mode=proposer/.test(location.search), l = document.createElement('link');
+    l.rel = 'manifest'; l.href = prop ? 'manifest-proposer.json' : 'manifest-admin.json'; document.head.append(l);
+    if (prop) document.querySelector('link[rel=apple-touch-icon]').href = 'icons/prop-192.png'; })();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
 <!--
   Appli de gestion des diapos du hall Mexique.
   Elle lit et écrit la feuille « programme » par un petit script Google (apps-script.gs).
@@ -50,6 +59,20 @@
   input.t, textarea.t { width:100%; border:1px solid #cfd2dc; border-radius:10px; padding:10px 12px; background:#fff; }
   input.t:focus, textarea.t:focus { outline:2px solid var(--bleu); outline-offset:-1px; border-color:transparent; }
   textarea.t { min-height:90px; resize:vertical; }
+  .rte { border:1px solid #cfd2dc; border-radius:10px; background:#fff; overflow:hidden; }
+  .rte:focus-within { outline:2px solid var(--bleu); outline-offset:-1px; border-color:transparent; }
+  .rte .tb { display:flex; flex-wrap:wrap; gap:2px; padding:5px; background:#f6f7fa; border-bottom:1px solid var(--line); align-items:center; }
+  .rte .tb button { border:0; background:none; min-width:32px; height:32px; border-radius:7px; cursor:pointer; font-size:15px; padding:0 6px; }
+  .rte .tb button:hover { background:#e6e8ee; }
+  .rte .tb .sep { width:1px; height:22px; background:#d5d8e0; margin:0 4px; }
+  .rte .tb .sw { width:20px; min-width:20px; height:20px; border-radius:50%; padding:0; margin:0 2px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.15); }
+  .rte .ed { min-height:110px; max-height:300px; overflow:auto; padding:10px 12px; outline:none; line-height:1.45; }
+  .rte .ed:empty::before { content:attr(data-ph); color:#9a9aab; }
+  .rt b { font-weight:800; } .rt ul, .rt ol { margin:.2em 0; padding-left:1.3em; }
+  .rt .s-big { font-size:1.4em; } .rt .s-small { font-size:.75em; }
+  .rt .c-magenta { color:#e6007e; } .rt .c-jaune { color:#f9b000; } .rt .c-vert { color:#5a8f00; } .rt .c-bleu { color:#0069b4; } .rt .c-rouge { color:#c4141c; } .rt .c-noir { color:#1d1d2b; }
+  .pv .ann .rt { font-size:clamp(10px,2.3vw,19px); }
+  .pv .ann.urg .rt [class*="c-"] { color:#fff; }
   .row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
   .err { color:#b3261e; margin-top:10px; }
@@ -168,7 +191,7 @@
   <div class="in">
     <h1>Hall Mexique · Diapos <small id="hsub"></small></h1>
     <a class="hbtn" id="hScreen" href="./" target="_blank" rel="noopener">📺 Voir l'écran</a>
-    <button class="hbtn" id="hMenu" hidden>⋯</button>
+    <button class="hbtn" id="hInstall" hidden>📥 Installer l'appli</button>
   </div>
   <div class="stripe"></div>
 </header>
@@ -293,6 +316,66 @@
       rej(new Error('Action inconnue'));
     }, 350));
   }
+
+  // ---------- Texte enrichi des annonces (même règles que le diffuseur) ----------
+  const RT_COLORS = { magenta:'#e6007e', jaune:'#f9b000', vert:'#5a8f00', bleu:'#0069b4', rouge:'#c4141c', noir:'#1d1d2b' };
+  function nearestColor(css) {
+    const m = String(css || '').match(/^#?([0-9a-f]{6})$/i) || [], r = String(css || '').match(/rgba?\((\d+)\D+(\d+)\D+(\d+)/);
+    const rgb = m[1] ? [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16)) : r ? [r[1], r[2], r[3]].map(Number) : null;
+    if (!rgb) return '';
+    let best = '', bd = 1e9;
+    for (const [n, h] of Object.entries(RT_COLORS)) { const c = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)); const dd = c.reduce((a, v, i) => a + (v - rgb[i]) ** 2, 0); if (dd < bd) { bd = dd; best = n; } }
+    return best === 'noir' ? '' : best;
+  }
+  // Garde seulement gras, italique, souligné, couleurs et tailles de l'école, listes et retours à la ligne
+  function richText(src) {
+    src = String(src || '');
+    if (!/<[a-z][^>]*>/i.test(src)) return esc(src).replace(/\n/g, '<br>');
+    const t = document.createElement('template'); t.innerHTML = src;
+    const walk = (node) => { let out = ''; for (const n of node.childNodes) {
+      if (n.nodeType === 3) { out += esc(n.nodeValue); continue; }
+      if (n.nodeType !== 1) continue;
+      const tag = n.tagName, inner = walk(n);
+      if (tag === 'BR') out += '<br>';
+      else if (tag === 'B' || tag === 'STRONG') out += inner ? `<b>${inner}</b>` : '';
+      else if (tag === 'I' || tag === 'EM') out += inner ? `<i>${inner}</i>` : '';
+      else if (tag === 'U') out += inner ? `<u>${inner}</u>` : '';
+      else if (tag === 'UL' || tag === 'OL') out += `<${tag.toLowerCase()}>${inner}</${tag.toLowerCase()}>`;
+      else if (tag === 'LI') out += `<li>${inner}</li>`;
+      else if (tag === 'DIV' || tag === 'P') out += `<div>${inner || '<br>'}</div>`;
+      else if (tag === 'SPAN' || tag === 'FONT') {
+        const cls = [];
+        const known = [...n.classList].filter(c => /^(c-(magenta|jaune|vert|bleu|rouge|noir)|s-(big|small))$/.test(c)); cls.push(...known);
+        const col = nearestColor(n.getAttribute('color') || n.style.color); if (col && !cls.some(c => c.startsWith('c-'))) cls.push('c-' + col);
+        const sz = Number(n.getAttribute('size')); if (sz >= 5) cls.push('s-big'); else if (sz && sz <= 2) cls.push('s-small');
+        out += cls.length && inner ? `<span class="${[...new Set(cls)].join(' ')}">${inner}</span>` : inner;
+      } else out += inner;
+    } return out; };
+    return walk(t.content);
+  }
+  function plainText(src) { const t = document.createElement('template'); t.innerHTML = richText(src).replace(/<br>|<\/div>|<\/li>/g, ' '); return t.content.textContent.replace(/\s+/g, ' ').trim(); }
+  // Valeur à enregistrer : texte simple s'il n'y a pas de mise en forme, sinon le HTML nettoyé
+  function editorValue(ed) {
+    const html = richText(ed.innerHTML).replace(/(<br>|<div><br><\/div>)+$/g, '').trim();
+    return /<(b|i|u|span|ul|ol)\b/.test(html) ? html : ed.innerText.replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  // ---------- Installer l'appli sur l'ordinateur ----------
+  (() => {
+    const ib = document.getElementById('hInstall');
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return;   // déjà installée
+    let deferred = null;
+    const ua = navigator.userAgent, safari = /^((?!chrome|chromium|crios|edg|android).)*safari/i.test(ua), firefox = /firefox/i.test(ua);
+    addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; ib.hidden = false; });
+    addEventListener('appinstalled', () => { ib.hidden = true; toast('Appli installée ✓ Tu la retrouves dans le Dock / le menu Démarrer.'); });
+    if (safari || firefox) ib.hidden = false;
+    ib.onclick = async () => {
+      if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; ib.hidden = true; return; }
+      alert(safari ? 'Sur Mac avec Safari : menu Fichier › « Ajouter au Dock ».\nL\'appli apparaît ensuite dans le Dock et le Launchpad.'
+        : firefox ? 'Firefox ne sait pas installer les applis web. Ouvre cette page avec Chrome ou Edge, puis clique « Installer l\'appli ».'
+        : 'Dans Chrome ou Edge : menu ⋮ › « Caster, enregistrer et partager » › « Installer la page en tant qu\'appli ».');
+    };
+  })();
 
   // ---------- Petits outils d'interface ----------
   function toast(msg, bad) {
@@ -484,7 +567,7 @@
   function thumbHTML(it, num) {
     const tb = thumbOf(it), t = T[it.k] || {};
     const nb = num ? `<span class="n">${num}</span>` : '';
-    if (it.k === 'Annonce') return `<div class="thumb text">${nb}${esc(it.title || it.text || '').slice(0, 60)}</div>`;
+    if (it.k === 'Annonce') return `<div class="thumb text">${nb}${esc((it.title || plainText(it.text)).slice(0, 60))}</div>`;
     return `<div class="thumb" ${tb ? `style="background-image:url('${esc(tb).replace(/'/g, '%27')}')"` : ''}>${nb}${tb ? '' : (t.ico || '❔')}</div>`;
   }
   function card(it, i, s, num) {
@@ -565,7 +648,21 @@
       <div class="types">${typeBtns}</div>
       ${t.auto ? `<p class="hint" style="margin-top:14px">${d.k === 'Météo' ? 'La météo de Lorient (maintenant + 5 jours) est générée toute seule.' : d.k === 'Vie scolaire' ? 'La liste des élèves est tenue par la vie scolaire sur <a href="vie-scolaire.html" target="_blank">sa page</a>. La diapo passe toutes les 2 diapos, seulement quand la liste n\'est pas vide (elle se vide chaque nuit). Ici, tu peux changer le titre, la durée, ou la désactiver.' : 'Les anniversaires du jour (et du week-end le vendredi) sont générés tout seuls, seulement les jours où il y en a. Désactive cette diapo pour ne plus les afficher.'}</p>` : ''}
       ${!t.auto || !propose ? `<label class="f" for="fTitle">${titleLabel}</label><input class="t" id="fTitle" value="${esc(d.title)}" maxlength="120">` : ''}
-      ${t.text ? `<label class="f" for="fText">Texte</label><textarea class="t" id="fText" maxlength="600">${esc(d.text)}</textarea>` : ''}
+      ${t.text ? `<label class="f">Texte <span class="muted">(sélectionne un mot puis choisis la mise en forme)</span></label>
+        <div class="rte"><div class="tb">
+          <button type="button" data-c="bold" title="Gras (Ctrl/Cmd+B)"><b>G</b></button>
+          <button type="button" data-c="italic" title="Italique (Ctrl/Cmd+I)"><i>I</i></button>
+          <button type="button" data-c="underline" title="Souligné (Ctrl/Cmd+U)"><u>S</u></button>
+          <span class="sep"></span>
+          <button type="button" data-c="fontSize" data-v="6" title="Plus grand" style="font-weight:700">A+</button>
+          <button type="button" data-c="fontSize" data-v="3" title="Taille normale">A</button>
+          <button type="button" data-c="fontSize" data-v="2" title="Plus petit" style="font-size:12px">A−</button>
+          <span class="sep"></span>
+          ${Object.entries(RT_COLORS).map(([n, c]) => `<button type="button" class="sw" data-c="foreColor" data-v="${c}" title="${n}" style="background:${c}"></button>`).join('')}
+          <span class="sep"></span>
+          <button type="button" data-c="insertUnorderedList" title="Liste à puces">• Liste</button>
+          <button type="button" data-c="removeFormat" title="Enlever la mise en forme">⌫</button>
+        </div><div class="ed rt" id="fText" contenteditable="true" data-ph="Le texte de l'annonce…">${richText(d.text)}</div></div>` : ''}
       ${t.text && !propose ? `<label class="check"><input type="checkbox" id="fUrg" ${d.urgent ? 'checked' : ''}><span><b>🚨 Urgent</b> : en rouge, et <b>seule diapo à l'écran</b> tant qu'elle est active (les autres reprennent ensuite). Enregistrée tout de suite.</span></label>` : ''}
       ${t.url ? `<label class="f" for="fUrl">${urlLabel}</label><input class="t" id="fUrl" value="${esc(String(d.url).startsWith('data:') ? '' : d.url)}" placeholder="https://…"><div class="hint">${urlHint}</div>` : ''}
       ${t.upload ? `<div class="drop" id="drop">📎 Dépose une image ou un PDF ici, ou <u>clique pour choisir</u><input type="file" id="file" accept="image/*,application/pdf,.pdf" hidden></div>` : ''}
@@ -579,7 +676,8 @@
     const v = (id) => root.querySelector('#' + id)?.value;
     if (v('fBy') != null) d.by = v('fBy').trim();
     if (v('fTitle') != null) d.title = v('fTitle').trim();
-    if (v('fText') != null) d.text = v('fText').trim();
+    const ed = root.querySelector('#fText');
+    if (ed) d.text = editorValue(ed);
     if (v('fUrl') != null && !(String(d.url).startsWith('data:') && !v('fUrl'))) d.url = v('fUrl').trim();
     if (root.querySelector('#fUrg')) d.urgent = root.querySelector('#fUrg').checked;
     d.dur = v('fDur') ? Math.max(3, Math.round(Number(v('fDur')))) : '';
@@ -599,7 +697,7 @@
     const t = T[d.k]; const titled = t.title === 'bar' && d.title;
     let inner = '';
     if (d.k === 'Image') inner = d.url ? `<div class="bg" style="background-image:url('${esc(imgSrc(d.url, 1200)).replace(/'/g, '%27')}')"></div><img class="main" referrerpolicy="no-referrer" src="${esc(imgSrc(d.url, 1200))}" alt="">` : `<div class="auto"><span>🖼️</span>Ajoute une image</div>`;
-    else if (d.k === 'Annonce') inner = `<div class="ann${d.urgent ? ' urg' : ''}">${d.title ? `<h3>${esc(d.title)}</h3>` : ''}<p>${esc(d.text)}</p></div>`;
+    else if (d.k === 'Annonce') inner = `<div class="ann${d.urgent ? ' urg' : ''}">${d.title ? `<h3>${esc(d.title)}</h3>` : ''}<div class="rt">${richText(d.text)}</div></div>`;
     else if (d.k === 'YouTube') inner = ytId(d.url) ? `<img class="main" style="object-fit:cover" src="https://i.ytimg.com/vi/${ytId(d.url)}/hqdefault.jpg" alt=""><div class="play">▶</div>` : `<div class="auto"><span>▶️</span>${d.url ? 'Direct ou chaîne YouTube' : 'Colle un lien YouTube'}</div>`;
     else if ((d.k === 'Page web' || d.k === 'Genially') && /^https:/.test(d.url)) inner = `<iframe src="${esc(d.url)}" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin"></iframe>`;
     else if (d.k === 'Vidéo') inner = `<div class="auto"><span>🎬</span>${d.url ? esc(host(d.url)) : 'Colle le lien de la vidéo'}</div>`;
@@ -615,7 +713,18 @@
   function wire(root, d, propose, rerender) {
     root.querySelector('#fUrg')?.addEventListener('change', () => { readForm(root, d); preview(root.querySelector('.pv'), d); });
     root.querySelectorAll('.types button').forEach(b => b.onclick = () => { readForm(root, d); d.k = b.dataset.k; rerender(); });
-    let tm; root.querySelectorAll('input.t, textarea.t').forEach(inp => inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { readForm(root, d); preview(root.querySelector('.pv'), d); }, inp.id === 'fUrl' ? 600 : 150); }));
+    const ed = root.querySelector('#fText');
+    if (ed) {
+      root.querySelectorAll('.rte .tb button').forEach(b => {
+        b.onmousedown = (e) => e.preventDefault();          // garde la sélection dans le texte
+        b.onclick = () => { ed.focus(); document.execCommand('styleWithCSS', false, false); document.execCommand(b.dataset.c, false, b.dataset.v || null); ed.dispatchEvent(new Event('input')); };
+      });
+      ed.addEventListener('paste', (e) => {                // collage depuis Word, un mail… : on garde seulement la mise en forme autorisée
+        e.preventDefault(); const html = e.clipboardData.getData('text/html');
+        document.execCommand('insertHTML', false, html ? richText(html) : esc(e.clipboardData.getData('text/plain')).replace(/\n/g, '<br>'));
+      });
+    }
+    let tm; root.querySelectorAll('input.t, textarea.t, #fText').forEach(inp => inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { readForm(root, d); preview(root.querySelector('.pv'), d); }, inp.id === 'fUrl' ? 600 : 150); }));
     const drop = root.querySelector('#drop'), file = root.querySelector('#file');
     if (drop) {
       const send = async (f) => {

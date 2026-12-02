@@ -68,6 +68,11 @@
   .annonce.urgent .stripe { background:repeating-linear-gradient(45deg,#ffd400 0 3vh,#111 3vh 6vh); height:2.4vh; }
   .annonce.urgent h1 { color:#fff; font-size:11vh; } .annonce.urgent h1::after { background:#ffd400; }
   .annonce.urgent h1::before { content:"⚠ "; }
+  .annonce .txt { font-size:5vh; line-height:1.35; max-width:70vw; }
+  .annonce .txt b { font-weight:800; } .annonce .txt ul, .annonce .txt ol { margin:.2em 0; padding-left:1.2em; }
+  .annonce .txt .s-big { font-size:1.4em; } .annonce .txt .s-small { font-size:.75em; }
+  .c-magenta { color:#e6007e; } .c-jaune { color:#f9b000; } .c-vert { color:#5a8f00; } .c-bleu { color:#0069b4; } .c-rouge { color:#c4141c; } .c-noir { color:#1d1d2b; }
+  .annonce.urgent .txt [class*="c-"] { color:#fff; }
   .annonce p { margin:0; font-size:5vh; line-height:1.35; white-space:pre-line; max-width:70vw; }
 
   /* Diapo anniversaires */
@@ -125,7 +130,7 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-02b';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-02c';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Feuilles par défaut (l'adresse dans Fully reste courte) ; ?prog= et ?anniv= les remplacent si besoin
   const PROG_URL   = P.get('prog') || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT42bAyACMHqXgnFVw5CDeSgUAff1H_v1rK75a70c3mBtBL6ilbSNTA8o_3w4hfSNIArRk6JZMST0dk/pub?gid=1771415386&single=true&output=csv';
@@ -302,6 +307,43 @@
     const u = new URL(location.href); u.searchParams.set('_v', Date.now()); location.replace(u);
   }
 
+  // ---------- Texte enrichi des annonces (gras, italique, couleurs, tailles, listes) ----------
+  const RT_COLORS = { magenta:'#e6007e', jaune:'#f9b000', vert:'#5a8f00', bleu:'#0069b4', rouge:'#c4141c', noir:'#1d1d2b' };
+  function nearestColor(css) {
+    const m = String(css || '').match(/^#?([0-9a-f]{6})$/i) || [], r = String(css || '').match(/rgba?\((\d+)\D+(\d+)\D+(\d+)/);
+    const rgb = m[1] ? [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16)) : r ? [r[1], r[2], r[3]].map(Number) : null;
+    if (!rgb) return '';
+    let best = '', bd = 1e9;
+    for (const [n, h] of Object.entries(RT_COLORS)) { const c = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)); const dd = c.reduce((a, v, i) => a + (v - rgb[i]) ** 2, 0); if (dd < bd) { bd = dd; best = n; } }
+    return best === 'noir' ? '' : best;
+  }
+  // Garde seulement gras, italique, souligné, couleurs et tailles de l'école, listes et retours à la ligne
+  function richText(src) {
+    src = String(src || '');
+    if (!/<[a-z][^>]*>/i.test(src)) return esc(src).replace(/\n/g, '<br>');
+    const t = document.createElement('template'); t.innerHTML = src;
+    const walk = (node) => { let out = ''; for (const n of node.childNodes) {
+      if (n.nodeType === 3) { out += esc(n.nodeValue); continue; }
+      if (n.nodeType !== 1) continue;
+      const tag = n.tagName, inner = walk(n);
+      if (tag === 'BR') out += '<br>';
+      else if (tag === 'B' || tag === 'STRONG') out += inner ? `<b>${inner}</b>` : '';
+      else if (tag === 'I' || tag === 'EM') out += inner ? `<i>${inner}</i>` : '';
+      else if (tag === 'U') out += inner ? `<u>${inner}</u>` : '';
+      else if (tag === 'UL' || tag === 'OL') out += `<${tag.toLowerCase()}>${inner}</${tag.toLowerCase()}>`;
+      else if (tag === 'LI') out += `<li>${inner}</li>`;
+      else if (tag === 'DIV' || tag === 'P') out += `<div>${inner || '<br>'}</div>`;
+      else if (tag === 'SPAN' || tag === 'FONT') {
+        const cls = [];
+        const known = [...n.classList].filter(c => /^(c-(magenta|jaune|vert|bleu|rouge|noir)|s-(big|small))$/.test(c)); cls.push(...known);
+        const col = nearestColor(n.getAttribute('color') || n.style.color); if (col && !cls.some(c => c.startsWith('c-'))) cls.push('c-' + col);
+        const sz = Number(n.getAttribute('size')); if (sz >= 5) cls.push('s-big'); else if (sz && sz <= 2) cls.push('s-small');
+        out += cls.length && inner ? `<span class="${[...new Set(cls)].join(' ')}">${inner}</span>` : inner;
+      } else out += inner;
+    } return out; };
+    return walk(t.content);
+  }
+
   // ---------- Vie scolaire : élèves attendus (liste tenue sur vie-scolaire.html) ----------
   let viesco = { names: [] };
   try { viesco = JSON.parse(localStorage.getItem('hm-viesco') || '{"names":[]}'); } catch {}
@@ -448,7 +490,7 @@
       f.src = s.url; framed(L, s).append(f); ready = onLoad(f);
     } else if (s.type === 'text') {
       L.classList.add('annonce'); if (s.urgent) L.classList.add('urgent');
-      L.innerHTML = `<div class="stripe"></div><div class="body">${s.title ? `<h1>${esc(s.title)}</h1>` : ''}<p>${esc(s.text || '')}</p></div>`;
+      L.innerHTML = `<div class="stripe"></div><div class="body">${s.title ? `<h1>${esc(s.title)}</h1>` : ''}<div class="txt">${richText(s.text)}</div></div>`;
       ready = Promise.resolve();
     } else if (s.type === 'viesco') {
       const n = s.names.length, cols = n <= 5 ? 1 : n <= 12 ? 2 : n <= 24 ? 3 : 4;

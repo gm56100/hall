@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vie scolaire – élèves attendus</title>
+<meta name="theme-color" content="#e6007e">
+<link rel="manifest" href="manifest-vs.json">
+<link rel="apple-touch-icon" href="icons/vs-192.png">
 <!--
   Page de la vie scolaire : la liste « Merci de passer à la vie scolaire » affichée dans le hall.
   Liste vide = pas de diapo. La liste se vide toute seule chaque nuit.
@@ -19,6 +22,7 @@
   header h1 { margin:0; font-size:18px; font-weight:800; flex:1; }
   header .stripe { height:4px; background:linear-gradient(90deg,var(--magenta) 0 25%,var(--jaune) 25% 50%,var(--vert) 50% 75%,var(--bleu) 75%); }
   header a { color:#fff; opacity:.8; font-size:14px; }
+  .inst { background:rgba(255,255,255,.14); color:#fff; border:0; border-radius:10px; padding:7px 11px; cursor:pointer; font-size:14px; }
   main { max-width:760px; margin:0 auto; padding:20px 16px 60px; }
   .card { background:#fff; border-radius:16px; box-shadow:0 0 0 1px var(--line); padding:20px; margin-bottom:16px; }
   h2 { margin:0 0 4px; font-size:22px; }
@@ -52,7 +56,7 @@
 </style>
 </head>
 <body>
-<header><div class="in"><h1>Vie scolaire · Élèves attendus</h1><a href="./" target="_blank" rel="noopener">📺 Écran</a></div><div class="stripe"></div></header>
+<header><div class="in"><h1>Vie scolaire · Élèves attendus</h1><button id="hInstall" class="inst" hidden>📥 Installer l'appli</button><a href="./" target="_blank" rel="noopener">📺 Écran</a></div><div class="stripe"></div></header>
 <main id="app"></main>
 <script>
 (() => {
@@ -136,7 +140,25 @@
     if (busy || !$('list')) return;
     try { const j = await api({}); if (!busy) { names = j.names; render(); } } catch {}
   }
-  setInterval(refresh, 20_000);   // si un collègue modifie la liste sur un autre poste
+  setInterval(refresh, 20_000);
+
+  // Appli installable sur l'ordinateur
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  (() => {
+    const ib = $('hInstall');
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return;
+    let deferred = null;
+    const ua = navigator.userAgent, safari = /^((?!chrome|chromium|crios|edg|android).)*safari/i.test(ua), firefox = /firefox/i.test(ua);
+    addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; ib.hidden = false; });
+    addEventListener('appinstalled', () => { ib.hidden = true; });
+    if (safari || firefox) ib.hidden = false;
+    ib.onclick = async () => {
+      if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; ib.hidden = true; return; }
+      alert(safari ? 'Sur Mac avec Safari : menu Fichier › « Ajouter au Dock ».'
+        : firefox ? "Firefox ne sait pas installer les applis web. Ouvre cette page avec Chrome ou Edge, puis clique « Installer l'appli »."
+        : "Dans Chrome ou Edge : menu ⋮ › « Caster, enregistrer et partager » › « Installer la page en tant qu'appli ».");
+    };
+  })();   // si un collègue modifie la liste sur un autre poste
 
   if (!CODE) login(); else api({}).then(j => { names = j.names; main(); }).catch(err => login(err.message.includes('Code') ? err.message : ''));
 })();
