@@ -180,7 +180,7 @@
 <script>
 (() => {
   // Adresse de l'appli Web Apps Script. Laisse vide : elle est demandée au premier lancement.
-  const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbwpTDMWjGgSpQJO45Khtzs43gcjEAuDaSQkmDtL6wyjpy7XDdqZHD5u9rzcnWo5Mg14/exec';
+  const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbxZ0iMPUQ81Zq8uL9cBjomAkW9zrTHyJ_lJgWc_Kb74YbQF8x9BhmoWQb3HlE7ZK8OQ/exec';
 
   const P = new URLSearchParams(location.search);
   const DEMO = P.get('demo') === '1';
@@ -204,10 +204,12 @@
     { k:'Annonce',       ico:'📢', text:true, title:'big', label:'Annonce' },
     { k:'Météo',         ico:'🌤️', auto:true, title:'note', label:'Météo' },
     { k:'Anniversaires', ico:'🎂', auto:true, title:'note', label:'Anniv.' },
+    { k:'Vie scolaire',  ico:'🔔', auto:true, title:'big',  label:'Vie scolaire' },
   ];
   const T = Object.fromEntries(TYPES.map(t => [t.k, t]));
   function typeKey(type, url) {
     const n = norm(type);
+    if (n.includes('vie scolaire') || n.includes('viesco')) return 'Vie scolaire';
     if (n.includes('anniv')) return 'Anniversaires';
     if (n.includes('meteo')) return 'Météo';
     if (/annonce|texte|message/.test(n)) return 'Annonce';
@@ -246,6 +248,7 @@
     if (it.start && it.start > d) return { c:'b-soon', t:`À partir du ${frDate(it.start)}`, f:'soon' };
     if (it.k === 'Annonce' && it.urgent) return { c:'b-urg', t:"🚨 URGENT · seule diapo à l'écran", f:'live' };
     if (it.k === 'Anniversaires') return { c:'b-live', t:"À l'écran les jours d'anniversaire", f:'live' };
+    if (it.k === 'Vie scolaire') return { c:'b-live', t:"À l'écran quand des élèves sont attendus (toutes les 2 diapos)", f:'live' };
     return { c:'b-live', t:"À l'écran", f:'live' };
   }
   const fmtDur = (s) => s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ' ' + String(s % 60).padStart(2, '0') : ''}` : `${s} s`;
@@ -409,8 +412,8 @@
   function load(rows) {
     items = rows.map(r => Object.assign({ _id: ++uid, k: typeKey(r.type, r.url), urgent: /urgen|alerte/.test(norm(r.type)) }, r));
     // La diapo anniversaires est toujours dans la liste, pour pouvoir l'activer, la désactiver ou la déplacer
-    if (!items.some(it => it.k === 'Anniversaires'))
-      items.push({ _id: ++uid, k:'Anniversaires', type:'Anniversaires', title:'', text:'', url:'', dur:'', start:'', end:'', active:true, by:'', row:null, urgent:false });
+    for (const k of ['Anniversaires', 'Vie scolaire']) if (!items.some(it => it.k === k))
+      items.push({ _id: ++uid, k, type:k, title: k === 'Vie scolaire' ? 'Merci de passer à la vie scolaire' : '', text:'', url:'', dur:'', start:'', end:'', active:true, by:'', row:null, urgent:false });
     saved = snap();
   }
   addEventListener('beforeunload', (e) => { if (MODE === 'admin' && items.length && dirty()) { e.preventDefault(); e.returnValue = ''; } });
@@ -433,11 +436,16 @@
         <b>Lien pour les collègues</b>
         <p class="muted" style="margin:4px 0 10px">Ils proposent une diapo depuis leur téléphone ou leur ordi ; elle arrive ici désactivée, tu n'as plus qu'à l'activer.</p>
         <div style="display:flex;gap:8px"><input class="t" id="plink" readonly><button class="btn" id="pcopy">📋 Copier</button></div>
+        <b style="display:block;margin-top:18px">Lien pour la vie scolaire</b>
+        <p class="muted" style="margin:4px 0 10px">Une page toute simple : la liste « Merci de passer à la vie scolaire », rien d'autre. Code : celui de <code>CODE_VIESCO</code> dans le script.</p>
+        <div style="display:flex;gap:8px"><input class="t" id="vlink" readonly><button class="btn" id="vcopy">📋 Copier</button></div>
       </div>
     </div>`));
     const pl = new URL(location.href); pl.search = ''; pl.searchParams.set('mode', 'proposer');
     if (DEMO) pl.searchParams.set('demo', '1'); else if (API !== DEFAULT_API) pl.searchParams.set('api', API);
     $('plink').value = pl.toString();
+    $('vlink').value = new URL('vie-scolaire.html' + (DEMO ? '?demo=1' : ''), location.href).toString();
+    $('vcopy').onclick = async () => { await navigator.clipboard.writeText($('vlink').value); toast('Lien copié ✓'); };
     $('pcopy').onclick = async () => { await navigator.clipboard.writeText($('plink').value); toast('Lien copié ✓'); };
     $('add').onclick = () => editor(null);
     $('urg').onclick = () => editor(null, { k:'Annonce', urgent:true, title:'', text:'' });
@@ -554,7 +562,7 @@
     const urlHint = { 'Image':'Ou dépose un fichier juste en dessous (image ou PDF) : il est rangé dans le Drive et partagé tout seul. Un PDF de plusieurs pages donne une diapo par page.', 'Vidéo':'Lien Google Drive partagé « Tous les utilisateurs disposant du lien », ou fichier .mp4. YouTube (même non répertorié) est plus fiable.', 'YouTube':'Une vidéo ou un direct (ex. France Info). La pub est réduite au minimum.', 'Page web':'Certaines pages refusent de s\'afficher dans un autre site : vérifie l\'aperçu.', 'Genially':'Bouton « Partager » du Genially, puis « Lien ».' }[d.k];
     return `
       <div class="types">${typeBtns}</div>
-      ${t.auto ? `<p class="hint" style="margin-top:14px">${d.k === 'Météo' ? 'La météo de Lorient (maintenant + 5 jours) est générée toute seule.' : 'Les anniversaires du jour (et du week-end le vendredi) sont générés tout seuls, seulement les jours où il y en a. Désactive cette diapo pour ne plus les afficher.'}</p>` : ''}
+      ${t.auto ? `<p class="hint" style="margin-top:14px">${d.k === 'Météo' ? 'La météo de Lorient (maintenant + 5 jours) est générée toute seule.' : d.k === 'Vie scolaire' ? 'La liste des élèves est tenue par la vie scolaire sur <a href="vie-scolaire.html" target="_blank">sa page</a>. La diapo passe toutes les 2 diapos, seulement quand la liste n\'est pas vide (elle se vide chaque nuit). Ici, tu peux changer le titre, la durée, ou la désactiver.' : 'Les anniversaires du jour (et du week-end le vendredi) sont générés tout seuls, seulement les jours où il y en a. Désactive cette diapo pour ne plus les afficher.'}</p>` : ''}
       ${!t.auto || !propose ? `<label class="f" for="fTitle">${titleLabel}</label><input class="t" id="fTitle" value="${esc(d.title)}" maxlength="120">` : ''}
       ${t.text ? `<label class="f" for="fText">Texte</label><textarea class="t" id="fText" maxlength="600">${esc(d.text)}</textarea>` : ''}
       ${t.text && !propose ? `<label class="check"><input type="checkbox" id="fUrg" ${d.urgent ? 'checked' : ''}><span><b>🚨 Urgent</b> : en rouge, et <b>seule diapo à l'écran</b> tant qu'elle est active (les autres reprennent ensuite). Enregistrée tout de suite.</span></label>` : ''}
@@ -594,6 +602,7 @@
     else if (d.k === 'YouTube') inner = ytId(d.url) ? `<img class="main" style="object-fit:cover" src="https://i.ytimg.com/vi/${ytId(d.url)}/hqdefault.jpg" alt=""><div class="play">▶</div>` : `<div class="auto"><span>▶️</span>${d.url ? 'Direct ou chaîne YouTube' : 'Colle un lien YouTube'}</div>`;
     else if ((d.k === 'Page web' || d.k === 'Genially') && /^https:/.test(d.url)) inner = `<iframe src="${esc(d.url)}" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin"></iframe>`;
     else if (d.k === 'Vidéo') inner = `<div class="auto"><span>🎬</span>${d.url ? esc(host(d.url)) : 'Colle le lien de la vidéo'}</div>`;
+    else if (d.k === 'Vie scolaire') inner = `<div class="ann"><h3 style="color:var(--magenta)">🔔 ${esc(d.title || 'Merci de passer à la vie scolaire')}</h3><p>Lucas M. – 2nde B<br>Inès K. – 1ère CAP</p></div>`;
     else inner = `<div class="auto"><span>${t.ico}</span>${d.k === 'Météo' ? 'Météo de Lorient, générée toute seule' : d.k === 'Anniversaires' ? 'Anniversaires du jour, générés tout seuls' : 'Colle le lien'}</div>`;
     const old = el.querySelector('iframe')?.getAttribute('src');
     el.className = 'pv' + (titled ? ' titled' : '');
