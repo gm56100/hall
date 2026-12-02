@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hall Mexique – Widget</title>
+<!--
+  Widget « bloc » à intégrer dans une page Genially : logo du lycée, heure, date, fête du jour, anniversaires.
+  Dans Genially : Insérer > Contenu externe > coller le code iframe (voir README ou conversation).
+  Le contenu s'adapte à la taille du cadre.
+
+  Paramètres d'URL (facultatifs) :
+    ?anniv=<adresse>  fichier CSV des anniversaires (colonnes : Prénom ; Date JJ/MM ; [Classe])
+    &theme=dark       carte sombre au lieu de blanche
+    &sec=0            masque les secondes
+-->
+<style>
+  :root {
+    --magenta: #e6007e; --jaune: #f9b000; --vert: #95c11f; --bleu: #0069b4;
+    --card: #ffffff; --ink: #1d1d2b; --muted: #6b6b7b; --line: #ececf2;
+  }
+  .dark { --card: #14172a; --ink: #ffffff; --muted: #b9bdd3; --line: rgba(255,255,255,.14); }
+  html { font-size: min(4.6vw, 5.4vh); }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); }
+
+  .card {
+    box-sizing: border-box; height: 100%; display: flex; flex-direction: column;
+    background: var(--card); border-radius: 1.1rem; overflow: hidden; position: relative;
+    border: 1px solid var(--line);
+  }
+  .stripe { height: .45rem; flex: none;
+    background: linear-gradient(90deg, var(--magenta) 0 25%, var(--jaune) 25% 50%, var(--vert) 50% 75%, var(--bleu) 75%); }
+  .inner { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: .9rem 1.1rem 1rem; min-height: 0; }
+
+  .head { display: flex; align-items: center; gap: .9rem; }
+  .logo { width: 42%; max-width: 9rem; flex: none; }
+  .logo img { display: block; width: 100%; height: auto; }
+  .dark .logo img { background: #fff; border-radius: .5rem; padding: .25rem; box-sizing: border-box; }
+  .clock { flex: 1; text-align: right; }
+  .time { font-size: 3.1rem; font-weight: 800; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .time .s { font-size: .42em; font-weight: 600; color: var(--magenta); margin-left: .12em; letter-spacing: 0; }
+  .date { font-size: 1.05rem; font-weight: 600; margin-top: .3rem; }
+
+  .fete { margin-top: .75rem; font-size: .95rem; color: var(--muted); display: flex; align-items: center; gap: .45rem; }
+  .fete b { color: var(--ink); font-weight: 600; }
+  .dot { width: .55rem; height: .55rem; border-radius: 50%; background: var(--bleu); flex: none; }
+
+  .anniv { margin-top: .75rem; padding-top: .7rem; border-top: 1px solid var(--line); min-height: 0; display: flex; flex-direction: column; }
+  .anniv[hidden] { display: none; }
+  .anniv h2 { margin: 0 0 .4rem; font-size: 1rem; font-weight: 800; color: var(--magenta); display: flex; align-items: center; gap: .4rem; }
+  .anniv h2 small { margin-left: auto; font-size: .75rem; font-weight: 600; color: var(--muted); }
+  .names { list-style: none; margin: 0; padding: 0; transition: opacity .45s ease; }
+  .names li { display: flex; align-items: baseline; gap: .5rem; font-size: 1.05rem; font-weight: 700; padding: .12rem 0;
+              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .names li span { font-size: .78rem; font-weight: 600; color: var(--muted); }
+  .names li::before { content: ""; width: .4rem; height: .4rem; border-radius: 50%; background: var(--jaune); flex: none; align-self: center; }
+  .names li:nth-child(4n+2)::before { background: var(--vert); }
+  .names li:nth-child(4n+3)::before { background: var(--bleu); }
+  .names li:nth-child(4n+4)::before { background: var(--magenta); }
+
+  .side { display: flex; flex-direction: column; min-height: 0; }
+
+  /* Cadre large et bas : logo à gauche, le reste à droite */
+  @media (min-aspect-ratio: 9/5) {
+    html { font-size: min(3.2vw, 6.2vh); }
+    .inner { flex-direction: row; gap: 1.2rem; align-items: stretch; }
+    .head { flex-direction: column; align-items: flex-start; width: 46%; flex: none; }
+    .logo { width: 70%; }
+    .clock { text-align: left; }
+    .side { flex: 1; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+    .side .fete { margin-top: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="stripe"></div>
+  <div class="inner">
+    <div class="head">
+      <div class="logo"><img alt="Saint Joseph La Salle Lorient" src="data:image/jpeg;base64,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"></div>
+      <div class="clock">
+        <div class="time" id="time"></div>
+        <div class="date" id="date"></div>
+      </div>
+    </div>
+    <div class="side">
+      <div class="fete"><span class="dot"></span><span id="fete"></span></div>
+      <div class="anniv" id="anniv" hidden>
+        <h2>🎂 <span id="anniv-title">Joyeux anniversaire</span><small id="anniv-page"></small></h2>
+        <ul class="names" id="names"></ul>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const P = new URLSearchParams(location.search);
+  const ANNIV_URL = P.get('anniv') || '';
+  const SHOW_SEC = P.get('sec') !== '0';
+  const TZ = 'Europe/Paris';
+  const PER_PAGE = 3;            // prénoms affichés à la fois
+  const PAGE_MS = 6000;          // durée d'affichage de chaque groupe
+  if (P.get('theme') === 'dark') document.documentElement.classList.add('dark');
+
+  // Calendrier des fêtes (un mois par ligne, jours séparés par "|"). "!" = événement, pas un prénom.
+  const FETES = [
+    "!Jour de l'An|Basile|Geneviève|Odilon|Édouard|Mélaine|Raymond|Lucien|Alix|Guillaume|Paulin|Tatiana|Yvette|Nina|Rémi|Marcel|Roseline|Prisca|Marius|Sébastien|Agnès|Vincent|Barnard|François de Sales|!Conversion de saint Paul|Paule|Angèle|Thomas d'Aquin|Gildas|Martine|Marcelle",
+    "Ella|!Chandeleur|Blaise|Véronique|Agathe|Gaston|Eugénie|Jacqueline|Apolline|Arnaud|!Notre-Dame de Lourdes|Félix|Béatrice|Valentin|Claude|Julienne|Alexis|Bernadette|Gabin|Aimée|Pierre Damien|Isabelle|Lazare|Modeste|Roméo|Nestor|Honorine|Romain|Auguste",
+    "Aubin|Charles le Bon|Guénolé|Casimir|Olive|Colette|Félicité|Jean de Dieu|Françoise|Vivien|Rosine|Justine|Rodrigue|Mathilde|Louise|Bénédicte|Patrice|Cyrille|Joseph|Herbert|Clémence|Léa|Victorien|Catherine de Suède|!Annonciation|Larissa|Habib|Gontran|Gwladys|Amédée|Benjamin",
+    "Hugues|Sandrine|Richard|Isidore|Irène|Marcellin|Jean-Baptiste de La Salle|Julie|Gautier|Fulbert|Stanislas|Jules|Ida|Maxime|Paterne|Benoît-Joseph|Anicet|Parfait|Emma|Odette|Anselme|Alexandre|Georges|Fidèle|Marc|Alida|Zita|Valérie|Catherine de Sienne|Robert",
+    "!Fête du Travail|Boris|Philippe et Jacques|Sylvain|Judith|Prudence|Gisèle|Désiré|Pacôme|Solange|Estelle|Achille|Rolande|Matthias|Denise|Honoré|Pascal|Éric|Yves|Bernardin|Constantin|Émile|Didier|Donatien|Sophie|Bérenger|Augustin|Germain|Aymar|Ferdinand|Perrine",
+    "Justin|Blandine|Kévin|Clotilde|Igor|Norbert|Gilbert|Médard|Diane|Landry|Barnabé|Guy|Antoine de Padoue|Élisée|Germaine|Jean-François Régis|Hervé|Léonce|Romuald|Silvère|Rodolphe|Alban|Audrey|Jean-Baptiste|Prosper|Anthelme|Fernand|Irénée|Pierre et Paul|Martial",
+    "Thierry|Martinien|Thomas|Florent|Antoine|Mariette|Raoul|Thibaut|Amandine|Ulrich|Benoît|Olivier|Henri et Joël|Camille|Donald|Carmen|Charlotte|Frédéric|Arsène|Marina|Victor|Marie-Madeleine|Brigitte|Christine|Jacques|Anne et Joachim|Nathalie|Samson|Marthe|Juliette|Ignace de Loyola",
+    "Alphonse|Julien Eymard|Lydie|Jean-Marie Vianney|Abel|!Transfiguration|Gaétan|Dominique|Amour|Laurent|Claire|Clarisse|Hippolyte|Evrard|Marie|Armel|Hyacinthe|Hélène|Jean Eudes|Bernard|Christophe|Fabrice|Rose de Lima|Barthélemy|Louis|Natacha|Monique|Augustin|Sabine|Fiacre|Aristide",
+    "Gilles|Ingrid|Grégoire|Rosalie|Raïssa|Bertrand|Reine|Adrien|Alain|Inès|Adelphe|Apollinaire|Aimé|!Croix glorieuse|Roland|Édith|Renaud|Nadège|Émilie|Davy|Matthieu|Maurice|Constant|Thècle|Hermann|Côme et Damien|Vincent de Paul|Venceslas|Michel, Gabriel et Raphaël|Jérôme",
+    "Thérèse de l'Enfant-Jésus|Léger|Gérard|François d'Assise|Fleur|Bruno|Serge|Pélagie|Denis|Ghislain|Firmin|Wilfried|Géraud|Juste|Thérèse d'Avila|Edwige|Baudouin|Luc|René|Adeline|Céline|Élodie|Jean de Capistran|Florentin|Crépin|Dimitri|Émeline|Simon et Jude|Narcisse|Bienvenue|Quentin",
+    "!Toussaint|!Commémoration des défunts|Hubert|Charles|Sylvie|Bertille|Carine|Geoffroy|Théodore|Léon|Martin|Christian|Brice|Sidoine|Albert|Marguerite|Élisabeth|Aude|Tanguy|Edmond|!Présentation de Marie|Cécile|Clément|Flora|Catherine|Delphine|Séverin|Jacques de la Marche|Saturnin|André",
+    "Florence|Viviane|François-Xavier|Barbara|Gérald|Nicolas|Ambroise|!Immaculée Conception|Pierre Fourier|Romaric|Daniel|Jeanne-Françoise de Chantal|Lucie|Odile|Ninon|Alice|Gaël|Gatien|Urbain|Théophile|Pierre Canisius|Françoise-Xavière|Armand|Adèle|!Noël|Étienne|Jean|!Saints Innocents|David|Roger|Sylvestre"
+  ].map(m => m.split('|'));
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function paris(d = new Date()) {
+    const o = {};
+    for (const p of new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, year: 'numeric', month: 'numeric', day: 'numeric',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(d)) o[p.type] = p.value;
+    return { y: +o.year, m: +o.month, d: +o.day, hh: o.hour.padStart(2, '0'), mm: o.minute, ss: o.second };
+  }
+
+  // ---- Anniversaires (CSV : Prénom ; Date ; [Classe]) ----
+  let anniv = [];
+  function parseCSV(text) {
+    const rows = [];
+    for (const raw of text.replace(/^﻿/, '').split(/\r?\n/)) {
+      if (!raw.trim()) continue;
+      const sep = (raw.match(/;/g) || []).length > (raw.match(/,/g) || []).length ? ';' : (raw.includes('\t') ? '\t' : ',');
+      const cells = raw.split(sep).map(c => c.trim().replace(/^"|"$/g, '').trim());
+      const di = cells.findIndex(c => /^\d{1,2}[\/.\-]\d{1,2}([\/.\-]\d{2,4})?$/.test(c));
+      if (di < 0) continue;
+      const [d, m] = cells[di].split(/[\/.\-]/).map(Number);
+      const rest = cells.filter((c, i) => i !== di && c);
+      if (rest.length && d >= 1 && d <= 31 && m >= 1 && m <= 12) rows.push({ name: rest[0], cls: rest.slice(1).join(' '), d, m });
+    }
+    return rows;
+  }
+  async function loadAnniv() {
+    if (!ANNIV_URL) return;
+    try {
+      const u = new URL(ANNIV_URL, location.href); u.searchParams.set('_t', Date.now());
+      const r = await fetch(u, { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      anniv = parseCSV(await r.text());
+      console.log(`[widget] ${anniv.length} anniversaires chargés`);
+      dayKey = ''; tick();
+    } catch (e) { console.warn('[widget] anniversaires indisponibles', e); }
+  }
+  const on = (d, m) => anniv.filter(a => a.d === d && a.m === m);
+
+  // Groupes de prénoms qui se succèdent
+  let groups = [], gi = 0;
+  function buildAnniv(p) {
+    let list = on(p.d, p.m), title = 'Joyeux anniversaire';
+    const wd = new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay();
+    if (wd === 5) {                                      // le vendredi : + ceux du week-end
+      const base = Date.UTC(p.y, p.m - 1, p.d);
+      for (const k of [1, 2]) { const x = new Date(base + k * 864e5); list = list.concat(on(x.getUTCDate(), x.getUTCMonth() + 1)); }
+      if (list.length) title = 'Joyeux anniversaire (et ce week-end)';
+    }
+    groups = [];
+    for (let i = 0; i < list.length; i += PER_PAGE) groups.push(list.slice(i, i + PER_PAGE));
+    gi = 0;
+    $('anniv').hidden = !list.length;
+    $('anniv-title').textContent = title;
+    showGroup();
+  }
+  function showGroup() {
+    const g = groups[gi] || [];
+    $('names').innerHTML = g.map(a => `<li>${esc(a.name)}${a.cls ? ` <span>${esc(a.cls)}</span>` : ''}</li>`).join('');
+    $('anniv-page').textContent = groups.length > 1 ? `${gi + 1}/${groups.length}` : '';
+  }
+  setInterval(() => {
+    if (groups.length < 2) return;
+    const n = $('names'); n.style.opacity = 0;
+    setTimeout(() => { gi = (gi + 1) % groups.length; showGroup(); n.style.opacity = 1; }, 450);
+  }, PAGE_MS);
+
+  // ---- Horloge ----
+  let dayKey = '';
+  function tick() {
+    const now = new Date(), p = paris(now);
+    $('time').innerHTML = `${p.hh}:${p.mm}` + (SHOW_SEC ? `<span class="s">${p.ss}</span>` : '');
+    const key = `${p.y}-${p.m}-${p.d}`;
+    if (key === dayKey) return;
+    dayKey = key;
+    const t = new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(now);
+    $('date').textContent = t.charAt(0).toUpperCase() + t.slice(1);
+    const f = FETES[p.m - 1][p.d - 1] || '';
+    $('fete').innerHTML = f.startsWith('!') ? `<b>${esc(f.slice(1))}</b>` : `Fête du jour : <b>${esc(f)}</b>`;
+    buildAnniv(p);
+  }
+  tick();
+  setInterval(tick, 1000);
+  loadAnniv();
+  setInterval(loadAnniv, 30 * 60_000);
+})();
+</script>
+</body>
+</html>
