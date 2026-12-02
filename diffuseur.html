@@ -30,7 +30,7 @@
     &debug=1            affiche l'état en bas à droite
 -->
 <style>
-  :root { --magenta:#e6007e; --jaune:#f9b000; --vert:#95c11f; --bleu:#0069b4; --ink:#1d1d2b; --muted:#6b6b7b; }
+  :root { --bar-h:14vh; --magenta:#e6007e; --jaune:#f9b000; --vert:#95c11f; --bleu:#0069b4; --ink:#1d1d2b; --muted:#6b6b7b; }
   html, body { margin:0; height:100%; background:#000; overflow:hidden; cursor:none;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   #stage { position:fixed; inset:0; }
@@ -41,6 +41,14 @@
   .layer video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000; }
   .layer .blur { position:absolute; inset:-5%; background-size:cover; background-position:center; filter:blur(40px) brightness(.55); }
   .layer img.main { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+
+  /* Vidéos et pages web : bandeau titre en haut (l'heure s'y loge), média en dessous */
+  .layer .bar { position:absolute; left:0; right:0; top:0; height:var(--bar-h); background:#0f1b2d; color:#fff;
+    display:flex; align-items:center; padding-left:var(--title-x, 4vw); padding-right:4vw; box-sizing:border-box; }
+  .layer .bar::after { content:""; position:absolute; left:0; right:0; bottom:0; height:.8vh;
+    background:linear-gradient(90deg,var(--magenta) 0 25%,var(--jaune) 25% 50%,var(--vert) 50% 75%,var(--bleu) 75%); }
+  .layer .bar h2 { margin:0; font-size:5.4vh; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .layer .media { position:absolute; left:0; right:0; bottom:0; top:var(--bar-h); overflow:hidden; background:#000; }
 
   /* Diapo annonce */
   .annonce { background:#fff; color:var(--ink); display:flex; flex-direction:column; }
@@ -331,6 +339,23 @@
   let logoSrc = '';
   const logoImg = (cls) => logoSrc ? `<img class="${cls}" src="${logoSrc}" alt="">` : '';
 
+  // Bandeau titre + zone média ; renvoie la zone où mettre la vidéo ou la page
+  function framed(L, s) {
+    const bar = document.createElement('div'); bar.className = 'bar';
+    bar.innerHTML = `<h2>${esc(s.title || '')}</h2>`;
+    const M = document.createElement('div'); M.className = 'media';
+    L.append(bar, M); return M;
+  }
+  // Si l'image (affichée en entier) passe sous l'encart de l'heure, on la descend juste en dessous
+  function fitUnderClock(img) {
+    const E = $('encart'); if (!E.classList.contains('tl') && !E.classList.contains('tr')) return;
+    const r = E.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+    const ar = img.naturalWidth / img.naturalHeight; if (!ar) return;
+    const w = Math.min(W, ar * H), x0 = (W - w) / 2;          // largeur et bord gauche de l'image affichée
+    const overlaps = E.classList.contains('tl') ? x0 < r.right + 8 : x0 + w > r.left - 8;
+    if (overlaps) { const top = r.bottom + H * 0.015; img.style.top = top + 'px'; img.style.height = (H - top) + 'px'; }
+  }
+
   // Les lecteurs YouTube restent ouverts (cachés) entre deux passages, comme dans Genially :
   // recréer le lecteur à chaque tour relance une publicité à chaque fois.
   const keep = new Map();
@@ -345,16 +370,16 @@
       const src = id ? `https://drive.google.com/thumbnail?id=${id}&sz=w1920` : s.url;
       const img = new Image(); img.className = 'main'; img.referrerPolicy = 'no-referrer';
       const blur = document.createElement('div'); blur.className = 'blur';
-      ready = onLoad(img).then(() => { blur.style.backgroundImage = `url("${img.src}")`; });
+      ready = onLoad(img).then(() => { blur.style.backgroundImage = `url("${img.src}")`; fitUnderClock(img); });
       img.src = src; L.append(blur, img);
     } else if (s.type === 'video') {
-      const id = driveId(s.url);
+      const id = driveId(s.url); const M = framed(L, s);
       if (id) {                                           // vidéo Drive : lecteur intégré de Drive
         const f = document.createElement('iframe'); f.allow = 'autoplay; fullscreen';
-        f.src = `https://drive.google.com/file/d/${id}/preview`; L.append(f); ready = onLoad(f);
+        f.src = `https://drive.google.com/file/d/${id}/preview`; M.append(f); ready = onLoad(f);
       } else {
         const v = document.createElement('video'); v.muted = !SOUND; v.playsInline = true; v.preload = 'auto';
-        v.src = s.url; L.append(v); L.video = v; ready = onLoad(v, 'canplay');
+        v.src = s.url; M.append(v); L.video = v; ready = onLoad(v, 'canplay');
       }
     } else if (s.type === 'youtube') {
       const id = ytId(s.url), ch = ytChannel(s.url);
@@ -362,11 +387,11 @@
       if (!base) return null;
       const f = document.createElement('iframe'); f.allow = 'autoplay; encrypted-media; fullscreen';
       f.src = base + `autoplay=1&mute=${SOUND ? 0 : 1}&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3`;
-      L.append(f); ready = onLoad(f); L.keep = s.url; keep.set(s.url, L);
+      framed(L, s).append(f); ready = onLoad(f); L.keep = s.url; keep.set(s.url, L);
     } else if (s.type === 'genially' || s.type === 'web') {
       const f = document.createElement('iframe'); f.allow = 'autoplay; fullscreen; encrypted-media';
       if (s.type === 'genially') f.className = 'genially';
-      f.src = s.url; L.append(f); ready = onLoad(f);
+      f.src = s.url; framed(L, s).append(f); ready = onLoad(f);
     } else if (s.type === 'text') {
       L.classList.add('annonce');
       L.innerHTML = `<div class="stripe"></div><div class="body">${s.title ? `<h1>${esc(s.title)}</h1>` : ''}<p>${esc(s.text || '')}</p></div>`;
@@ -466,15 +491,39 @@
 
   // ---------- Encart logo + heure ----------
   $('encart').className = ENCART;
-  function tickEncart() { const p = paris(); $('encart-t').textContent = `${p.hh}:${p.mm}`; $('encart-d').textContent = longDate(); }
+  function placeTitle() {
+    const E = $('encart'), r = E.getBoundingClientRect();
+    document.documentElement.style.setProperty('--title-x', E.classList.contains('tl') ? (r.right + innerHeight * 0.03) + 'px' : '4vw');
+  }
+  addEventListener('resize', placeTitle);
+  function tickEncart() { placeTitle(); const p = paris(); $('encart-t').textContent = `${p.hh}:${p.mm}`; $('encart-d').textContent = longDate(); }
   tickEncart(); setInterval(tickEncart, 5000);
 
   // Logo : repris du widget (même site), pour ne pas le dupliquer
+  // Rend transparent le fond blanc du logo (JPEG), avec un bord adouci
+  function transparentLogo(src) {
+    return new Promise((res) => {
+      const im = new Image();
+      im.onload = () => {
+        try {
+          const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+          const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+          const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+          for (let i = 0; i < p.length; i += 4) {
+            const m = Math.min(p[i], p[i + 1], p[i + 2]);      // proche du blanc => transparent
+            if (m > 245) p[i + 3] = 0; else if (m > 215) p[i + 3] = Math.round(255 * (245 - m) / 30);
+          }
+          g.putImageData(d, 0, 0); res(c.toDataURL('image/png'));
+        } catch { res(src); }
+      };
+      im.onerror = () => res(src); im.src = src;
+    });
+  }
   async function loadLogo() {
     try {
       const t = await fetchText('widget.html');
       const m = t.match(/src="(data:image\/[a-z]+;base64,[^"]+)"/);
-      if (m) { logoSrc = m[1]; $('encart-logo').src = logoSrc; }
+      if (m) { logoSrc = await transparentLogo(m[1]); $('encart-logo').src = logoSrc; }
     } catch {}
   }
 
