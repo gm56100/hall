@@ -56,8 +56,8 @@
   .btn:disabled { opacity:.5; cursor:default; }
   label.f { display:block; font-weight:600; margin:14px 0 6px; }
   label.f .muted { font-weight:400; }
-  input.t, textarea.t { width:100%; border:1px solid #cfd2dc; border-radius:10px; padding:10px 12px; background:#fff; }
-  input.t:focus, textarea.t:focus { outline:2px solid var(--bleu); outline-offset:-1px; border-color:transparent; }
+  input.t, textarea.t, select.t { width:100%; font:inherit; border:1px solid #cfd2dc; border-radius:10px; padding:10px 12px; background:#fff; }
+  input.t:focus, textarea.t:focus, select.t:focus { outline:2px solid var(--bleu); outline-offset:-1px; border-color:transparent; }
   textarea.t { min-height:90px; resize:vertical; }
   .rte { border:1px solid #cfd2dc; border-radius:10px; background:#fff; overflow:hidden; }
   .rte:focus-within { outline:2px solid var(--bleu); outline-offset:-1px; border-color:transparent; }
@@ -118,6 +118,9 @@
   .themebox .muted { flex:1; min-width:200px; font-size:13px; }
   .btn.red { background:#b3121b; color:#fff; }
   .slide.urg { box-shadow:0 0 0 2px #b3121b; }
+  .pv .ann.f-nuit { background:#0f1b2d; color:#fff; } .pv .ann.f-nuit h3 { color:#f9b000; }
+  .pv .ann.f-bleu { background:#0069b4; color:#fff; } .pv .ann.f-magenta { background:#e6007e; color:#fff; } .pv .ann.f-degrade { background:linear-gradient(135deg,#0069b4,#e6007e); color:#fff; }
+  .pv .ann:is(.f-bleu,.f-magenta,.f-degrade) h3 { color:#fff; } .pv .ann.f-jaune { background:#f9b000; } .pv .ann.f-vert { background:#95c11f; } .pv .ann:is(.f-jaune,.f-vert) h3 { color:#0f1b2d; }
   .pv .ann.urg { background:#b3121b; color:#fff; } .pv .ann.urg h3 { color:#fff; } .pv .ann.urg h3::before { content:"⚠ "; }
   .pv .ann.urg::before { background:repeating-linear-gradient(45deg,#ffd400 0 8px,#111 8px 16px); }
   .check { display:flex; gap:10px; align-items:flex-start; margin-top:14px; padding:10px 12px; border-radius:10px; background:#fdecec; color:#7a1016; cursor:pointer; }
@@ -238,8 +241,17 @@
   T['Thème'] = { k:'Thème', ico:'🎨', auto:true };   // pas une diapo : le décor de fête de l'écran
 
   // ---------- Thèmes de fête (même calendrier que le diffuseur) ----------
-  const THEME_LABELS = { auto:'Automatique selon la date', aucun:'Aucun thème', noel:'🎄 Noël', halloween:'🎃 Halloween', nouvelan:'🎉 Bonne année',
-    chandeleur:'🥞 Chandeleur', valentin:'❤️ Saint-Valentin', paques:'🐣 Pâques', patrick:'☘️ Saint-Patrick', rentree:'🎒 Rentrée', finannee:"🎓 Fin d'année" };
+  const THEME_LABELS = { aucun:'Aucun thème', calendrier:'📅 Automatique selon le calendrier', noel:'🎄 Noël', hiver:'❄️ Hiver', nouvelan:'🎉 Bonne année',
+    chandeleur:'🥞 Chandeleur', valentin:'❤️ Saint-Valentin', carnaval:'🎭 Carnaval / Mardi gras', patrick:'☘️ Saint-Patrick', printemps:'🌸 Printemps',
+    paques:'🐣 Pâques', lasalle:'⭐ Saint Jean-Baptiste de La Salle', examens:'🍀 Bonne chance (examens)', musique:'🎵 Fête de la musique', ete:'☀️ Été',
+    finannee:"🎓 Fin d'année", rentree:'🎒 Rentrée', sport:'⚽ Sport', automne:'🍂 Automne', halloween:'🎃 Halloween' };
+  // Options des cartes (rangées dans la colonne Lien : « opt:fond=bleu;anim=zoom »)
+  const OPT_FOND = { blanc:'Blanc (par défaut)', nuit:'Bleu nuit', bleu:'Bleu', magenta:'Magenta', jaune:'Jaune', vert:'Vert', degrade:'Dégradé bleu → magenta' };
+  const OPT_ANIM = { aucune:'Aucune', aleatoire:'Au hasard', glisse:'Glisse', zoom:'Zoom', rebond:'Rebond', lignes:'Ligne par ligne' };
+  const OPT_ANNIV = { aleatoire:'Au hasard (change à chaque passage)', confettis:'🎊 Confettis', ballons:'🎈 Ballons', feux:"🎆 Feux d'artifice", etoiles:'✨ Ciel étoilé', cadeaux:'🎁 Cadeaux qui s\'envolent' };
+  const optOf = (d) => { const o = {}; if (/^opt:/i.test(d.url || '')) d.url.slice(4).split(';').forEach(kv => { const [k, v] = kv.split('='); if (k && v) o[k] = v; }); return o; };
+  const optStr = (o) => { const e = Object.entries(o).filter(([, v]) => v); return e.length ? 'opt:' + e.map(([k, v]) => k + '=' + v).join(';') : ''; };
+  const sel = (id, opts, cur) => `<select class="t" id="${id}">${Object.entries(opts).map(([k, l]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
   function easter(y) {
     const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
     const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
@@ -248,13 +260,14 @@
   function autoTheme() {
     const [y, mo, d] = new Intl.DateTimeFormat('en-CA', { timeZone:'Europe/Paris' }).format(new Date()).split('-').map(Number);
     const md = mo * 100 + d, t = Date.UTC(y, mo - 1, d), e = easter(y);
+    if (md === 407) return 'lasalle'; if (md === 621) return 'musique'; if (t >= e - 49 * 864e5 && t <= e - 47 * 864e5) return 'carnaval';
     if (md >= 1201) return 'noel'; if (md <= 107) return 'nouvelan';
     if (md >= 201 && md <= 202) return 'chandeleur'; if (md >= 212 && md <= 214) return 'valentin'; if (md >= 316 && md <= 317) return 'patrick';
     if (t >= e - 7 * 864e5 && t <= e + 864e5) return 'paques';
     if (md >= 620 && md <= 710) return 'finannee'; if (md >= 901 && md <= 906) return 'rentree'; if (md >= 1024 && md <= 1031) return 'halloween';
     return '';
   }
-  const themeKey = (it) => { const v = norm(it?.text || 'auto').replace(/[^a-z]/g, ''); return it && !it.active ? 'aucun' : THEME_LABELS[v] ? v : 'auto'; };
+  const themeKey = (it) => { const v = norm(it?.text).replace(/[^a-z]/g, ''); return !it || !it.active ? 'aucun' : THEME_LABELS[v] ? v : 'aucun'; };
   function typeKey(type, url) {
     const n = norm(type);
     if (n.includes('vie scolaire') || n.includes('viesco')) return 'Vie scolaire';
@@ -524,7 +537,7 @@
     items = rows.map(r => Object.assign({ _id: ++uid, k: typeKey(r.type, r.url), urgent: /urgen|alerte/.test(norm(r.type)) }, r));
     // La diapo anniversaires est toujours dans la liste, pour pouvoir l'activer, la désactiver ou la déplacer
     for (const k of ['Anniversaires', 'Vie scolaire', 'Thème']) if (!items.some(it => it.k === k))
-      items.push({ _id: ++uid, k, type:k, title: k === 'Vie scolaire' ? 'Merci de passer à la vie scolaire' : '', text: k === 'Thème' ? 'auto' : '', url:'', dur:'', start:'', end:'', active:true, by:'', row:null, urgent:false });
+      items.push({ _id: ++uid, k, type:k, title: k === 'Vie scolaire' ? 'Merci de passer à la vie scolaire' : '', text: k === 'Thème' ? 'aucun' : '', url:'', dur:'', start:'', end:'', active:true, by:'', row:null, urgent:false });
     saved = snap();
   }
   addEventListener('beforeunload', (e) => { if (MODE === 'admin' && items.length && dirty()) { e.preventDefault(); e.returnValue = ''; } });
@@ -597,7 +610,7 @@
   function renderTheme() {
     const it = items.find(x => x.k === 'Thème'), cur = themeKey(it), a = autoTheme();
     $('themebox').innerHTML = `<b>🎨 Thème de l'écran</b><select id="themesel">${Object.entries(THEME_LABELS).map(([k, l]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${l}</option>`).join('')}</select>
-      <span class="muted">${cur === 'auto' ? `En ce moment : <b>${a ? THEME_LABELS[a] : 'aucun'}</b>. ` : ''}Automatique : Noël en décembre, Bonne année jusqu'au 7 janvier, Chandeleur, Saint-Valentin, Saint-Patrick, Pâques, fin d'année (20 juin – 10 juillet), rentrée (1er – 6 sept.), Halloween (24 – 31 oct.). Le décor disparaît pendant une annonce urgente.</span>`;
+      <span class="muted">${cur === 'calendrier' ? `En ce moment : <b>${a ? THEME_LABELS[a] : 'aucun'}</b>. Calendrier : Noël en décembre, Bonne année jusqu'au 7 janvier, Chandeleur, Saint-Valentin, Mardi gras, Saint-Patrick, Pâques, saint Jean-Baptiste de La Salle (7 avril), Fête de la musique, fin d'année (20 juin – 10 juillet), rentrée (1er – 6 sept.), Halloween (24 – 31 oct.). ` : cur === 'aucun' ? 'Choisis un décor de fête à mettre par-dessus les diapos, ou le calendrier automatique. ' : ''}Le décor disparaît pendant une annonce urgente.</span>`;
     $('themesel').onchange = (e) => { it.text = e.target.value; it.active = true; render(); save(); };
   }
   function thumbHTML(it, num) {
@@ -666,7 +679,7 @@
     try {
       const j = await api('save', { rows, hash });
       load(j.rows); hash = j.hash; render();
-      toast(DEMO ? 'Enregistré ✓ (démo : rien n\'est envoyé)' : "Enregistré ✓ L'écran se met à jour d'ici 5 minutes environ.");
+      toast(DEMO ? 'Enregistré ✓ (démo : rien n\'est envoyé)' : "Enregistré ✓ L'écran se met à jour dans la demi-minute.");
     } catch (err) {
       if (err.conflict) { if (confirm(err.message + '\n\nRecharger maintenant ? (tes modifications non enregistrées seront perdues)')) { saved = snap(); viewAdmin(); } }
       else toast(err.message, true);
@@ -699,8 +712,11 @@
           <button type="button" data-c="insertUnorderedList" title="Liste à puces">• Liste</button>
           <button type="button" data-c="removeFormat" title="Enlever la mise en forme">⌫</button>
         </div><div class="ed rt" id="fText" contenteditable="true" data-ph="Le texte de l'annonce…">${richText(d.text)}</div></div>` : ''}
+      ${d.k === 'Annonce' ? `<div class="row3" style="grid-template-columns:1fr 1fr"><div><label class="f" for="oFond">Fond</label>${sel('oFond', OPT_FOND, optOf(d).fond || 'blanc')}</div>
+        <div><label class="f" for="oAnim">Animation d'entrée</label>${sel('oAnim', OPT_ANIM, optOf(d).anim || 'aucune')}</div></div>` : ''}
+      ${d.k === 'Anniversaires' && !propose ? `<label class="f" for="oAnim">Animation</label>${sel('oAnim', OPT_ANNIV, optOf(d).anim || 'aleatoire')}` : ''}
       ${t.text && !propose ? `<label class="check"><input type="checkbox" id="fUrg" ${d.urgent ? 'checked' : ''}><span><b>🚨 Urgent</b> : en rouge, et <b>seule diapo à l'écran</b> tant qu'elle est active (les autres reprennent ensuite). Enregistrée tout de suite.</span></label>` : ''}
-      ${t.url ? `<label class="f" for="fUrl">${urlLabel}</label><input class="t" id="fUrl" value="${esc(String(d.url).startsWith('data:') ? '' : d.url)}" placeholder="https://…"><div class="hint">${urlHint}</div>` : ''}
+      ${t.url ? `<label class="f" for="fUrl">${urlLabel}</label><input class="t" id="fUrl" value="${esc(/^(data|opt):/.test(String(d.url)) ? '' : d.url)}" placeholder="https://…"><div class="hint">${urlHint}</div>` : ''}
       ${t.upload ? `<div class="drop" id="drop">📎 Dépose une image ou un PDF ici, ou <u>clique pour choisir</u><input type="file" id="file" accept="image/*,application/pdf,.pdf" hidden></div>` : ''}
       <div class="row3">
         <div><label class="f" for="fDur">Durée <span class="muted">(s)</span></label><input class="t" id="fDur" type="number" min="3" max="3600" value="${esc(d.dur)}" placeholder="${d.k === 'Vidéo' ? 'jusqu\'à la fin' : '15'}"></div>
@@ -715,6 +731,12 @@
     const ed = root.querySelector('#fText');
     if (ed) d.text = editorValue(ed);
     if (v('fUrl') != null && !(String(d.url).startsWith('data:') && !v('fUrl'))) d.url = v('fUrl').trim();
+    if (v('oFond') != null || v('oAnim') != null) {
+      const o = {}, fond = v('oFond'), anim = v('oAnim');
+      if (fond && fond !== 'blanc') o.fond = fond;
+      if (anim && anim !== (d.k === 'Anniversaires' ? 'aleatoire' : 'aucune')) o.anim = anim;
+      d.url = optStr(o);
+    }
     if (root.querySelector('#fUrg')) d.urgent = root.querySelector('#fUrg').checked;
     d.dur = v('fDur') ? Math.max(3, Math.round(Number(v('fDur')))) : '';
     d.start = v('fStart') || ''; d.end = v('fEnd') || '';
@@ -733,12 +755,12 @@
     const t = T[d.k]; const titled = t.title === 'bar' && d.title;
     let inner = '';
     if (d.k === 'Image') inner = d.url ? `<div class="bg" style="background-image:url('${esc(imgSrc(d.url, 1200)).replace(/'/g, '%27')}')"></div><img class="main" referrerpolicy="no-referrer" src="${esc(imgSrc(d.url, 1200))}" alt="">` : `<div class="auto"><span>🖼️</span>Ajoute une image</div>`;
-    else if (d.k === 'Annonce') inner = `<div class="ann${d.urgent ? ' urg' : ''}">${d.title ? `<h3>${esc(d.title)}</h3>` : ''}<div class="rt">${richText(d.text)}</div></div>`;
+    else if (d.k === 'Annonce') inner = `<div class="ann${d.urgent ? ' urg' : optOf(d).fond ? ' f-' + optOf(d).fond : ''}">${d.title ? `<h3>${esc(d.title)}</h3>` : ''}<div class="rt">${richText(d.text)}</div></div>`;
     else if (d.k === 'YouTube') inner = ytId(d.url) ? `<img class="main" style="object-fit:cover" src="https://i.ytimg.com/vi/${ytId(d.url)}/hqdefault.jpg" alt=""><div class="play">▶</div>` : `<div class="auto"><span>▶️</span>${d.url ? 'Direct ou chaîne YouTube' : 'Colle un lien YouTube'}</div>`;
     else if ((d.k === 'Page web' || d.k === 'Genially') && /^https:/.test(d.url)) inner = `<iframe src="${esc(d.url)}" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin"></iframe>`;
     else if (d.k === 'Vidéo') inner = `<div class="auto"><span>🎬</span>${d.url ? esc(host(d.url)) : 'Colle le lien de la vidéo'}</div>`;
     else if (d.k === 'Vie scolaire') inner = `<div class="ann"><h3 style="color:var(--magenta)">🔔 ${esc(d.title || 'Merci de passer à la vie scolaire')}</h3><p>Lucas M. – 2nde B<br>Inès K. – 1ère CAP</p></div>`;
-    else inner = `<div class="auto"><span>${t.ico}</span>${d.k === 'Météo' ? 'Météo de Lorient, générée toute seule' : d.k === 'Radar' ? 'Radar de pluie sur la Bretagne, animé' : d.k === 'Anniversaires' ? 'Anniversaires du jour, générés tout seuls' : 'Colle le lien'}</div>`;
+    else inner = `<div class="auto"><span>${t.ico}</span>${d.k === 'Météo' ? 'Météo de Lorient, générée toute seule' : d.k === 'Radar' ? 'Radar de pluie sur la Bretagne, animé' : d.k === 'Anniversaires' ? 'Anniversaires du jour, générés tout seuls<br>Animation : ' + OPT_ANNIV[optOf(d).anim || 'aleatoire'] : 'Colle le lien'}</div>`;
     const old = el.querySelector('iframe')?.getAttribute('src');
     el.className = 'pv' + (titled ? ' titled' : '');
     el.innerHTML = `${titled ? `<div class="bar">${esc(d.title)}</div>` : ''}<div class="clock">${new Intl.DateTimeFormat('fr-FR', { timeZone:'Europe/Paris', hour:'2-digit', minute:'2-digit' }).format(new Date())}</div><div class="media">${inner}</div>`;
@@ -760,6 +782,7 @@
         document.execCommand('insertHTML', false, html ? richText(html) : esc(e.clipboardData.getData('text/plain')).replace(/\n/g, '<br>'));
       });
     }
+    root.querySelectorAll('select.t').forEach(x => x.addEventListener('change', () => { readForm(root, d); preview(root.querySelector('.pv'), d); }));
     let tm; root.querySelectorAll('input.t, textarea.t, #fText').forEach(inp => inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { readForm(root, d); preview(root.querySelector('.pv'), d); }, inp.id === 'fUrl' ? 600 : 150); }));
     const drop = root.querySelector('#drop'), file = root.querySelector('#file');
     if (drop) {

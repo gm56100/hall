@@ -90,6 +90,53 @@
   .anniv li:nth-child(4n+3) { color:var(--jaune); } .anniv li:nth-child(4n+4) { color:var(--magenta); }
   .anniv .logo { position:absolute; left:3vw; top:3vh; width:13vw; }
   .confetti { position:absolute; border-radius:50%; opacity:.18; }
+  /* Anniversaires animés : un style tiré au hasard (ou choisi dans l'appli) */
+  .anniv .deco { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+  .anniv .body > *:not(.deco) { position:relative; z-index:1; }
+  .layer.on.anniv h1 { animation:pop .8s cubic-bezier(.2,1.6,.4,1) both, wig 3s ease-in-out 1s infinite; }
+  .anniv li { opacity:0; }
+  .layer.on.anniv li { animation:pop .6s cubic-bezier(.2,1.6,.4,1) forwards; animation-delay:calc(var(--i) * .25s + .6s); }
+  @keyframes pop { from { opacity:0; transform:scale(.3); } to { opacity:1; transform:none; } }
+  @keyframes wig { 0%, 100% { transform:rotate(0); } 25% { transform:rotate(-2deg); } 75% { transform:rotate(2deg); } }
+  .anniv .cf { position:absolute; top:-5vh; width:1.2vh; height:2.2vh; border-radius:.3vh; animation:cfall var(--d) linear var(--dl) infinite; }
+  @keyframes cfall { to { transform:translate(var(--sw), 112vh) rotate(var(--r)); } }
+  .anniv .bal { position:absolute; bottom:-30vh; width:9vh; height:11vh; border-radius:50% 50% 48% 48%; animation:brise var(--d) ease-in var(--dl) infinite; }
+  .anniv .bal::before { content:""; position:absolute; left:50%; top:100%; width:1px; height:12vh; background:rgba(0,0,0,.25); }
+  .anniv .bal::after { content:""; position:absolute; left:28%; top:18%; width:22%; height:26%; border-radius:50%; background:rgba(255,255,255,.45); }
+  @keyframes brise { 50% { transform:translate(var(--sw), -70vh); } 100% { transform:translate(0, -145vh); } }
+  .anniv .fw { position:absolute; width:0; height:0; }
+  .anniv .fw i { position:absolute; width:1vh; height:1vh; border-radius:50%; background:var(--c); box-shadow:0 0 1.2vh var(--c); opacity:0;
+    animation:burst 2.4s ease-out var(--dl) infinite; }
+  @keyframes burst { 0% { opacity:1; transform:rotate(var(--a)) translateX(0) scale(1); } 70% { opacity:1; } 100% { opacity:0; transform:rotate(var(--a)) translateX(14vh) translateY(4vh) scale(.4); } }
+  .anniv .st { position:absolute; color:#fff; animation:tw var(--d) ease-in-out var(--dl) infinite alternate; }
+  @keyframes tw { from { opacity:.15; transform:scale(.6); } to { opacity:1; transform:scale(1.15); } }
+  .anniv .em { position:absolute; bottom:-12vh; animation:erise var(--d) linear var(--dl) infinite; }
+  @keyframes erise { to { transform:translate(var(--sw), -125vh) rotate(var(--r)); } }
+  .anniv.st-ballons { background:linear-gradient(180deg,#e3f1fc,#fff 70%); }
+  .anniv.st-feux, .anniv.st-etoiles { color:#fff; }
+  .anniv.st-feux { background:radial-gradient(ellipse at 50% 30%,#22365a,#0a1122 75%); }
+  .anniv.st-etoiles { background:radial-gradient(ellipse at 50% 20%,#4a1a63,#120a2a 75%); }
+  .anniv.st-feux h1, .anniv.st-etoiles h1 { color:#ffd400; } .anniv.st-feux .sub, .anniv.st-etoiles .sub, .anniv.st-feux li span, .anniv.st-etoiles li span { color:#c9d2e3; }
+  .anniv.st-feux li:nth-child(4n+1), .anniv.st-etoiles li:nth-child(4n+1) { color:#6cc4ff; }
+
+  /* Options des annonces : fond et animation d'entrée */
+  .annonce.f-nuit { background:#0f1b2d; color:#fff; } .annonce.f-nuit h1 { color:#f9b000; }
+  .annonce.f-bleu { background:#0069b4; color:#fff; } .annonce.f-bleu h1 { color:#fff; } .annonce.f-bleu h1::after { background:#f9b000; }
+  .annonce.f-magenta { background:#e6007e; color:#fff; } .annonce.f-magenta h1 { color:#fff; } .annonce.f-magenta h1::after { background:#f9b000; }
+  .annonce.f-jaune { background:#f9b000; } .annonce.f-jaune h1 { color:#0f1b2d; }
+  .annonce.f-vert { background:#95c11f; } .annonce.f-vert h1 { color:#0f1b2d; } .annonce.f-vert h1::after { background:#0069b4; }
+  .annonce.f-degrade { background:linear-gradient(135deg,#0069b4,#e6007e); color:#fff; } .annonce.f-degrade h1 { color:#fff; } .annonce.f-degrade h1::after { background:#f9b000; }
+  .annonce:is(.f-nuit,.f-bleu,.f-magenta,.f-degrade) .txt .c-noir, .annonce:is(.f-nuit,.f-bleu,.f-magenta,.f-degrade) .txt .c-bleu { color:#fff; }
+  .annonce:is(.f-bleu,.f-magenta,.f-degrade) .txt .c-magenta { color:#ffd400; }
+  .layer.on.annonce.a-glisse h1 { animation:slideL .8s ease-out both; } .layer.on.annonce.a-glisse .txt { animation:slideL .8s ease-out .35s both; }
+  .layer.on.annonce.a-zoom h1 { animation:pop .8s cubic-bezier(.2,1.5,.4,1) both; } .layer.on.annonce.a-zoom .txt { animation:fadeUp .8s ease-out .4s both; }
+  .layer.on.annonce.a-rebond h1 { animation:dropIn .9s cubic-bezier(.3,1.8,.5,1) both; } .layer.on.annonce.a-rebond .txt { animation:fadeUp .8s ease-out .5s both; }
+  .layer.on.annonce.a-lignes .txt > *, .layer.on.annonce.a-lignes h1 { animation:fadeUp .7s ease-out both; }
+  .layer.on.annonce.a-lignes .txt > *:nth-child(2) { animation-delay:.3s; } .layer.on.annonce.a-lignes .txt > *:nth-child(3) { animation-delay:.6s; }
+  .layer.on.annonce.a-lignes .txt > *:nth-child(4) { animation-delay:.9s; } .layer.on.annonce.a-lignes .txt > *:nth-child(n+5) { animation-delay:1.2s; }
+  @keyframes slideL { from { opacity:0; transform:translateX(-12vw); } to { opacity:1; transform:none; } }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(5vh); } to { opacity:1; transform:none; } }
+  @keyframes dropIn { from { opacity:0; transform:translateY(-40vh); } to { opacity:1; transform:none; } }
 
   /* Diapo météo */
   .meteo { background:linear-gradient(160deg,#eaf4fc 0%,#fff 60%); color:var(--ink); display:flex; flex-direction:column; }
@@ -208,7 +255,7 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-03a';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-03b';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Feuilles par défaut (l'adresse dans Fully reste courte) ; ?prog= et ?anniv= les remplacent si besoin
   const PROG_URL   = P.get('prog') || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT42bAyACMHqXgnFVw5CDeSgUAff1H_v1rK75a70c3mBtBL6ilbSNTA8o_3w4hfSNIArRk6JZMST0dk/pub?gid=1771415386&single=true&output=csv';
@@ -229,7 +276,7 @@
   const TZ = 'Europe/Paris';
   const PRELOAD_MS = 6000;          // la diapo suivante se prépare 6 s avant
   const LOAD_TIMEOUT_MS = 15000;    // au-delà, la diapo est sautée
-  const PROG_REFRESH_MS = 60_000;
+  const PROG_REFRESH_MS = 20_000;
   const ANNIV_REFRESH_MS = 30 * 60_000;
   const started = Date.now();
 
@@ -309,7 +356,7 @@
   }
 
   // ---------- Programme ----------
-  let program = [];
+  let program = [], lastProgText = null;
   try { program = JSON.parse(localStorage.getItem('hm-prog') || '[]'); } catch {}
   const isYes = (v) => /^(true|vrai|oui|x|1|yes|ok|✓|✔|☑)$/i.test(String(v).trim());
   function detectType(t, url) {
@@ -347,10 +394,12 @@
     const out = [];
     for (const r of rows.slice(1)) {
       if (!r.some(Boolean)) continue;
-      const url = g(r, 'url'), type = detectType(g(r, 'type'), url);
+      const url = g(r, 'url'), type = detectType(g(r, 'type'), /^opt:/i.test(url) ? '' : url);
       if (!type) continue;
+      const opt = {};   // options de la carte (fond, animation…), rangées dans la colonne Lien : « opt:fond=bleu;anim=zoom »
+      if (/^opt:/i.test(url)) url.slice(4).split(';').forEach(kv => { const [k, v] = kv.split('='); if (k && v) opt[norm(k)] = norm(v); });
       out.push({
-        type, url, title: g(r, 'title'), text: g(r, 'text'),
+        type, url: /^opt:/i.test(url) ? '' : url, opt, title: g(r, 'title'), text: g(r, 'text'),
         urgent: type === 'text' && /urgen|alerte/.test(norm(g(r, 'type'))),
         dur: parseFloat(String(g(r, 'dur')).replace(',', '.')) || 0,
         start: parseDate(g(r, 'start')), end: parseDate(g(r, 'end')),
@@ -365,10 +414,18 @@
       let text = null;
       if (API_URL) try { text = await fetchText(API_URL + (API_URL.includes('?') ? '&' : '?') + 'action=csv'); if (!/type/i.test(text.split('\n', 1)[0]) || text.startsWith('{') || text.startsWith('<')) text = null; } catch { text = null; }   // pas un programme : on lit la feuille publiée
       if (text == null) text = await fetchText(PROG_URL);
+      if (text === lastProgText) return;                                   // rien n'a changé
+      const first = lastProgText == null; lastProgText = text;
       program = toProgram(parseCSV(text));
       localStorage.setItem('hm-prog', JSON.stringify(program)); applyTheme();
       log(`programme : ${program.length} lignes, ${playlist(false).length} diffusées`);
-      if (playlist(false).some(x => x.urgent) && currentS && !currentS.urgent) { clearTimeout(timer); log('annonce urgente : on interrompt'); show(await prepareNext()); }
+      if (first || !currentS) return;
+      // La diapo à l'écran a été modifiée, désactivée ou supprimée (ou une urgence arrive) : on passe tout de suite à la suite
+      const sig = (x) => JSON.stringify([x.type, x.url, x.title, x.text, x.dur, !!x.urgent, x.opt || {}]);
+      const pl = playlist();
+      const gone = currentS.type !== 'viesco' && !pl.some(x => sig(x) === sig(currentS));
+      if ((pl.some(x => x.urgent) && !currentS.urgent) || gone) { clearTimeout(timer); if (gone && !pl.some(x => x.urgent) && currentS.type !== 'viesco') { idx--; sinceVS = Math.min(sinceVS, VS_EVERY - 1); }   // on remontre la même place, avec sa nouvelle version
+        log('programme modifié : diapo suivante'); show(await prepareNext()); }
     } catch (e) { log('programme indisponible, on garde le précédent (' + e.message + ')'); }
   }
 
@@ -571,6 +628,15 @@
     patrick:    { p: ['☘️', '🍀'], move: 'fall', n: 12, size: [3, 5], d: [11, 17] },
     rentree:    { p: ['✏️', '📚', '🎒', '📐'], move: 'fall', n: 9, size: [3.5, 5], d: [13, 19] },
     finannee:   { p: ['🎓', '🎉', '☀️', '🎊'], move: 'fall', n: 12, size: [3.5, 5], d: [11, 17] },
+    hiver:      { p: ['snow', 'snow', 'snow', '❄️'], move: 'fall', n: 24, size: [1, 2.4], d: [9, 16] },
+    printemps:  { p: ['🌸', '🌼', '🌷', '🦋'], move: 'fall', n: 12, size: [3, 5], d: [12, 19] },
+    ete:        { p: ['☀️', '🌴', '🍉', '🕶️', '🍦'], move: 'fall', n: 10, size: [3.5, 5.5], d: [12, 18] },
+    automne:    { p: ['🍂', '🍁', '🍂', '🌰'], move: 'fall', n: 14, size: [3, 5.5], d: [10, 17] },
+    carnaval:   { p: ['🎭', '🎉', '🎊', '🥳'], move: 'fall', n: 14, size: [3.5, 5.5], d: [10, 16] },
+    musique:    { p: ['🎵', '🎶', '🎸', '🥁', '🎺'], move: 'rise', n: 14, size: [3.5, 5.5], d: [11, 18] },
+    sport:      { p: ['⚽', '🏀', '🏐', '🏉', '🎾', '🏅'], move: 'fall', n: 12, size: [3.5, 5], d: [9, 15] },
+    lasalle:    { p: ['star:#e6007e', 'star:#f9b000', 'star:#95c11f', 'star:#0069b4'], move: 'fall', n: 22, size: [2.5, 5], d: [11, 18] },
+    examens:    { p: ['🍀', '📝', '✏️', '💪', '⭐'], move: 'fall', n: 10, size: [3.5, 5], d: [12, 18] },
   };
   function easter(y) {   // dimanche de Pâques (calendrier grégorien)
     const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
@@ -579,6 +645,9 @@
   }
   function autoTheme(p = paris()) {
     const md = p.m * 100 + p.d, t = Date.UTC(p.y, p.m - 1, p.d), e = easter(p.y);
+    if (md === 407) return 'lasalle';                                   // saint Jean-Baptiste de La Salle
+    if (md === 621) return 'musique';
+    if (t >= e - 49 * 864e5 && t <= e - 47 * 864e5) return 'carnaval';    // dimanche gras → mardi gras
     if (md >= 1201) return 'noel';
     if (md <= 107) return 'nouvelan';
     if (md >= 201 && md <= 202) return 'chandeleur';
@@ -593,12 +662,12 @@
   function chosenTheme() {
     const forced = P.get('theme'); if (forced != null) return THEMES[forced] ? forced : '';
     const row = program.find(s => s.type === 'theme');
-    if (row && !row.active) return '';
-    const v = norm(row?.text || 'auto').replace(/[^a-z]/g, '');
+    if (!row || !row.active) return '';                                  // par défaut : pas de thème
+    const v = norm(row.text).replace(/[^a-z]/g, '');
+    if (v === 'calendrier' || v === 'automatique') return autoTheme();    // « auto » seul (ancien réglage) = aucun
     const key = Object.keys(THEMES).find(k => v.startsWith(k) || norm(k) === v) || ({ noel: 'noel', bonneannee: 'nouvelan', saintvalentin: 'valentin', saintpatrick: 'patrick', findannee: 'finannee' })[v];
     if (key) return key;
-    if (/aucun|non|off|sans/.test(v)) return '';
-    return autoTheme();
+    return '';
   }
   const SVG = {
     garland: (n) => {   // guirlande lumineuse en haut de l'écran, ampoules aux couleurs de l'école
@@ -623,7 +692,8 @@
     for (let i = 0; i < T.n; i++) {
       const it = T.p[i % T.p.length], s = rnd(...T.size), d = rnd(...T.d);
       const pos = T.move === 'fly' ? `top:${rnd(8, 70)}%` : `left:${rnd(0, 97)}%`;
-      const inner = it === 'snow' ? `<span class="snow" style="width:${s * .5}vh;height:${s * .5}vh"></span>` : `<span style="font-size:${s}vh">${it}</span>`;
+      const inner = it === 'snow' ? `<span class="snow" style="width:${s * .5}vh;height:${s * .5}vh"></span>`
+        : it.startsWith('star:') ? `<span style="font-size:${s}vh;color:${it.slice(5)};text-shadow:0 0 .6vh rgba(255,255,255,.9)">★</span>` : `<span style="font-size:${s}vh">${it}</span>`;
       html += `<div class="tp ${T.move}" style="${pos};--d:${d}s;--dl:-${rnd(0, d)}s;--r:${rnd(-200, 200)}deg;--sw:${rnd(1, 3)}vw;--sd:${rnd(2, 4)}s">${inner}</div>`;
     }
     if (T.extra === 'noel') { html += SVG.garland(16); $('encart').insertAdjacentHTML('beforeend', SVG.hat); }
@@ -642,6 +712,17 @@
     if (withAuto && ANNIV_SLIDE && !program.some(s => s.type === 'anniv') && birthdaysToday().list.length)
       list.push({ type: 'anniv', dur: ANNIV_DUR, auto: true });
     return list.filter(s => (s.type !== 'anniv' || birthdaysToday().list.length) && (s.type !== 'meteo' || meteoOk()) && (s.type !== 'radar' || rainLikely()));
+  }
+
+  // Décor animé des anniversaires
+  function annivDeco(st) {
+    const C = ['#e6007e', '#f9b000', '#95c11f', '#0069b4', '#ff6fb5', '#6cc4ff'], pick = () => C[Math.floor(Math.random() * C.length)];
+    const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+    if (st === 'confettis') return rep(45, () => `<i class="cf" style="left:${rnd(0, 100)}%;background:${pick()};--d:${rnd(4, 8)}s;--dl:-${rnd(0, 8)}s;--sw:${rnd(-8, 8)}vw;--r:${rnd(360, 1080)}deg"></i>`);
+    if (st === 'ballons') return rep(14, () => `<i class="bal" style="left:${rnd(2, 92)}%;background:${pick()};--d:${rnd(9, 15)}s;--dl:-${rnd(0, 15)}s;--sw:${rnd(-6, 6)}vw"></i>`);
+    if (st === 'feux') return rep(6, (k) => `<span class="fw" style="left:${rnd(10, 90)}%;top:${rnd(12, 60)}%">${rep(14, (j) => `<i style="--a:${j * 360 / 14}deg;--c:${C[k % C.length]};--dl:${(k * .45).toFixed(2)}s"></i>`)}</span>`);
+    if (st === 'etoiles') return rep(40, () => `<span class="st" style="left:${rnd(0, 100)}%;top:${rnd(0, 100)}%;font-size:${rnd(1.5, 4.5)}vh;--d:${rnd(1, 3)}s;--dl:-${rnd(0, 3)}s">✦</span>`);
+    return rep(16, (i) => `<span class="em" style="left:${rnd(0, 95)}%;font-size:${rnd(5, 9)}vh;--d:${rnd(9, 15)}s;--dl:-${rnd(0, 15)}s;--sw:${rnd(-6, 6)}vw;--r:${rnd(-40, 40)}deg">${['🎁', '🎈', '🎉', '🎂', '🧁', '🎊'][i % 6]}</span>`);
   }
 
   // ---------- Construction d'une diapo ----------
@@ -707,6 +788,9 @@
       f.src = s.url; framed(L, s).append(f); ready = onLoad(f);
     } else if (s.type === 'text') {
       L.classList.add('annonce'); if (s.urgent) L.classList.add('urgent');
+      const o = s.opt || {}, anims = ['glisse', 'zoom', 'rebond', 'lignes'];
+      if (!s.urgent && o.fond && o.fond !== 'blanc') L.classList.add('f-' + o.fond);
+      if (o.anim && o.anim !== 'aucune') L.classList.add('a-' + (o.anim === 'aleatoire' ? anims[Math.floor(Math.random() * anims.length)] : o.anim));
       L.innerHTML = `<div class="stripe"></div><div class="body">${s.title ? `<h1>${esc(s.title)}</h1>` : ''}<div class="txt">${richText(s.text)}</div></div>`;
       ready = Promise.resolve();
     } else if (s.type === 'viesco') {
@@ -746,15 +830,13 @@
       ready = buildRadar(L, s);
     } else if (s.type === 'anniv') {
       const { list, weekend } = birthdaysToday();
-      L.classList.add('anniv');
-      const dots = Array.from({ length: 26 }, (_, i) => {
-        const c = ['--magenta','--jaune','--vert','--bleu'][i % 4], sz = 2 + (i * 7 % 5);
-        return `<span class="confetti" style="left:${(i * 37) % 100}%;top:${(i * 53) % 100}%;width:${sz}vh;height:${sz}vh;background:var(${c})"></span>`;
-      }).join('');
-      L.innerHTML = `<div class="stripe"></div><div class="body">${dots}
+      const styles = ['confettis', 'ballons', 'feux', 'etoiles', 'cadeaux'];
+      const st = styles.includes(s.opt?.anim) ? s.opt.anim : styles[Math.floor(Math.random() * styles.length)];
+      L.classList.add('anniv', 'st-' + st);
+      L.innerHTML = `<div class="stripe"></div><div class="body"><div class="deco">${annivDeco(st)}</div>
         <h1>🎂 Joyeux anniversaire !</h1>
         <div class="sub">${esc(longDate())} · ${esc(feteDuJour())}${weekend ? ' · avec ceux du week-end' : ''}</div>
-        <ul>${list.map(a => `<li>${esc(a.name)}${a.cls ? `<span>${esc(a.cls)}</span>` : ''}</li>`).join('')}</ul></div>`;
+        <ul>${list.map((a, i) => `<li style="--i:${i}">${esc(a.name)}${a.cls ? `<span>${esc(a.cls)}</span>` : ''}</li>`).join('')}</ul></div>`;
       ready = Promise.resolve();
     } else return null;
 
@@ -871,8 +953,8 @@
     show(await prepareNext());
     setInterval(loadProgram, PROG_REFRESH_MS);
     setInterval(loadAnniv, ANNIV_REFRESH_MS);
-    setInterval(loadViesco, 30_000);
-    setInterval(checkVersion, 5 * 60_000);
+    setInterval(loadViesco, 20_000);
+    setInterval(checkVersion, 2 * 60_000);
   })();
 })();
 </script>
