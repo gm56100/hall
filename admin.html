@@ -250,7 +250,9 @@
   let HALL = hallOf(P.get('secteur') || (MODE === 'admin' && localStorage.getItem('hm-hall')) || '');
   let ROLE = '', SECTORS = false;   // ROLE : 'all' ou 'LEGT' ; SECTORS : le script gère les secteurs
   const sectorOf = (v) => /etab|tous|commun|deux/i.test(String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '')) ? ETAB : v ? hallOf(v) : '';
-  const screenUrl = () => HALL === 'LEGT' ? './?secteur=legt' : './';
+  // Adresses courtes : …/hall/mexique/ et …/hall/japon/ (+ admin/, proposer/, vie-scolaire/)
+  const short = (page) => new URL((HALL === 'LEGT' ? 'japon/' : 'mexique/') + (page ? page + '/' : ''), location.href);
+  const screenUrl = () => short('').href;
   function setHall() {
     document.getElementById('hname').textContent = HALLS[HALL];
     document.getElementById('hScreen').href = screenUrl();
@@ -638,10 +640,10 @@
         <div style="display:flex;gap:8px"><input class="t" id="vlink" readonly><button class="btn" id="vcopy">📋 Copier</button></div>
       </div>
     </div>`));
-    const pl = new URL(location.href); pl.search = ''; pl.searchParams.set('mode', 'proposer'); if (HALL === 'LEGT') pl.searchParams.set('secteur', 'legt');
+    const pl = short('proposer');
     if (DEMO) pl.searchParams.set('demo', '1'); else if (API !== DEFAULT_API) pl.searchParams.set('api', API);
     $('plink').value = pl.toString();
-    const vl = new URL('vie-scolaire.html', location.href); if (HALL === 'LEGT') vl.searchParams.set('secteur', 'legt'); if (DEMO) vl.searchParams.set('demo', '1');
+    const vl = short('vie-scolaire'); if (DEMO) vl.searchParams.set('demo', '1');
     $('vlink').value = vl.toString();
     $('vcopy').onclick = async () => { await navigator.clipboard.writeText($('vlink').value); toast('Lien copié ✓'); };
     $('pcopy').onclick = async () => { await navigator.clipboard.writeText($('plink').value); toast('Lien copié ✓'); };
