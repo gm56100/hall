@@ -270,7 +270,7 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-03d';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-03e';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Hall de cet écran : LP = hall Mexique (par défaut), ?secteur=legt = hall Japon. Il affiche ses diapos et celles « Établissement ».
   const SECTEUR = /legt|general|japon/i.test(P.get('secteur') || '') ? 'LEGT' : 'LP';
@@ -279,7 +279,7 @@
   // Feuilles par défaut (l'adresse dans Fully reste courte) ; ?prog= et ?anniv= les remplacent si besoin
   const PROG_URL   = P.get('prog') || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT42bAyACMHqXgnFVw5CDeSgUAff1H_v1rK75a70c3mBtBL6ilbSNTA8o_3w4hfSNIArRk6JZMST0dk/pub?gid=1771415386&single=true&output=csv';
   // Adresse du script Google de l'appli (admin.html) : lecture directe de la feuille, sans le délai de publication
-  const API_URL    = P.get('api') ?? 'https://script.google.com/macros/s/AKfycbxZ0iMPUQ81Zq8uL9cBjomAkW9zrTHyJ_lJgWc_Kb74YbQF8x9BhmoWQb3HlE7ZK8OQ/exec';
+  const API_URL    = P.get('api') ?? 'https://script.google.com/macros/s/AKfycbw9oyKPTNVQDCudoXBX6HvULqAhiIS4tCEfGGgyRp4RLLTXP5Vcs1UG95EFx0SLefEQ/exec';
   const ANNIV_URL  = P.get('anniv') || (SECTEUR !== 'LP' ? '' : 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQeVffD36C1mJJE1wLSCoO8ALn58hBXRBAgEm01RGVhE7OtdN6-V-wNtWa0BZqzmVWpjt6ST5a3k6Vd/pub?gid=198564422&single=true&output=csv');   // hall Japon : pas d'anniversaires sans ?anniv=
   const ENCART     = P.get('encart') || 'tl';
   const ANNIV_SLIDE = P.get('annivslide') !== '0';

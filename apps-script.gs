@@ -2,7 +2,7 @@
  * Halls Mexique (LP) et Japon (LEGT) – serveur de l'appli de gestion des diapos.
  *
  * À coller dans la feuille « programme » : Extensions > Apps Script.
- * L'appli (https://gm56100.github.io/hall-mexique/admin.html) lit et écrit la feuille par ce script.
+ * L'appli (https://gm56100.github.io/hall/admin.html) lit et écrit la feuille par ce script.
  * Le diffuseur, lui, continue de lire la feuille publiée : rien ne change pour la TV.
  */
 
