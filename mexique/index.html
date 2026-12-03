@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Hall Mexique – écran</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // Adresse courte : renvoie vers la page commune, en gardant les réglages de l'adresse (?debug=1, &theme=…)
+  const t = new URL('../', location.href), q = new URLSearchParams(location.search);
+  q.forEach((v, k) => t.searchParams.set(k, v));
+  location.replace(t.href);
+</script></head>
+<body style="background:#000;color:#888;font-family:sans-serif">Chargement…</body></html>
