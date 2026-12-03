@@ -8,8 +8,8 @@
 <link rel="apple-touch-icon" href="icons/admin-192.png">
 <script>
   // Appli installable : « Proposer » et « Gestion » s'installent séparément
-  (() => { const prop = /[?&]mode=proposer/.test(location.search), l = document.createElement('link');
-    l.rel = 'manifest'; l.href = prop ? 'manifest-proposer.json' : 'manifest-admin.json'; document.head.append(l);
+  (() => { const prop = /[?&]mode=proposer/.test(location.search), legt = /[?&]secteur=legt/i.test(location.search), l = document.createElement('link');
+    l.rel = 'manifest'; l.href = (prop ? 'manifest-proposer' : 'manifest-admin') + (legt ? '-legt' : '') + '.json'; document.head.append(l);
     if (prop) document.querySelector('link[rel=apple-touch-icon]').href = 'icons/prop-192.png'; })();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
@@ -41,6 +41,9 @@
   header .stripe { height:4px; background:linear-gradient(90deg,var(--magenta) 0 25%,var(--jaune) 25% 50%,var(--vert) 50% 75%,var(--bleu) 75%); }
   .hbtn { background:rgba(255,255,255,.12); border:0; color:#fff; padding:8px 12px; border-radius:10px; cursor:pointer; text-decoration:none; white-space:nowrap; }
   .hbtn:hover { background:rgba(255,255,255,.22); }
+  select.hbtn { font-weight:600; }
+  select.hbtn option { color:#1d1d2b; }
+  .badge.etab { background:#e8f0ff; color:#0069b4; }
 
   main { max-width:1100px; margin:0 auto; padding:20px 18px 120px; }
   .card { background:var(--card); border-radius:var(--r); box-shadow:0 1px 2px rgba(0,0,0,.05), 0 0 0 1px var(--line); padding:22px; }
@@ -215,7 +218,8 @@
 <body>
 <header>
   <div class="in">
-    <h1>Hall Mexique · Diapos <small id="hsub"></small></h1>
+    <h1><span id="hname">Hall Mexique</span> · Diapos <small id="hsub"></small></h1>
+    <select class="hbtn" id="hHall" hidden title="Changer de hall"><option value="LP">Hall Mexique (LP)</option><option value="LEGT">Hall Japon (LEGT)</option></select>
     <a class="hbtn" id="hScreen" href="./" target="_blank" rel="noopener">📺 Voir l'écran</a>
     <button class="hbtn" id="hInstall" hidden>📥 Installer l'appli</button>
   </div>
@@ -238,6 +242,22 @@
   if (DEFAULT_API) localStorage.removeItem('hm-api'); else if (P.get('api')) localStorage.setItem('hm-api', P.get('api'));
   let API = DEMO ? 'demo' : (P.get('api') || DEFAULT_API || localStorage.getItem('hm-api') || '');
   let CODE = localStorage.getItem(MODE === 'admin' ? 'hm-code' : 'hm-code-coll') || '';
+
+  // ---------- Halls : LP = hall Mexique, LEGT = hall Japon ; « Établissement » = les deux halls ----------
+  const HALLS = { LP:'Hall Mexique', LEGT:'Hall Japon' }, ETAB = 'Établissement';
+  const hallOf = (v) => /legt|general|japon/i.test(String(v || '')) ? 'LEGT' : 'LP';
+  // Le code décide du hall (le code LEGT ne voit que le hall Japon) ; ?secteur=legt choisit le hall au départ
+  let HALL = hallOf(P.get('secteur') || (MODE === 'admin' && localStorage.getItem('hm-hall')) || '');
+  let ROLE = '', SECTORS = false;   // ROLE : 'all' ou 'LEGT' ; SECTORS : le script gère les secteurs
+  const sectorOf = (v) => /etab|tous|commun|deux/i.test(String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '')) ? ETAB : v ? hallOf(v) : '';
+  const screenUrl = () => HALL === 'LEGT' ? './?secteur=legt' : './';
+  function setHall() {
+    document.getElementById('hname').textContent = HALLS[HALL];
+    document.getElementById('hScreen').href = screenUrl();
+    document.title = HALLS[HALL] + (MODE === 'admin' ? ' – Diapos' : ' – Proposer une diapo');
+    const sel = document.getElementById('hHall');
+    sel.hidden = !(MODE === 'admin' && ROLE === 'all' && SECTORS); sel.value = HALL;
+  }
 
   const $app = document.getElementById('app');
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -355,7 +375,7 @@
     if (!API) throw new Error("L'adresse du script n'est pas réglée.");
     let r;
     try {
-      r = await fetch(API, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, code: CODE }, data)) });
+      r = await fetch(API, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, code: CODE, secteur: HALL }, data)) });
     } catch { throw new Error('Pas de réponse du script Google (connexion, ou adresse incorrecte ?).'); }
     let j; try { j = await r.json(); } catch { throw new Error("Réponse inattendue du script : vérifie qu'il est déployé en « Appli Web », accès « Tout le monde »."); }
     if (!j.ok) throw Object.assign(new Error(j.error || 'Erreur'), j);
@@ -372,16 +392,21 @@
       { type:'Image', title:'Café linguistique', url:'https://compressed-images.genially.com/img/5ee21c32735be00f29bade05/3bf4000d-f788-43be-baca-50b01b1fd984.png/format=webp', dur:15, active:true },
       { type:'YouTube', title:'', url:'https://www.youtube.com/watch?v=G51dD-A-ccc', dur:60, active:true },
       { type:'Annonce', title:'Club échecs', text:'Le jeudi midi au CDI, ouvert à tous !', active:false, by:'M. Le Goff' },
+      { type:'Annonce', title:'Portes ouvertes', text:'Samedi 14 mars, 9 h – 13 h : tout le groupe scolaire ouvre ses portes !', active:true, sector:'Établissement' },
+      { type:'Annonce', title:'Bac blanc', text:'Bac blanc de français : jeudi en salle polyvalente.', active:true, sector:'LEGT' },
     ] };
-    const list = () => ({ ok:true, rows: db.rows.map((r, i) => Object.assign({ start:'', end:'', text:'', url:'', by:'', dur:'' }, r, { row:i })), hash:'v' + db.v });
+    const sec = (r) => sectorOf(r.sector) || 'LP', mine = (r) => sec(r) === HALL || sec(r) === ETAB;
+    const list = () => ({ ok:true, role:'all', secteur: HALL, rows: db.rows.map((r, i) => Object.assign({ start:'', end:'', text:'', url:'', by:'', dur:'' }, r, { row:i, sector: sec(r) })).filter(mine), hash:'v' + db.v });
     const put = () => sessionStorage.setItem('hm-demo', JSON.stringify(db));
     return new Promise((res, rej) => setTimeout(() => {
-      if (action === 'login') return CODE ? res({ ok:true }) : rej(new Error('Saisis un code (en démo, n\'importe lequel).'));
+      if (action === 'login') return CODE ? res({ ok:true, role:'all', secteur: HALL }) : rej(new Error('Saisis un code (en démo, n\'importe lequel).'));
       if (action === 'needcode') return res({ ok:true, colleagues:false });
       if (action === 'list') return res(list());
       if (action === 'save') {
         if (data.hash !== 'v' + db.v) return rej(Object.assign(new Error('La feuille a été modifiée entre-temps.'), { conflict:true }));
-        db.rows = data.rows.map(({ row, ...r }) => r); db.v++; put(); return res(list());
+        const q = data.rows.map(({ row, ...r }) => r), out = [];
+        for (const r of db.rows) { if (!mine(r)) out.push(r); else if (q.length) out.push(q.shift()); }
+        db.rows = out.concat(q); db.v++; put(); return res(list());
       }
       if (action === 'propose') { db.rows.push(Object.assign({}, data.row, { active:false })); db.v++; put(); return res({ ok:true }); }
       if (action === 'upload') return res({ ok:true, url:'data:' + data.mime + ';base64,' + data.data });
@@ -509,7 +534,7 @@
     return out;
   }
   // Pages 2, 3… d'un PDF : une diapo de plus par page, juste après la première
-  const extraSlides = (d) => (d.extra || []).map((url, i) => ({ k:'Image', type:'Image', title: (d.title || 'PDF') + ` (page ${i + 2})`, text:'', url, dur: d.dur, start: d.start, end: d.end, active: d.active, by: d.by || '', urgent:false }));
+  const extraSlides = (d) => (d.extra || []).map((url, i) => ({ k:'Image', type:'Image', title: (d.title || 'PDF') + ` (page ${i + 2})`, text:'', url, dur: d.dur, start: d.start, end: d.end, active: d.active, by: d.by || '', urgent:false, sector: d.sector }));
 
   // ---------- Écran : installation ----------
   function viewSetup(msg) {
@@ -563,7 +588,7 @@
       </div></form>`));
     $app.querySelector('form').onsubmit = (e) => { e.preventDefault(); busy(e.submitter || $app.querySelector('.primary'), async () => {
       CODE = $('c').value.trim();
-      try { await api('login'); localStorage.setItem('hm-code', CODE); viewAdmin(); }
+      try { const j = await api('login'); localStorage.setItem('hm-code', CODE); if (j.secteur) HALL = j.secteur; viewAdmin(); }
       catch (err) { viewLogin(err.message); }
     }); };
     if ($('reset')) $('reset').onclick = () => viewSetup();
@@ -575,10 +600,10 @@
   const dirty = () => snap() !== saved;
   let uid = 0;
   function load(rows) {
-    items = rows.map(r => Object.assign({ _id: ++uid, k: typeKey(r.type, r.url), urgent: /urgen|alerte/.test(norm(r.type)) }, r));
-    // La diapo anniversaires est toujours dans la liste, pour pouvoir l'activer, la désactiver ou la déplacer
-    for (const k of ['Anniversaires', 'Vie scolaire', 'Thème']) if (!items.some(it => it.k === k))
-      items.push({ _id: ++uid, k, type:k, title: k === 'Vie scolaire' ? 'Merci de passer à la vie scolaire' : '', text: k === 'Thème' ? 'aucun' : '', url:'', dur:'', start:'', end:'', active:true, by:'', row:null, urgent:false });
+    items = rows.map(r => Object.assign({ _id: ++uid, k: typeKey(r.type, r.url), urgent: /urgen|alerte/.test(norm(r.type)) }, r, { sector: sectorOf(r.sector) || HALL }));
+    // La diapo anniversaires est toujours dans la liste, pour pouvoir l'activer, la désactiver ou la déplacer ; le thème est propre à chaque hall
+    for (const k of ['Anniversaires', 'Vie scolaire', 'Thème']) if (!items.some(it => it.k === k && (k !== 'Thème' || it.sector === HALL)))
+      items.push({ _id: ++uid, k, type:k, title: k === 'Vie scolaire' ? 'Merci de passer à la vie scolaire' : '', text: k === 'Thème' ? 'aucun' : '', url:'', dur:'', start:'', end:'', active:true, by:'', row:null, urgent:false, sector: HALL });
     saved = snap();
   }
   addEventListener('beforeunload', (e) => { if (MODE === 'admin' && items.length && dirty()) { e.preventDefault(); e.returnValue = ''; } });
@@ -586,7 +611,13 @@
   async function viewAdmin() {
     document.getElementById('hsub').textContent = DEMO ? 'démo' : '';
     $app.replaceChildren(h(`<div class="empty"><span class="spin"></span> Lecture de la feuille…</div>`));
-    try { const j = await api('list'); load(j.rows); hash = j.hash; }
+    try {
+      const j = await api('list');
+      ROLE = j.role || 'all'; SECTORS = !!j.secteur; if (j.secteur) HALL = j.secteur;
+      if (!SECTORS && HALL !== 'LP') { HALL = 'LP'; setHall(); return viewError("Le script Google n'est pas encore à jour : il ne connaît pas le hall Japon. Colle la nouvelle version du script et redéploie-le, puis réessaie."); }
+      if (ROLE === 'all') localStorage.setItem('hm-hall', HALL);
+      load(j.rows); hash = j.hash; setHall();
+    }
     catch (err) { return err.message.includes('Code') ? viewLogin(err.message) : viewError(err.message); }
     $app.replaceChildren(h(`<div>
       <div class="tools">
@@ -603,14 +634,15 @@
         <p class="muted" style="margin:4px 0 10px">Ils proposent une diapo depuis leur téléphone ou leur ordi ; elle arrive ici désactivée, tu n'as plus qu'à l'activer.</p>
         <div style="display:flex;gap:8px"><input class="t" id="plink" readonly><button class="btn" id="pcopy">📋 Copier</button></div>
         <b style="display:block;margin-top:18px">Lien pour la vie scolaire</b>
-        <p class="muted" style="margin:4px 0 10px">Une page toute simple : la liste « Merci de passer à la vie scolaire », rien d'autre. Code : celui de <code>CODE_VIESCO</code> dans le script.</p>
+        <p class="muted" style="margin:4px 0 10px">Une page toute simple : la liste « Merci de passer à la vie scolaire » du ${HALLS[HALL].replace('Hall', 'hall')}, rien d'autre. Code : celui de <code>${HALL === 'LEGT' ? 'CODE_VIESCO_LEGT' : 'CODE_VIESCO'}</code> dans le script.</p>
         <div style="display:flex;gap:8px"><input class="t" id="vlink" readonly><button class="btn" id="vcopy">📋 Copier</button></div>
       </div>
     </div>`));
-    const pl = new URL(location.href); pl.search = ''; pl.searchParams.set('mode', 'proposer');
+    const pl = new URL(location.href); pl.search = ''; pl.searchParams.set('mode', 'proposer'); if (HALL === 'LEGT') pl.searchParams.set('secteur', 'legt');
     if (DEMO) pl.searchParams.set('demo', '1'); else if (API !== DEFAULT_API) pl.searchParams.set('api', API);
     $('plink').value = pl.toString();
-    $('vlink').value = new URL('vie-scolaire.html' + (DEMO ? '?demo=1' : ''), location.href).toString();
+    const vl = new URL('vie-scolaire.html', location.href); if (HALL === 'LEGT') vl.searchParams.set('secteur', 'legt'); if (DEMO) vl.searchParams.set('demo', '1');
+    $('vlink').value = vl.toString();
     $('vcopy').onclick = async () => { await navigator.clipboard.writeText($('vlink').value); toast('Lien copié ✓'); };
     $('pcopy').onclick = async () => { await navigator.clipboard.writeText($('plink').value); toast('Lien copié ✓'); };
     $('add').onclick = () => editor(null);
@@ -649,8 +681,8 @@
   }
   // Choix du thème de fête (enregistré tout de suite)
   function renderTheme() {
-    const it = items.find(x => x.k === 'Thème'), cur = themeKey(it), a = autoTheme();
-    $('themebox').innerHTML = `<b>🎨 Thème de l'écran</b><select id="themesel">${Object.entries(THEME_LABELS).map(([k, l]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${l}</option>`).join('')}</select>
+    const it = items.find(x => x.k === 'Thème' && x.sector === HALL), cur = themeKey(it), a = autoTheme();
+    $('themebox').innerHTML = `<b>🎨 Thème de l'écran${SECTORS ? ' du ' + HALLS[HALL].replace('Hall', 'hall') : ''}</b><select id="themesel">${Object.entries(THEME_LABELS).map(([k, l]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${l}</option>`).join('')}</select>
       <span class="muted">${cur === 'calendrier' ? `En ce moment : <b>${a ? THEME_LABELS[a] : 'aucun'}</b>. Calendrier : Noël en décembre, Bonne année jusqu'au 7 janvier, Chandeleur, Saint-Valentin, Mardi gras, Saint-Patrick, Pâques, saint Jean-Baptiste de La Salle (7 avril), Fête de la musique, fin d'année (20 juin – 10 juillet), rentrée (1er – 6 sept.), Halloween (24 – 31 oct.). ` : cur === 'aucun' ? 'Choisis un décor de fête à mettre par-dessus les diapos, ou le calendrier automatique. ' : ''}Le décor disparaît pendant une annonce urgente.</span>`;
     $('themesel').onchange = (e) => { it.text = e.target.value; it.active = true; render(); save(); };
   }
@@ -669,7 +701,7 @@
       ${thumbHTML(it, num)}
       <div class="info">
         <div class="tt">${title ? esc(title) : `<span class="none">${it.url ? esc(host(it.url)) : 'Sans titre'}</span>`}</div>
-        <div class="meta"><span>${t.ico || ''} ${esc(it.k)}</span><span>⏱ ${it.dur ? fmtDur(Number(it.dur)) : (it.k === 'Vidéo' ? "jusqu'à la fin" : '15 s')}</span>${dates ? `<span>${dates}</span>` : ''}<span class="badge ${s.c}">${esc(s.t)}</span></div>
+        <div class="meta"><span>${t.ico || ''} ${esc(it.k)}</span><span>⏱ ${it.dur ? fmtDur(Number(it.dur)) : (it.k === 'Vidéo' ? "jusqu'à la fin" : '15 s')}</span>${dates ? `<span>${dates}</span>` : ''}${SECTORS && it.sector === ETAB ? '<span class="badge etab" title="Diffusée dans les deux halls">🏫 Les deux halls</span>' : ''}<span class="badge ${s.c}">${esc(s.t)}</span></div>
       </div>
       <div class="acts">
         <label class="switch" title="Diffuser ou non"><input type="checkbox" ${it.active ? 'checked' : ''}><span></span></label>
@@ -716,7 +748,7 @@
     }
   }
   async function save() {
-    const rows = items.map(it => ({ row: it.row ?? null, type: it.k === 'Annonce' && it.urgent ? 'Annonce urgente' : it.k, title: it.title || '', text: it.text || '', url: it.url || '', dur: it.dur === '' || it.dur == null ? '' : Number(it.dur), start: it.start || '', end: it.end || '', active: !!it.active, by: it.by || '' }));
+    const rows = items.map(it => ({ row: it.row ?? null, type: it.k === 'Annonce' && it.urgent ? 'Annonce urgente' : it.k, title: it.title || '', text: it.text || '', url: it.url || '', dur: it.dur === '' || it.dur == null ? '' : Number(it.dur), start: it.start || '', end: it.end || '', active: !!it.active, by: it.by || '', sector: it.sector || HALL }));
     try {
       const j = await api('save', { rows, hash });
       load(j.rows); hash = j.hash; render();
@@ -778,6 +810,7 @@
       ${d.k === 'Anniversaires' && !propose ? `<label class="f" for="oAnim">Animation</label>${sel('oAnim', OPT_ANNIV, optOf(d).anim || 'aleatoire')}` : ''}
       ${t.text && !propose ? `<label class="check"><input type="checkbox" id="fUrg" ${d.urgent ? 'checked' : ''}><span><b>🚨 Urgent</b> : en rouge, et <b>seule diapo à l'écran</b> tant qu'elle est active (les autres reprennent ensuite). Enregistrée tout de suite.</span></label>` : ''}
       ${t.url ? `<label class="f" for="fUrl">${urlLabel}</label><input class="t" id="fUrl" value="${esc(/^(data|opt):/.test(String(d.url)) ? '' : d.url)}" placeholder="https://…"><div class="hint">${urlHint}</div>` : ''}
+      ${sectorHTML(d, propose)}
       ${t.upload ? `<div class="drop" id="drop">📎 Dépose une image ou un PDF ici, ou <u>clique pour choisir</u><input type="file" id="file" accept="image/*,application/pdf,.pdf" hidden></div>` : ''}
       <div class="row3">
         <div><label class="f" for="fDur">Durée <span class="muted">(s)</span></label><input class="t" id="fDur" type="number" min="3" max="3600" value="${esc(d.dur)}" placeholder="${d.k === 'Vidéo' ? 'jusqu\'à la fin' : '15'}"></div>
@@ -785,8 +818,17 @@
         <div><label class="f" for="fEnd">Fin <span class="muted">(facultatif)</span></label><input class="t" id="fEnd" type="date" value="${esc(d.end)}"></div>
       </div>`;
   }
+  // Où passe la diapo : ce hall seulement, ou les deux halls
+  function sectorHTML(d, propose) {
+    if (d.k === 'Thème' || (!propose && !SECTORS)) return '';
+    const cur = sectorOf(d.sector) || HALL;
+    const opts = propose ? [['LP', 'Hall Mexique (lycée pro)'], ['LEGT', 'Hall Japon (lycée général)'], [ETAB, 'Les deux halls (tout l\'établissement)']]
+      : [[HALL, 'Le ' + HALLS[HALL].replace('Hall', 'hall') + ' seulement'], [ETAB, 'Les deux halls (tout l\'établissement)']];
+    return `<label class="f" for="fSect">${propose ? 'Pour quel écran ?' : 'Diffusée dans'}</label><select class="t" id="fSect">${opts.map(([v, l]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+  }
   function readForm(root, d) {
     const v = (id) => root.querySelector('#' + id)?.value;
+    if (v('fSect') != null) d.sector = v('fSect');
     if (v('fBy') != null) d.by = v('fBy').trim();
     if (v('fTitle') != null) d.title = v('fTitle').trim();
     const ed = root.querySelector('#fText');
@@ -894,7 +936,7 @@
 
   function editor(it, preset) {
     const isNew = !it;
-    const d = it ? Object.assign({}, it) : Object.assign({ k:'Image', title:'', text:'', url:'', dur:'', start:'', end:'', active:true, by:'', urgent:false }, preset);
+    const d = it ? Object.assign({}, it) : Object.assign({ k:'Image', title:'', text:'', url:'', dur:'', start:'', end:'', active:true, by:'', urgent:false, sector: HALL }, preset);
     const root = document.getElementById('modalRoot');
     const draw = () => {
       root.innerHTML = `<div class="modal"><div class="box">
@@ -939,10 +981,10 @@
     document.getElementById('hsub').textContent = 'proposer une diapo';
     let needCode = false;
     try { needCode = !!(await api('needcode')).colleagues; } catch (err) { return viewError(err.message); }
-    const d = { k:'Image', title:'', text:'', url:'', dur:'', start:'', end:'', by: localStorage.getItem('hm-nom') || '' };
+    const d = { k:'Image', title:'', text:'', url:'', dur:'', start:'', end:'', by: localStorage.getItem('hm-nom') || '', sector: HALL };
     const draw = () => {
       $app.innerHTML = `<form class="card narrow" style="max-width:760px" autocomplete="off">
-        <h2>Proposer une diapo pour le hall</h2>
+        <h2>Proposer une diapo pour l'écran du hall</h2>
         <p class="muted" style="margin-top:0">Elle sera vérifiée avant de passer à l'écran.</p>
         <div class="row2">
           <div><label class="f" for="fBy">Ton nom</label><input class="t" id="fBy" value="${esc(d.by)}" maxlength="60" placeholder="Mme Dupont"></div>
@@ -963,8 +1005,8 @@
         const bad = !d.by ? 'Indique ton nom.' : check(d); if (bad) return root.querySelector('#fErr').textContent = bad;
         localStorage.setItem('hm-nom', d.by);
         try {
-          await api('propose', { row: { type: d.k, title: d.title, text: d.text, url: d.url, dur: d.dur, start: d.start, end: d.end, by: d.by } });
-          for (const x of extraSlides(d)) await api('propose', { row: { type: x.type, title: x.title, text:'', url: x.url, dur: x.dur, start: x.start, end: x.end, by: d.by } });
+          await api('propose', { row: { type: d.k, title: d.title, text: d.text, url: d.url, dur: d.dur, start: d.start, end: d.end, by: d.by, sector: d.sector } });
+          for (const x of extraSlides(d)) await api('propose', { row: { type: x.type, title: x.title, text:'', url: x.url, dur: x.dur, start: x.start, end: x.end, by: d.by, sector: d.sector } });
           $app.innerHTML = `<div class="card narrow ok-big"><div class="ico">✅</div><h2>Merci ${esc(d.by)} !</h2><p class="muted">Ta diapo est enregistrée. Elle passera à l'écran une fois validée.</p><button class="btn primary" id="again">Proposer une autre diapo</button></div>`;
           $('again').onclick = viewPropose;
         } catch (err) { root.querySelector('#fErr').textContent = err.message; }
@@ -981,6 +1023,11 @@
     viewAdmin();
   }
   if (MODE === 'propose') document.getElementById('hScreen').hidden = true;
+  document.getElementById('hHall').onchange = (e) => {
+    if (dirty() && !confirm('Tes modifications non enregistrées seront perdues. Changer de hall quand même ?')) { e.target.value = HALL; return; }
+    HALL = e.target.value; items = []; saved = snap(); setHall(); viewAdmin();
+  };
+  setHall();
   start();
 })();
 </script>

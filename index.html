@@ -270,13 +270,17 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-03c';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-03d';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
+  // Hall de cet écran : LP = hall Mexique (par défaut), ?secteur=legt = hall Japon. Il affiche ses diapos et celles « Établissement ».
+  const SECTEUR = /legt|general|japon/i.test(P.get('secteur') || '') ? 'LEGT' : 'LP';
+  const HALL_NAME = SECTEUR === 'LEGT' ? 'Hall Japon' : 'Hall Mexique';
+  document.title = HALL_NAME + ' – Diffuseur';
   // Feuilles par défaut (l'adresse dans Fully reste courte) ; ?prog= et ?anniv= les remplacent si besoin
   const PROG_URL   = P.get('prog') || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT42bAyACMHqXgnFVw5CDeSgUAff1H_v1rK75a70c3mBtBL6ilbSNTA8o_3w4hfSNIArRk6JZMST0dk/pub?gid=1771415386&single=true&output=csv';
   // Adresse du script Google de l'appli (admin.html) : lecture directe de la feuille, sans le délai de publication
   const API_URL    = P.get('api') ?? 'https://script.google.com/macros/s/AKfycbxZ0iMPUQ81Zq8uL9cBjomAkW9zrTHyJ_lJgWc_Kb74YbQF8x9BhmoWQb3HlE7ZK8OQ/exec';
-  const ANNIV_URL  = P.get('anniv') || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQeVffD36C1mJJE1wLSCoO8ALn58hBXRBAgEm01RGVhE7OtdN6-V-wNtWa0BZqzmVWpjt6ST5a3k6Vd/pub?gid=198564422&single=true&output=csv';
+  const ANNIV_URL  = P.get('anniv') || (SECTEUR !== 'LP' ? '' : 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQeVffD36C1mJJE1wLSCoO8ALn58hBXRBAgEm01RGVhE7OtdN6-V-wNtWa0BZqzmVWpjt6ST5a3k6Vd/pub?gid=198564422&single=true&output=csv');   // hall Japon : pas d'anniversaires sans ?anniv=
   const ENCART     = P.get('encart') || 'tl';
   const ANNIV_SLIDE = P.get('annivslide') !== '0';
   const VS_EVERY    = Math.max(1, Number(P.get('viesco') || 2));   // diapo vie scolaire toutes les N diapos
@@ -286,7 +290,7 @@
   const FULL_H     = Number(P.get('full') ?? 6);
   const DEBUG      = P.get('debug') === '1';
   // Diapo de secours quand aucune diapo du programme n'est active : le Genially du hall
-  const FALLBACK_URL = P.get('secours') || 'https://view.genially.com/6946564c84bccbded8e894ce';
+  const FALLBACK_URL = P.get('secours') || (SECTEUR === 'LP' ? 'https://view.genially.com/6946564c84bccbded8e894ce' : '');
   const FALLBACK_DUR = 300;
   const TZ = 'Europe/Paris';
   const PRELOAD_MS = 6000;          // la diapo suivante se prépare 6 s avant
@@ -403,12 +407,16 @@
     const C = {
       type: col('type'), url: col('lien', 'url', 'adresse'), dur: col('duree'),
       start: col('debut'), end: col(/\bfin\b/), active: col('actif', 'valid'),
-      title: col('titre'), text: col('texte', 'message'),
+      title: col('titre'), text: col('texte', 'message'), sector: col('secteur'),
     };
+    // Secteur : vide = LP ; « Établissement » = les deux halls
+    const sectorOf = (v) => { const n = norm(v); return /etab|tous|commun|deux/.test(n) ? 'ETAB' : /legt|general|japon/.test(n) ? 'LEGT' : 'LP'; };
     const g = (r, k) => C[k] >= 0 ? (r[C[k]] || '') : '';
     const out = [];
     for (const r of rows.slice(1)) {
       if (!r.some(Boolean)) continue;
+      const sector = sectorOf(g(r, 'sector'));
+      if (sector !== SECTEUR && sector !== 'ETAB') continue;               // diapo de l'autre hall
       const url = g(r, 'url'), type = detectType(g(r, 'type'), /^opt:/i.test(url) ? '' : url);
       if (!type) continue;
       const opt = {};   // options de la carte (fond, animation…), rangées dans la colonne Lien : « opt:fond=bleu;anim=zoom »
@@ -418,7 +426,7 @@
         urgent: type === 'text' && /urgen|alerte/.test(norm(g(r, 'type'))),
         dur: parseFloat(String(g(r, 'dur')).replace(',', '.')) || 0,
         start: parseDate(g(r, 'start')), end: parseDate(g(r, 'end')),
-        active: C.active < 0 ? true : isYes(g(r, 'active')),
+        active: C.active < 0 ? true : isYes(g(r, 'active')), sector,
       });
     }
     return out;
@@ -511,8 +519,9 @@
   async function loadViesco() {
     if (!API_URL) return;
     try {
-      const j = JSON.parse(await fetchText(API_URL + (API_URL.includes('?') ? '&' : '?') + 'action=viesco'));
-      if (j.ok && Array.isArray(j.names)) { viesco = j; localStorage.setItem('hm-viesco', JSON.stringify(j)); }
+      const j = JSON.parse(await fetchText(API_URL + (API_URL.includes('?') ? '&' : '?') + 'action=viesco' + (SECTEUR === 'LP' ? '' : '&secteur=' + SECTEUR)));
+      // (j.secteur absent : ancien script, qui renverrait la liste du hall Mexique)
+      if (j.ok && Array.isArray(j.names) && (j.secteur || 'LP') === SECTEUR) { viesco = j; localStorage.setItem('hm-viesco', JSON.stringify(j)); }
     } catch {}
   }
   function viescoSlide() {
@@ -685,7 +694,7 @@
   }
   function chosenTheme() {
     const forced = P.get('theme'); if (forced != null) return THEMES[forced] ? forced : '';
-    const row = program.find(s => s.type === 'theme');
+    const row = program.find(s => s.type === 'theme' && s.sector === SECTEUR) || program.find(s => s.type === 'theme');   // le thème de ce hall d'abord
     if (!row || !row.active) return '';                                  // par défaut : pas de thème
     const v = norm(row.text).replace(/[^a-z]/g, '');
     if (v === 'calendrier' || v === 'automatique') return autoTheme();    // « auto » seul (ancien réglage) = aucun
@@ -733,6 +742,7 @@
     const urgent = list.filter(s => s.urgent);
     if (urgent.length) return urgent;                  // annonce urgente : elle seule passe à l'écran
     if (!list.length && FALLBACK_URL) list.push({ type: 'genially', url: FALLBACK_URL, dur: FALLBACK_DUR, auto: true });
+    else if (!list.length) list.push({ type: 'meteo', dur: 30, auto: true });   // pas de Genially de secours : la météo
     if (withAuto && ANNIV_SLIDE && !program.some(s => s.type === 'anniv') && birthdaysToday().list.length)
       list.push({ type: 'anniv', dur: ANNIV_DUR, auto: true });
     return list.filter(s => (s.type !== 'anniv' || birthdaysToday().list.length) && (s.type !== 'meteo' || meteoOk()) && (s.type !== 'radar' || rainLikely()));

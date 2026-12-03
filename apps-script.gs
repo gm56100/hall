@@ -1,19 +1,24 @@
 /**
- * Hall Mexique – serveur de l'appli de gestion des diapos.
+ * Halls Mexique (LP) et Japon (LEGT) – serveur de l'appli de gestion des diapos.
  *
  * À coller dans la feuille « programme » : Extensions > Apps Script.
  * L'appli (https://gm56100.github.io/hall-mexique/admin.html) lit et écrit la feuille par ce script.
  * Le diffuseur, lui, continue de lire la feuille publiée : rien ne change pour la TV.
  */
 
-// 1) Choisis ton code administrateur (il protège l'enregistrement du programme).
+// 1) Ton code administrateur : il donne accès aux deux halls (LP et LEGT).
 const CODE_ADMIN = 'change-moi';
 
-// 2) Code demandé aux collègues pour proposer une diapo. Vide = pas de code.
+// 2) Code administrateur du lycée général : seulement les diapos du hall Japon (LEGT) et celles de tout l'établissement.
+//    Vide = pas d'administrateur LEGT.
+const CODE_ADMIN_LEGT = '';
+
+// 3) Code demandé aux collègues pour proposer une diapo. Vide = pas de code.
 const CODE_COLLEGUES = '';
 
-// 3) Code de la vie scolaire : il donne accès seulement à la liste « Merci de passer à la vie scolaire ».
-const CODE_VIESCO = 'vie-scolaire';
+// 4) Codes de la vie scolaire : ils donnent accès seulement à la liste « Merci de passer à la vie scolaire » de leur hall.
+const CODE_VIESCO = 'vie-scolaire';   // hall Mexique (LP)
+const CODE_VIESCO_LEGT = '';          // hall Japon (LEGT). Vide = pas de liste LEGT.
 
 // Onglet lu par le diffuseur (celui qui est publié). Sinon : l'onglet qui a une colonne « Actif ».
 const ONGLET_ID = 1771415386;
@@ -31,7 +36,27 @@ const COLS = [
   ['end',    'Fin',        h => /\bfin\b/.test(h)],
   ['active', 'Actif',      h => h.includes('actif') || h.includes('valid')],
   ['by',     'Proposé par',h => h.includes('propos')],
+  ['sector', 'Secteur',    h => h.includes('secteur')],
 ];
+
+// ---------- Secteurs : LP (hall Mexique), LEGT (hall Japon), Établissement (les deux halls) ----------
+// Case vide = LP (les diapos d'avant la colonne Secteur restent au hall Mexique).
+const ETAB = 'Établissement';
+function sectorOf_(v) {
+  const n = norm_(v);
+  if (/etab|tous|commun|deux/.test(n)) return ETAB;
+  if (/legt|general|japon/.test(n)) return 'LEGT';
+  return 'LP';
+}
+function hallOf_(v) { return sectorOf_(v) === 'LEGT' ? 'LEGT' : 'LP'; }
+// Rôle donné par le code : 'all' (les deux halls), 'LEGT', ou '' (pas administrateur)
+function role_(code) {
+  if (CODE_ADMIN && code === CODE_ADMIN) return 'all';
+  if (CODE_ADMIN_LEGT && code === CODE_ADMIN_LEGT) return 'LEGT';
+  return '';
+}
+function hallFor_(role, asked) { return role === 'all' ? hallOf_(asked) : role; }
+function visible_(sector, hall) { return sector === hall || sector === ETAB; }
 
 function doGet(e) {
   // ?action=csv : le programme pour le diffuseur, sans le délai de « Publier sur le Web » (annonces urgentes)
@@ -41,23 +66,23 @@ function doGet(e) {
     const csv = v.map(r => r.map(c => /[",\n\r]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c).join(',')).join('\n');
     return ContentService.createTextOutput(csv).setMimeType(ContentService.MimeType.CSV);
   }
-  // ?action=viesco : la liste des élèves attendus à la vie scolaire (affichée dans le hall)
-  if (e && e.parameter && e.parameter.action === 'viesco') return out_(Object.assign({ ok: true }, getVS_()));
-  return out_({ ok: true, app: 'hall-mexique', version: 3 });
+  // ?action=viesco&secteur=LEGT : la liste des élèves attendus à la vie scolaire (affichée dans le hall)
+  if (e && e.parameter && e.parameter.action === 'viesco') return out_(Object.assign({ ok: true }, getVS_(hallOf_(e.parameter.secteur))));
+  return out_({ ok: true, app: 'hall-mexique', version: 4, secteurs: true });
 }
 
 function doPost(e) {
   try {
     const q = JSON.parse(e.postData.contents || '{}');
-    const admin = q.code === CODE_ADMIN && CODE_ADMIN !== '';
-    if (q.action === 'login') return out_({ ok: admin, error: admin ? '' : 'Code administrateur incorrect.' });
+    const role = role_(q.code), admin = !!role, hall = hallFor_(role, q.secteur);
+    if (q.action === 'login') return out_({ ok: admin, role, secteur: hall, error: admin ? '' : 'Code administrateur incorrect.' });
     if (q.action === 'list') {
       if (!admin) return out_({ ok: false, error: 'Code administrateur incorrect.' });
-      return out_(Object.assign({ ok: true }, read_()));
+      return out_(Object.assign({ ok: true, role, secteur: hall }, read_(hall)));
     }
     if (q.action === 'save') {
       if (!admin) return out_({ ok: false, error: 'Code administrateur incorrect.' });
-      return withLock_(() => save_(q.rows || [], q.hash));
+      return withLock_(() => save_(q.rows || [], q.hash, hall, role));
     }
     if (q.action === 'propose') {
       if (!admin && CODE_COLLEGUES && q.code !== CODE_COLLEGUES) return out_({ ok: false, error: 'Code collègue incorrect.' });
@@ -69,8 +94,9 @@ function doPost(e) {
     }
     if (q.action === 'needcode') return out_({ ok: true, colleagues: !!CODE_COLLEGUES });
     if (q.action === 'viesco') {
-      if (!admin && !(CODE_VIESCO && q.code === CODE_VIESCO)) return out_({ ok: false, error: 'Code incorrect.' });
-      return withLock_(() => out_(Object.assign({ ok: true }, q.op ? setVS_(q.op, q.name) : getVS_())));
+      const vh = admin ? hall : (CODE_VIESCO && q.code === CODE_VIESCO) ? 'LP' : (CODE_VIESCO_LEGT && q.code === CODE_VIESCO_LEGT) ? 'LEGT' : '';
+      if (!vh) return out_({ ok: false, error: 'Code incorrect.' });
+      return withLock_(() => out_(Object.assign({ ok: true }, q.op ? setVS_(vh, q.op, q.name) : getVS_(vh))));
     }
     return out_({ ok: false, error: 'Action inconnue.' });
   } catch (err) {
@@ -98,7 +124,7 @@ function columns_(sh, create) {
   const C = {};
   for (const [k, label, test] of COLS) {
     let i = head.findIndex(test);
-    if (i < 0 && create && (k === 'active' || k === 'by' || k === 'type' || k === 'title' || k === 'text' || k === 'url' || k === 'dur' || k === 'start' || k === 'end')) {
+    if (i < 0 && create && k !== 'ts') {
       i = head.length; head.push(norm_(label)); sh.getRange(1, i + 1).setValue(label); last = i + 1;
     }
     C[k] = i;
@@ -120,7 +146,8 @@ function hash_(values) {
   const b = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(values));
   return Utilities.base64Encode(b);
 }
-function read_() {
+// hall : 'LP' ou 'LEGT' → seulement les diapos de ce hall et celles de tout l'établissement ; rien = toutes
+function read_(hall) {
   const sh = sheet_();
   const { C, width } = columns_(sh, false);
   const vals = data_(sh, width);
@@ -128,6 +155,8 @@ function read_() {
   const rows = [];
   vals.forEach((r, i) => {
     if (!r.some(v => v !== '' && v !== false)) return;            // ligne vide (ou case décochée seule)
+    const sector = sectorOf_(g(r, 'sector'));
+    if (hall && !visible_(sector, hall)) return;
     rows.push({
       row: i,
       ts: g(r, 'ts') instanceof Date ? g(r, 'ts').toISOString() : String(g(r, 'ts') || ''),
@@ -135,7 +164,7 @@ function read_() {
       url: String(g(r, 'url') || ''), dur: g(r, 'dur') === '' ? '' : Number(g(r, 'dur')) || '',
       start: fmtDate_(g(r, 'start')), end: fmtDate_(g(r, 'end')),
       active: C.active < 0 ? true : (g(r, 'active') === true || /^(true|vrai|oui|x|1)$/i.test(String(g(r, 'active')))),
-      by: String(g(r, 'by') || ''),
+      by: String(g(r, 'by') || ''), sector,
     });
   });
   return { rows, hash: hash_(vals), sheet: sh.getName() };
@@ -157,25 +186,38 @@ function fill_(base, C, it) {
   set('end', toDate_(it.end));
   set('active', !!it.active);
   if (it.by != null) set('by', String(it.by || ''));
+  if (it.sector != null) set('sector', sectorOf_(it.sector));
   return base;
 }
-function save_(items, hash) {
+// items : toutes les diapos du hall (son secteur + Établissement), dans l'ordre voulu.
+// Les diapos de l'autre hall ne sont pas touchées et gardent leur place.
+function save_(items, hash, hall, role) {
   const sh = sheet_();
   let { C, width } = columns_(sh, false);
   const before = data_(sh, width);
   if (hash && hash !== hash_(before)) {
-    return out_({ ok: false, conflict: true, error: 'La feuille a été modifiée entre-temps (nouvelle proposition ?). Recharge la liste puis refais tes changements.' });
+    return out_({ ok: false, conflict: true, error: 'La feuille a été modifiée entre-temps (nouvelle proposition, ou l\'autre hall a enregistré ?). Recharge la liste puis refais tes changements.' });
   }
   ({ C, width } = columns_(sh, true));
   const cur = data_(sh, width);
-  const rows = items.map(it => {
-    const base = it.row != null && cur[it.row] ? cur[it.row].slice() : new Array(width).fill('');
-    if (it.row == null && C.ts >= 0) base[C.ts] = new Date();
-    return fill_(base, C, it);
+  const filled = (r) => r.some(v => v !== '' && v !== false);
+  const mine = (r) => visible_(sectorOf_(C.sector >= 0 ? r[C.sector] : ''), hall);
+  const queue = items.map(it => {
+    const sector = it.sector != null && visible_(sectorOf_(it.sector), hall) ? sectorOf_(it.sector) : hall;   // jamais vers l'autre hall
+    const own = it.row != null && cur[it.row] && mine(cur[it.row]);
+    const base = own ? cur[it.row].slice() : new Array(width).fill('');
+    if (!own && C.ts >= 0) base[C.ts] = new Date();
+    return fill_(base, C, Object.assign({}, it, { sector }));
   });
+  const rows = [];
+  for (const r of cur) {
+    if (!filled(r)) continue;
+    if (!mine(r)) rows.push(r);                    // autre hall : inchangée, à sa place
+    else if (queue.length) rows.push(queue.shift());
+  }
+  rows.push(...queue);
   write_(sh, C, width, rows, cur.length);
-  const r = read_();
-  return out_(Object.assign({ ok: true }, r));
+  return out_(Object.assign({ ok: true, role, secteur: hall }, read_(hall)));
 }
 function write_(sh, C, width, rows, oldCount) {
   const total = Math.max(oldCount, rows.length);
@@ -195,7 +237,7 @@ function propose_(it) {
   while (n > 0 && !cur[n - 1].some(v => v !== '' && v !== false)) n--;
   const base = new Array(width).fill('');
   if (C.ts >= 0) base[C.ts] = new Date();
-  const row = fill_(base, C, Object.assign({}, it, { active: false }));
+  const row = fill_(base, C, Object.assign({}, it, { active: false, sector: sectorOf_(it.sector) }));
   if (C.active >= 0) sh.getRange(n + 2, C.active + 1).insertCheckboxes();
   sh.getRange(n + 2, 1, 1, width).setValues([row]);
   for (const k of ['start', 'end']) if (C[k] >= 0) sh.getRange(n + 2, C[k] + 1).setNumberFormat('dd/MM/yyyy');
@@ -220,20 +262,22 @@ function upload_(q) {
 
 // ---------- Liste vie scolaire (gardée dans le script, vidée chaque nuit) ----------
 function todayVS_() { return Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd'); }
-function getVS_() {
+// Une liste par hall : « viesco » (LP, comme avant) et « viesco_LEGT »
+function keyVS_(hall) { return hall === 'LEGT' ? 'viesco_LEGT' : 'viesco'; }
+function getVS_(hall) {
   let d = {};
-  try { d = JSON.parse(PropertiesService.getScriptProperties().getProperty('viesco') || '{}'); } catch (err) {}
+  try { d = JSON.parse(PropertiesService.getScriptProperties().getProperty(keyVS_(hall)) || '{}'); } catch (err) {}
   if (d.day !== todayVS_()) d = { names: [], day: todayVS_(), at: '' };   // nouvelle journée : liste vide
-  return { names: d.names || [], day: d.day, at: d.at || '' };
+  return { names: d.names || [], day: d.day, at: d.at || '', secteur: hall };
 }
-function setVS_(op, name) {
-  const d = getVS_();
+function setVS_(hall, op, name) {
+  const d = getVS_(hall);
   name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
   if (op === 'add' && name && !d.names.some(n => n.toLowerCase() === name.toLowerCase()) && d.names.length < 60) d.names.push(name);
   if (op === 'remove') d.names = d.names.filter(n => n !== name);
   if (op === 'clear') d.names = [];
   d.at = new Date().toISOString();
-  PropertiesService.getScriptProperties().setProperty('viesco', JSON.stringify(d));
+  PropertiesService.getScriptProperties().setProperty(keyVS_(hall), JSON.stringify(d));
   return d;
 }
 

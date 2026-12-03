@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vie scolaire – élèves attendus</title>
 <meta name="theme-color" content="#e6007e">
-<link rel="manifest" href="manifest-vs.json">
+<script>
+  // ?secteur=legt : la liste du hall Japon (appli installable à part)
+  document.write('<link rel="manifest" href="manifest-vs' + (/[?&]secteur=legt/i.test(location.search) ? '-legt' : '') + '.json">');
+</script>
 <link rel="apple-touch-icon" href="icons/vs-192.png">
 <!--
   Page de la vie scolaire : la liste « Merci de passer à la vie scolaire » affichée dans le hall.
@@ -56,7 +59,7 @@
 </style>
 </head>
 <body>
-<header><div class="in"><h1>Vie scolaire · Élèves attendus</h1><button id="hInstall" class="inst" hidden>📥 Installer l'appli</button><a href="./" target="_blank" rel="noopener">📺 Écran</a></div><div class="stripe"></div></header>
+<header><div class="in"><h1>Vie scolaire · <span id="hall">Élèves attendus</span></h1><button id="hInstall" class="inst" hidden>📥 Installer l'appli</button><a id="screen" href="./" target="_blank" rel="noopener">📺 Écran</a></div><div class="stripe"></div></header>
 <main id="app"></main>
 <script>
 (() => {
@@ -64,7 +67,14 @@
   const P = new URLSearchParams(location.search);
   const DEMO = P.get('demo') === '1';
   const API = P.get('api') || API_DEFAULT;   // l'adresse intégrée passe avant celle gardée par le navigateur
-  let CODE = localStorage.getItem('hm-code-vs') || '';
+  const HALL = /legt|general|japon/i.test(P.get('secteur') || '') ? 'LEGT' : 'LP';
+  const KEY = HALL === 'LEGT' ? 'hm-code-vs-legt' : 'hm-code-vs';
+  let CODE = localStorage.getItem(KEY) || '';
+  if (HALL === 'LEGT') {
+    document.getElementById('hall').textContent = 'Hall Japon';
+    document.getElementById('screen').href = './?secteur=legt';
+    document.title = 'Vie scolaire Japon – élèves attendus';
+  }
   let names = [], busy = 0;
   const $app = document.getElementById('app');
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -80,10 +90,11 @@
       await new Promise(r => setTimeout(r, 250)); return Object.assign({ ok: true }, d);
     }
     let r;
-    try { r = await fetch(API, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action:'viesco', code: CODE }, data)) }); }
+    try { r = await fetch(API, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action:'viesco', code: CODE, secteur: HALL }, data)) }); }
     catch { throw new Error('Pas de connexion avec le serveur. Réessaie dans un instant.'); }
     const j = await r.json().catch(() => ({ ok:false, error:'Réponse inattendue du serveur.' }));
     if (!j.ok) throw new Error(j.error || 'Erreur');
+    if ((j.secteur || 'LP') !== HALL) throw new Error(HALL === 'LEGT' ? "Le script Google n'est pas encore à jour pour le hall Japon (ou ce code est celui du hall Mexique)." : 'Ce code est celui du hall Japon : ouvre la page du hall Japon.');
     return j;
   }
   function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 6000); }
@@ -96,7 +107,7 @@
       <button class="btn primary" style="margin-top:14px">Entrer</button></form>`;
     $app.querySelector('form').onsubmit = async (e) => {
       e.preventDefault(); CODE = $('c').value.trim();
-      try { const j = await api({}); localStorage.setItem('hm-code-vs', CODE); names = j.names; main(); }
+      try { const j = await api({}); localStorage.setItem(KEY, CODE); names = j.names; main(); }
       catch (err) { login(err.message); }
     };
   }
@@ -160,7 +171,7 @@
     };
   })();   // si un collègue modifie la liste sur un autre poste
 
-  if (!CODE) login(); else api({}).then(j => { names = j.names; main(); }).catch(err => login(err.message.includes('Code') ? err.message : ''));
+  if (!CODE) login(); else api({}).then(j => { names = j.names; main(); }).catch(err => login(/code|script/i.test(err.message) ? err.message : ''));
 })();
 </script>
 </body>
