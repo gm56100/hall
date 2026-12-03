@@ -5,8 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hall Mexique – Diffuseur</title>
 <script>
-  // ?ecran=16:9 : l'ordinateur n'envoie pas le format de la télé (ex. Ubuntu bloqué en 4:3 que la télé étire) → cadre.html compense
-  if (/[?&]ecran=/.test(location.search) && window === top) { location.replace('cadre.html' + location.search + location.hash); document.write('<plaintext style="display:none">'); }
+  // ?ecran=16:9 : l'ordinateur n'envoie pas le format de la télé (ex. Ubuntu bloqué en 4:3 que la télé étire) → cadre.html compense.
+  // Hall Japon : appliqué tout seul si la page est en 4:3 / 5:4 (sortie 1024×768, 1280×1024…). ?ecran=non pour le désactiver.
+  (function () {
+    const q = new URLSearchParams(location.search), e = q.get('ecran'), r = innerWidth / innerHeight;
+    if (window !== top || e === 'non') return;
+    if (!e && !(/legt|general|japon/i.test(q.get('secteur') || '') && r > 1.15 && r < 1.45)) return;
+    if (!e) q.set('ecran', '16:9');
+    location.replace('cadre.html?' + q + location.hash);
+    document.write('<plaintext style="display:none">');
+  })();
 </script>
 <!--
   Diffuseur d'affichage dynamique du hall (ouvert par Fully Kiosk sur le stick).
@@ -274,7 +282,7 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-03g';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-03h';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Hall de cet écran : LP = hall Mexique (par défaut), ?secteur=legt = hall Japon. Il affiche ses diapos et celles « Établissement ».
   const SECTEUR = /legt|general|japon/i.test(P.get('secteur') || '') ? 'LEGT' : 'LP';
