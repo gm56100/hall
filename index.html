@@ -282,7 +282,7 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-03j';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-03k';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Hall de cet écran : LP = hall Mexique (par défaut), ?secteur=legt = hall Japon, ?secteur=college = hall Canada,
   // ?secteur=self = les selfs. Chaque écran affiche ses diapos et celles « Établissement ».
@@ -308,8 +308,8 @@
   const SOUND      = P.get('son') === '1';
   const FULL_H     = Number(P.get('full') ?? 6);
   const DEBUG      = P.get('debug') === '1';
-  // Diapo de secours quand aucune diapo du programme n'est active : le Genially du hall
-  const FALLBACK_URL = P.get('secours') || (SECTEUR === 'LP' ? 'https://view.genially.com/6946564c84bccbded8e894ce' : '');
+  // Diapo de secours quand aucune diapo du programme n'est active (?secours=lien Genially ; sinon la météo)
+  const FALLBACK_URL = P.get('secours') || '';   // vide : la météo quand aucune diapo n'est active
   const FALLBACK_DUR = 300;
   const TZ = 'Europe/Paris';
   const PRELOAD_MS = 6000;          // la diapo suivante se prépare 6 s avant
@@ -350,6 +350,20 @@
   }
   const dayNum = (y, m, d) => y * 10000 + m * 100 + d;
   const todayNum = () => { const p = paris(); return dayNum(p.y, p.m, p.d); };
+  // Créneaux : colonne Jours (« lun,mer,ven », vide = tous les jours) et Heures (« 08:00-10:00 », vide = toute la journée)
+  const JOURS = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
+  const parseDays = (v) => { const n = norm(v), d = JOURS.map((j, i) => n.includes(j) ? i : -1).filter(i => i >= 0); return d.length && d.length < 7 ? d : null; };
+  function parseHours(v) {
+    const m = String(v || '').match(/(\d{1,2})[:h](\d{2})?\s*[-–à]\s*(\d{1,2})[:h]?(\d{2})?/);
+    return m ? [(+m[1]) * 60 + (+m[2] || 0), (+m[3]) * 60 + (+m[4] || 0)] : null;
+  }
+  function inSlot(s) {
+    if (!s.days && !s.hours) return true;
+    const p = paris(), wd = new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay(), mn = (+p.hh % 24) * 60 + (+p.mm);
+    if (s.days && !s.days.includes(wd)) return false;
+    if (s.hours) { const [a, b] = s.hours; if (a <= b ? (mn < a || mn >= b) : (mn < a && mn >= b)) return false; }   // 22:00-02:00 passe minuit
+    return true;
+  }
   function parseDate(s) {
     s = String(s || '').trim(); if (!s) return null;
     let m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);
@@ -428,6 +442,7 @@
       type: col('type'), url: col('lien', 'url', 'adresse'), dur: col('duree'),
       start: col('debut'), end: col(/\bfin\b/), active: col('actif', 'valid'),
       title: col('titre'), text: col('texte', 'message'), sector: col('secteur'),
+      days: col(/^jour/), hours: col(/^heure/),
     };
     // Secteur : vide = LP ; « Établissement » = tous les écrans
     const sectorOf = (v) => /etab|tous|commun|deux/.test(norm(v)) ? 'ETAB' : sectorFrom(v);
@@ -447,6 +462,7 @@
         dur: parseFloat(String(g(r, 'dur')).replace(',', '.')) || 0,
         start: parseDate(g(r, 'start')), end: parseDate(g(r, 'end')),
         active: C.active < 0 ? true : isYes(g(r, 'active')), sector,
+        days: parseDays(g(r, 'days')), hours: parseHours(g(r, 'hours')),
       });
     }
     return out;
@@ -760,7 +776,7 @@
   // ---------- Liste des diapos à diffuser maintenant ----------
   function playlist(withAuto = true) {
     const t = todayNum();
-    const list = program.filter(s => s.type !== 'viesco' && s.type !== 'theme' && s.active && (!s.start || t >= s.start) && (!s.end || t <= s.end));
+    const list = program.filter(s => s.type !== 'viesco' && s.type !== 'theme' && s.active && (!s.start || t >= s.start) && (!s.end || t <= s.end) && inSlot(s));
     const urgent = list.filter(s => s.urgent);
     if (urgent.length) return urgent;                  // annonce urgente : elle seule passe à l'écran
     if (!list.length && FALLBACK_URL) list.push({ type: 'genially', url: FALLBACK_URL, dur: FALLBACK_DUR, auto: true });

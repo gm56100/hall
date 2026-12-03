@@ -95,6 +95,12 @@
   .pv .ann.urg .rt [class*="c-"] { color:#fff; }
   .row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+  .slot { margin-top:14px; border:1px solid #e3e4ea; border-radius:10px; padding:10px 12px; background:#fafbfd; }
+  .slot .days { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 10px; }
+  .slot .days button { border:1px solid #c9ccd6; background:#fff; border-radius:8px; padding:6px 10px; font:inherit; font-weight:600; cursor:pointer; min-width:46px; }
+  .slot .days button.on { background:#0069b4; border-color:#0069b4; color:#fff; }
+  .slot .hrs { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .slot .hrs input { width:auto; }
   .err { color:#b3261e; margin-top:10px; }
   ol.steps { padding-left:20px; } ol.steps li { margin:8px 0; }
   pre.code { background:#0f1b2d; color:#e8ecf3; padding:14px; border-radius:10px; max-height:240px; overflow:auto; font-size:12px; }
@@ -252,7 +258,7 @@
     return /legt|general|japon/.test(n) ? 'LEGT' : /college|canada/.test(n) ? 'COLLEGE' : /self|cantine|restau/.test(n) ? 'SELF' : 'LP'; };
   // Le code décide du hall (le code LEGT ne voit que le hall Japon) ; ?secteur=legt choisit le hall au départ
   let HALL = hallOf(P.get('secteur') || (MODE === 'admin' && localStorage.getItem('hm-hall')) || '');
-  let ROLE = '', SECTORS = false;   // ROLE : 'all' ou 'LEGT' ; SECTORS : le script gère les secteurs
+  let ROLE = '', SECTORS = false, SLOTS = false;   // SLOTS : le script gère les créneaux (jours / heures)   // ROLE : 'all' ou 'LEGT' ; SECTORS : le script gère les secteurs
   const sectorOf = (v) => /etab|tous|commun|deux/i.test(String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '')) ? ETAB : v ? hallOf(v) : '';
   // Adresses courtes : …/hall/mexique/, japon/, canada/, self/ (+ admin/, proposer/, vie-scolaire/)
   const short = (page) => new URL(SLUG[HALL] + '/' + (page ? page + '/' : ''), location.href);
@@ -276,7 +282,7 @@
     { k:'Vidéo',         ico:'🎬', url:true, title:'bar',  label:'Vidéo' },
     { k:'YouTube',       ico:'▶️', url:true, title:'bar',  label:'YouTube' },
     { k:'Page web',      ico:'🌐', url:true, title:'bar',  label:'Page web' },
-    { k:'Genially',      ico:'✨', url:true, title:'bar',  label:'Genially' },
+    { k:'Genially',      ico:'✨', url:true, title:'bar',  label:'Genially', hidden:true },   // plus proposé ; les anciennes diapos Genially restent modifiables
     { k:'Annonce',       ico:'📢', text:true, title:'big', label:'Annonce' },
     { k:'Météo',         ico:'🌤️', auto:true, title:'note', label:'Météo' },
     { k:'Radar',         ico:'🗺️', auto:true, title:'note', label:'Radar pluie' },
@@ -361,6 +367,24 @@
 
   // ---------- Dates (heure de Paris) ----------
   const today = () => new Intl.DateTimeFormat('en-CA', { timeZone:'Europe/Paris' }).format(new Date());
+  // Créneaux : jours « lun,mer » et heures « 08:00-10:00 » (vides = tout le temps)
+  const JOURS = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'], JOUR_INI = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+  const daysOf = (v) => JOURS.filter(j => String(v || '').toLowerCase().includes(j));
+  const hoursOf = (v) => { const m = String(v || '').match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/); return m ? [m[1].padStart(2, '0') + ':' + m[2], m[3].padStart(2, '0') + ':' + m[4]] : null; };
+  const hfr = (x) => x.replace(/^0/, '').replace(':00', 'h').replace(':', 'h');
+  function slotText(it) {
+    const d = daysOf(it.days), hr = hoursOf(it.hours);
+    if (!(d.length && d.length < 7) && !hr) return '';
+    return '🗓️ ' + [d.length && d.length < 7 ? d.join(', ') : '', hr ? hfr(hr[0]) + '–' + hfr(hr[1]) : ''].filter(Boolean).join(' · ');
+  }
+  function inSlotNow(it) {
+    const d = daysOf(it.days), hr = hoursOf(it.hours);
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone:'Europe/Paris', weekday:'short', hour:'2-digit', minute:'2-digit', hour12:false }).formatToParts(new Date()).map(x => [x.type, x.value]));
+    const wd = { Mon:'lun', Tue:'mar', Wed:'mer', Thu:'jeu', Fri:'ven', Sat:'sam', Sun:'dim' }[p.weekday];
+    if (d.length && d.length < 7 && !d.includes(wd)) return false;
+    if (hr) { const now = (+p.hour % 24) * 60 + (+p.minute), [a, b] = hr.map(x => +x.slice(0, 2) * 60 + +x.slice(3)); if (a <= b ? (now < a || now >= b) : (now < a && now >= b)) return false; }
+    return true;
+  }
   const frDate = (s) => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${+m[3]}/${+m[2]}` : ''; };
   function status(it) {
     if (it.k === 'Thème') return { c:'', t:'', f:'theme' };
@@ -368,6 +392,7 @@
     if (!it.active) return it.by ? { c:'b-off', t:`À valider · proposée par ${it.by}`, f:'off' } : { c:'b-off', t:'Désactivée', f:'off' };
     if (it.end && it.end < d) return { c:'b-past', t:`Terminée le ${frDate(it.end)}`, f:'past' };
     if (it.start && it.start > d) return { c:'b-soon', t:`À partir du ${frDate(it.start)}`, f:'soon' };
+    if (slotText(it) && !inSlotNow(it)) return { c:'b-soon', t:'Programmée · hors créneau en ce moment', f:'soon' };
     if (it.k === 'Annonce' && it.urgent) return { c:'b-urg', t:"🚨 URGENT · seule diapo à l'écran", f:'live' };
     if (it.k === 'Anniversaires') return { c:'b-live', t:"À l'écran les jours d'anniversaire", f:'live' };
     if (it.k === 'Vie scolaire') return { c:'b-live', t:"À l'écran quand des élèves sont attendus (toutes les 2 diapos)", f:'live' };
@@ -402,7 +427,7 @@
       { type:'Annonce', title:'Bac blanc', text:'Bac blanc de français : jeudi en salle polyvalente.', active:true, sector:'LEGT' },
     ] };
     const sec = (r) => sectorOf(r.sector) || 'LP', mine = (r) => sec(r) === HALL || sec(r) === ETAB;
-    const list = () => ({ ok:true, role:'all', secteur: HALL, rows: db.rows.map((r, i) => Object.assign({ start:'', end:'', text:'', url:'', by:'', dur:'' }, r, { row:i, sector: sec(r) })).filter(mine), hash:'v' + db.v });
+    const list = () => ({ ok:true, role:'all', secteur: HALL, creneaux:true, rows: db.rows.map((r, i) => Object.assign({ start:'', end:'', text:'', url:'', by:'', dur:'', days:'', hours:'' }, r, { row:i, sector: sec(r) })).filter(mine), hash:'v' + db.v });
     const put = () => sessionStorage.setItem('hm-demo', JSON.stringify(db));
     return new Promise((res, rej) => setTimeout(() => {
       if (action === 'login') return CODE ? res({ ok:true, role:'all', secteur: HALL }) : rej(new Error('Saisis un code (en démo, n\'importe lequel).'));
@@ -540,7 +565,7 @@
     return out;
   }
   // Pages 2, 3… d'un PDF : une diapo de plus par page, juste après la première
-  const extraSlides = (d) => (d.extra || []).map((url, i) => ({ k:'Image', type:'Image', title: (d.title || 'PDF') + ` (page ${i + 2})`, text:'', url, dur: d.dur, start: d.start, end: d.end, active: d.active, by: d.by || '', urgent:false, sector: d.sector }));
+  const extraSlides = (d) => (d.extra || []).map((url, i) => ({ k:'Image', type:'Image', title: (d.title || 'PDF') + ` (page ${i + 2})`, text:'', url, dur: d.dur, start: d.start, end: d.end, days: d.days || '', hours: d.hours || '', active: d.active, by: d.by || '', urgent:false, sector: d.sector }));
 
   // ---------- Écran : installation ----------
   function viewSetup(msg) {
@@ -619,7 +644,7 @@
     $app.replaceChildren(h(`<div class="empty"><span class="spin"></span> Lecture de la feuille…</div>`));
     try {
       const asked = HALL, j = await api('list');
-      ROLE = j.role || 'all'; SECTORS = !!j.secteur; if (j.secteur) HALL = j.secteur;
+      ROLE = j.role || 'all'; SECTORS = !!j.secteur; SLOTS = !!j.creneaux; if (j.secteur) HALL = j.secteur;
       if ((!SECTORS && HALL !== 'LP') || (ROLE === 'all' && SECTORS && j.secteur !== asked)) { const nm = HALLS[asked]; HALL = 'LP'; setHall(); return viewError(`Le script Google n'est pas encore à jour : il ne connaît pas l'écran « ${nm} ». Colle la nouvelle version du script et redéploie-le (nouvelle version du même déploiement), puis réessaie.`); }
       if (ROLE === 'all') localStorage.setItem('hm-hall', HALL);
       load(j.rows); hash = j.hash; setHall();
@@ -669,7 +694,7 @@
     const live = items.filter((it, i) => st[i].f === 'live');
     const known = live.reduce((a, it) => a + (Number(it.dur) || (it.k === 'Vidéo' ? 0 : 15)), 0);
     const urgLive = live.filter(it => it.k === 'Annonce' && it.urgent);
-    $('sum').textContent = urgLive.length ? `Les ${live.length - urgLive.length} autres diapos reprendront à la fin de l'urgence.` : live.length ? `${live.length} diapo${live.length > 1 ? 's' : ''} à l'écran · un tour dure environ ${fmtDur(known)}${live.some(it => it.k === 'Vidéo' && !Number(it.dur)) ? ' (+ les vidéos jusqu\'à la fin)' : ''}.` : "Aucune diapo à l'écran : la TV affiche ton Genially de secours.";
+    $('sum').textContent = urgLive.length ? `Les ${live.length - urgLive.length} autres diapos reprendront à la fin de l'urgence.` : live.length ? `${live.length} diapo${live.length > 1 ? 's' : ''} à l'écran · un tour dure environ ${fmtDur(known)}${live.some(it => it.k === 'Vidéo' && !Number(it.dur)) ? ' (+ les vidéos jusqu\'à la fin)' : ''}.` : "Aucune diapo à l'écran : la TV affiche la météo.";
     const urg = items.filter((it, i) => st[i].f === 'live' && it.k === 'Annonce' && it.urgent);
     $('urgbar').innerHTML = urg.length ? `<div class="urgbar"><b>🚨 Mode urgence : l'écran n'affiche que ${urg.length > 1 ? 'les annonces urgentes' : '« ' + esc(urg[0].title || urg[0].text.slice(0, 40)) + ' »'}.</b><button class="btn" id="endurg">Terminer l'urgence</button></div>` : '';
     if (urg.length) $('endurg').onclick = () => { urg.forEach(it => it.active = false); render(); save(); };
@@ -706,7 +731,7 @@
       ${thumbHTML(it, num)}
       <div class="info">
         <div class="tt">${title ? esc(title) : `<span class="none">${it.url ? esc(host(it.url)) : 'Sans titre'}</span>`}</div>
-        <div class="meta"><span>${t.ico || ''} ${esc(it.k)}</span><span>⏱ ${it.dur ? fmtDur(Number(it.dur)) : (it.k === 'Vidéo' ? "jusqu'à la fin" : '15 s')}</span>${dates ? `<span>${dates}</span>` : ''}${SECTORS && it.sector === ETAB ? '<span class="badge etab" title="Diffusée sur tous les écrans">🏫 Tout l\'établissement</span>' : ''}<span class="badge ${s.c}">${esc(s.t)}</span></div>
+        <div class="meta"><span>${t.ico || ''} ${esc(it.k)}</span><span>⏱ ${it.dur ? fmtDur(Number(it.dur)) : (it.k === 'Vidéo' ? "jusqu'à la fin" : '15 s')}</span>${dates ? `<span>${dates}</span>` : ''}${slotText(it) ? `<span>${esc(slotText(it))}</span>` : ''}${SECTORS && it.sector === ETAB ? '<span class="badge etab" title="Diffusée sur tous les écrans">🏫 Tout l\'établissement</span>' : ''}<span class="badge ${s.c}">${esc(s.t)}</span></div>
       </div>
       <div class="acts">
         <label class="switch" title="Diffuser ou non"><input type="checkbox" ${it.active ? 'checked' : ''}><span></span></label>
@@ -720,7 +745,7 @@
       const a = b.dataset.a;
       if (a === 'edit') editor(it);
       if (a === 'dup') { const c = Object.assign({}, it, { _id: ++uid, row: null, active:false, title: it.title ? it.title + ' (copie)' : '' }); items.splice(i + 1, 0, c); render(); }
-      if (a === 'del' && confirm(`Supprimer « ${title || it.k} » ?\n(Rien n'est effacé tant que tu n'as pas cliqué « Enregistrer ».)`)) { items.splice(i, 1); render(); }
+      if (a === 'del' && confirm(`Supprimer « ${title || it.k} » ?\n(Rien n'est effacé tant que tu n'as pas cliqué « Enregistrer ».${SLOTS && it.k === 'Image' && /drive\.google/.test(it.url || '') ? "\nSi l'image a été déposée par l'appli et ne sert à aucune autre diapo, elle partira dans la corbeille du Drive (récupérable 30 jours)." : ''})`)) { items.splice(i, 1); render(); }
       if (a === 'up' || a === 'down') move(i, a === 'up' ? -1 : 1);
     });
     el.querySelector('.info').ondblclick = () => editor(it);
@@ -753,7 +778,7 @@
     }
   }
   async function save() {
-    const rows = items.map(it => ({ row: it.row ?? null, type: it.k === 'Annonce' && it.urgent ? 'Annonce urgente' : it.k, title: it.title || '', text: it.text || '', url: it.url || '', dur: it.dur === '' || it.dur == null ? '' : Number(it.dur), start: it.start || '', end: it.end || '', active: !!it.active, by: it.by || '', sector: it.sector || HALL }));
+    const rows = items.map(it => ({ row: it.row ?? null, type: it.k === 'Annonce' && it.urgent ? 'Annonce urgente' : it.k, title: it.title || '', text: it.text || '', url: it.url || '', dur: it.dur === '' || it.dur == null ? '' : Number(it.dur), start: it.start || '', end: it.end || '', active: !!it.active, by: it.by || '', sector: it.sector || HALL, days: it.days || '', hours: it.hours || '' }));
     try {
       const j = await api('save', { rows, hash });
       load(j.rows); hash = j.hash; render();
@@ -767,7 +792,7 @@
   // ---------- Fenêtre d'édition (gestion) et formulaire (collègues) ----------
   function fieldsHTML(d, propose) {
     const t = T[d.k];
-    const typeBtns = TYPES.filter(x => !propose || !x.auto).map(x => `<button type="button" data-k="${x.k}" class="${x.k === d.k ? 'on' : ''}"><span>${x.ico}</span>${x.label}</button>`).join('');
+    const typeBtns = TYPES.filter(x => (!propose || !x.auto) && (!x.hidden || x.k === d.k)).map(x => `<button type="button" data-k="${x.k}" class="${x.k === d.k ? 'on' : ''}"><span>${x.ico}</span>${x.label}</button>`).join('');
     const titleLabel = t.title === 'big' ? 'Grand titre' : t.title === 'bar' ? 'Titre <span class="muted">(bandeau en haut de l\'écran ; vide = plein écran)</span>' : 'Titre <span class="muted">(pour t\'y retrouver, pas affiché)</span>';
     const urlLabel = { 'Image':"Lien de l'image", 'Vidéo':'Lien de la vidéo', 'YouTube':'Lien YouTube', 'Page web':'Adresse de la page', 'Genially':'Lien de partage du Genially' }[d.k];
     const urlHint = { 'Image':'Ou dépose un fichier juste en dessous (image ou PDF) : il est rangé dans le Drive et partagé tout seul. Un PDF de plusieurs pages donne une diapo par page.', 'Vidéo':'Lien Google Drive partagé « Tous les utilisateurs disposant du lien », ou fichier .mp4. YouTube (même non répertorié) est plus fiable.', 'YouTube':'Une vidéo ou un direct (ex. France Info). La pub est réduite au minimum.', 'Page web':'Certaines pages refusent de s\'afficher dans un autre site : vérifie l\'aperçu.', 'Genially':'Bouton « Partager » du Genially, puis « Lien ».' }[d.k];
@@ -821,7 +846,11 @@
         <div><label class="f" for="fDur">Durée <span class="muted">(s)</span></label><input class="t" id="fDur" type="number" min="3" max="3600" value="${esc(d.dur)}" placeholder="${d.k === 'Vidéo' ? 'jusqu\'à la fin' : '15'}"></div>
         <div><label class="f" for="fStart">Début <span class="muted">(facultatif)</span></label><input class="t" id="fStart" type="date" value="${esc(d.start)}"></div>
         <div><label class="f" for="fEnd">Fin <span class="muted">(facultatif)</span></label><input class="t" id="fEnd" type="date" value="${esc(d.end)}"></div>
-      </div>`;
+      </div>
+      ${!propose && (SLOTS || DEMO) && !t.auto ? (() => { const dd = daysOf(d.days), hr = hoursOf(d.hours) || ['', ''], all = !dd.length || dd.length === 7;
+        return `<div class="slot"><b>🗓️ Jours et heures de diffusion</b> <span class="muted">(facultatif : rien de coché = tous les jours, toute la journée)</span>
+        <div class="days" id="fDays">${JOURS.map((j, i) => `<button type="button" data-j="${j}" class="${!all && dd.includes(j) ? 'on' : ''}" title="${j}">${JOUR_INI[i]}</button>`).join('')}</div>
+        <div class="hrs">De <input class="t" id="fH1" type="time" value="${hr[0]}"> à <input class="t" id="fH2" type="time" value="${hr[1]}"> <button type="button" class="btn ghost" id="fSlotClr">Effacer</button></div></div>`; })() : ''}`;
   }
   // Où passe la diapo : ce hall seulement, ou les deux halls
   function sectorHTML(d, propose) {
@@ -850,6 +879,13 @@
     if (root.querySelector('#fUrg')) d.urgent = root.querySelector('#fUrg').checked;
     d.dur = v('fDur') ? Math.max(3, Math.round(Number(v('fDur')))) : '';
     d.start = v('fStart') || ''; d.end = v('fEnd') || '';
+    const dz = root.querySelector('#fDays');
+    if (dz) {
+      const on = [...dz.querySelectorAll('button.on')].map(b => b.dataset.j);
+      d.days = on.length && on.length < 7 ? on.join(',') : '';
+      const a = v('fH1'), b = v('fH2');
+      d.hours = a && b ? a + '-' + b : (a || b) ? 'incomplet' : '';
+    }
     return d;
   }
   function check(d) {
@@ -859,6 +895,8 @@
     if (d.k === 'YouTube' && !/youtu\.?be/.test(d.url)) return "Ce n'est pas un lien YouTube.";
     if (t.text && !d.title && !d.text) return "Écris au moins un titre ou un texte.";
     if (d.start && d.end && d.end < d.start) return 'La date de fin est avant la date de début.';
+    if (d.hours === 'incomplet') return "Mets l'heure de début et l'heure de fin (ou aucune des deux).";
+    if (d.hours && d.hours.slice(0, 5) === d.hours.slice(6)) return "L'heure de fin doit être différente de l'heure de début.";
     return '';
   }
   function preview(el, d) {
@@ -880,6 +918,8 @@
   // Relie les champs du formulaire à l'aperçu et à l'envoi d'images
   function wire(root, d, propose, rerender) {
     root.querySelector('#fUrg')?.addEventListener('change', () => { readForm(root, d); preview(root.querySelector('.pv'), d); });
+    root.querySelectorAll('#fDays button').forEach(b => b.onclick = () => b.classList.toggle('on'));
+    if (root.querySelector('#fSlotClr')) root.querySelector('#fSlotClr').onclick = () => { root.querySelectorAll('#fDays button').forEach(b => b.classList.remove('on')); root.querySelector('#fH1').value = ''; root.querySelector('#fH2').value = ''; };
     root.querySelectorAll('.types button').forEach(b => b.onclick = () => { readForm(root, d); d.k = b.dataset.k; rerender(); });
     const ed = root.querySelector('#fText');
     if (ed) {

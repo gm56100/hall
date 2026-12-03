@@ -42,6 +42,8 @@ const COLS = [
   ['active', 'Actif',      h => h.includes('actif') || h.includes('valid')],
   ['by',     'Proposé par',h => h.includes('propos')],
   ['sector', 'Secteur',    h => h.includes('secteur')],
+  ['days',   'Jours',      h => h.startsWith('jour')],            // « lun,mer,ven » ; vide = tous les jours
+  ['hours',  'Heures',     h => h.startsWith('heure')],           // « 08:00-10:00 » ; vide = toute la journée
 ];
 
 // ---------- Secteurs : LP (hall Mexique), LEGT (hall Japon), COLLEGE (hall Canada), SELF (selfs), Établissement (tous) ----------
@@ -86,7 +88,7 @@ function doGet(e) {
   }
   // ?action=viesco&secteur=LEGT : la liste des élèves attendus à la vie scolaire (affichée dans le hall)
   if (e && e.parameter && e.parameter.action === 'viesco') return out_(Object.assign({ ok: true }, getVS_(hallOf_(e.parameter.secteur))));
-  return out_({ ok: true, app: 'hall-mexique', version: 5, secteurs: true, halls: ['LP', 'LEGT', 'COLLEGE', 'SELF'] });
+  return out_({ ok: true, app: 'hall-mexique', version: 6, secteurs: true, creneaux: true, halls: ['LP', 'LEGT', 'COLLEGE', 'SELF'] });
 }
 
 function doPost(e) {
@@ -184,15 +186,30 @@ function read_(hall) {
       start: fmtDate_(g(r, 'start')), end: fmtDate_(g(r, 'end')),
       active: C.active < 0 ? true : (g(r, 'active') === true || /^(true|vrai|oui|x|1)$/i.test(String(g(r, 'active')))),
       by: String(g(r, 'by') || ''), sector,
+      days: String(g(r, 'days') || ''), hours: hoursStr_(g(r, 'hours')),
     });
   });
-  return { rows, hash: hash_(vals), sheet: sh.getName() };
+  return { rows, hash: hash_(vals), sheet: sh.getName(), creneaux: true };
 }
 
 // ---------- Écriture ----------
 function toDate_(s) {
   const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? new Date(+m[1], +m[2] - 1, +m[3]) : '';
+}
+// Jours : « lun,mar,mer,jeu,ven,sam,dim » (ordre de la semaine, sans doublon) ; vide = tous les jours
+const JOURS_ = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'];
+function daysStr_(v) {
+  const n = norm_(v), d = JOURS_.filter(j => n.includes(j));
+  return d.length === 7 ? '' : d.join(',');
+}
+// Heures : « 08:00-10:00 » ; vide = toute la journée
+function hoursStr_(v) {
+  if (v instanceof Date) return '';
+  const m = String(v || '').match(/(\d{1,2})[:h](\d{2})?\s*[-–à]\s*(\d{1,2})[:h]?(\d{2})?/);
+  if (!m) return '';
+  const f = (h, mi) => ('0' + Math.min(+h, 24)).slice(-2) + ':' + ('0' + (+mi || 0)).slice(-2);
+  return f(m[1], m[2]) + '-' + f(m[3], m[4]);
 }
 function fill_(base, C, it) {
   const set = (k, v) => { if (C[k] >= 0) base[C[k]] = v; };
@@ -206,6 +223,8 @@ function fill_(base, C, it) {
   set('active', !!it.active);
   if (it.by != null) set('by', String(it.by || ''));
   if (it.sector != null) set('sector', sectorOf_(it.sector));
+  if (it.days != null) set('days', daysStr_(it.days));
+  if (it.hours != null) set('hours', hoursStr_(it.hours));
   return base;
 }
 // items : toutes les diapos du hall (son secteur + Établissement), dans l'ordre voulu.
@@ -235,7 +254,9 @@ function save_(items, hash, hall, role) {
     else if (queue.length) rows.push(queue.shift());
   }
   rows.push(...queue);
+  const gone = C.url >= 0 ? cur.filter(r => filled(r) && mine(r)).map(r => String(r[C.url] || '')) : [];
   write_(sh, C, width, rows, cur.length);
+  trashUnused_(gone, C.url >= 0 ? rows.map(r => String(r[C.url] || '')) : []);
   return out_(Object.assign({ ok: true, role, secteur: hall }, read_(hall)));
 }
 function write_(sh, C, width, rows, oldCount) {
@@ -246,6 +267,26 @@ function write_(sh, C, width, rows, oldCount) {
   if (C.active >= 0) sh.getRange(2, C.active + 1, rows.length, 1).insertCheckboxes();
   sh.getRange(2, 1, rows.length, width).setValues(rows);
   for (const k of ['start', 'end']) if (C[k] >= 0) sh.getRange(2, C[k] + 1, rows.length, 1).setNumberFormat('dd/MM/yyyy');
+  for (const k of ['days', 'hours']) if (C[k] >= 0) sh.getRange(2, C[k] + 1, rows.length, 1).setNumberFormat('@');
+}
+// Images déposées par l'appli (dossier DOSSIER_IMAGES) qui ne servent plus à aucune diapo : mises à la corbeille du Drive
+// (récupérables 30 jours). Les images venues d'ailleurs (autre dossier, autre propriétaire, autre site) ne sont jamais touchées.
+function driveId_(url) {
+  const m = String(url || '').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=|thumbnail\?(?:[^#]*&)?id=)([\w-]{20,})/);
+  return m ? m[1] : '';
+}
+function trashUnused_(oldUrls, newUrls) {
+  const keep = new Set(newUrls.map(driveId_).filter(Boolean));
+  const ids = [...new Set(oldUrls.map(driveId_).filter(id => id && !keep.has(id)))];
+  for (const id of ids) {
+    try {
+      const f = DriveApp.getFileById(id);
+      if (f.isTrashed() || f.getOwner().getEmail() !== Session.getEffectiveUser().getEmail()) continue;
+      let inFolder = false;
+      for (const it = f.getParents(); it.hasNext();) if (it.next().getName() === DOSSIER_IMAGES) inFolder = true;
+      if (inFolder) f.setTrashed(true);
+    } catch (err) {}   // fichier introuvable ou pas à nous : on laisse
+  }
 }
 function propose_(it) {
   const sh = sheet_();
