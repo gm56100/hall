@@ -68,6 +68,23 @@
   .rte .tb .sw { width:20px; min-width:20px; height:20px; border-radius:50%; padding:0; margin:0 2px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.15); }
   .rte .ed { min-height:110px; max-height:300px; overflow:auto; padding:10px 12px; outline:none; line-height:1.45; }
   .rte .ed:empty::before { content:attr(data-ph); color:#9a9aab; }
+  .rte { position:relative; }
+  .rte .tb .sw.sq { border-radius:4px; } .rte .tb .tbl { font-size:15px; margin-left:2px; }
+  .rte .tbsel { max-width:120px; height:30px; border:1px solid #d5d8e0; border-radius:7px; background:#fff; font:inherit; font-size:13px; padding:0 4px; }
+  .rte .ed font[color="#ffffff"], .rte .ed .c-blanc { background:#8a93a5; }
+  .rte .emo { position:absolute; z-index:5; left:6px; right:6px; top:auto; background:#fff; border:1px solid var(--line); border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.18); padding:6px; }
+  .rte .emotabs { display:flex; gap:2px; flex-wrap:wrap; border-bottom:1px solid var(--line); padding-bottom:4px; margin-bottom:4px; }
+  .rte .emotabs button { border:0; background:none; border-radius:6px; padding:4px 8px; cursor:pointer; font-size:13px; }
+  .rte .emotabs button.on { background:#e8eefb; font-weight:700; }
+  .rte .emogrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(34px,1fr)); max-height:170px; overflow:auto; }
+  .rte .emogrid button { border:0; background:none; font-size:22px; height:36px; border-radius:6px; cursor:pointer; }
+  .rte .emogrid button:hover { background:#f0f2f6; }
+  .temo { display:flex; gap:6px; } .temo input { flex:1; } .temo button { border:1px solid #cfd2dc; background:#fff; border-radius:10px; font-size:18px; width:44px; cursor:pointer; }
+  .rt s { text-decoration:line-through; } .rt h2 { font-size:1.3em; margin:.2em 0; } .rt .al-c { text-align:center; } .rt .al-r { text-align:right; }
+  .rt .s-huge { font-size:2em; } .rt .c-orange { color:#ff7a00; } .rt .c-violet { color:#7b2cbf; } .rt .c-gris { color:#6b6b7b; } .rt .c-blanc { color:#fff; }
+  .rt .h-jaune { background:#fff176; } .rt .h-vert { background:#b9f6ca; } .rt .h-rose { background:#ffc1e3; } .rt .h-bleu { background:#bde0ff; }
+  .rt [class*="h-"] { padding:0 .15em; border-radius:.2em; -webkit-box-decoration-break:clone; box-decoration-break:clone; color:#1d1d2b; }
+  .rt .ff-serif { font-family:Georgia, serif; } .rt .ff-hand { font-family:"Comic Sans MS", "Segoe Print", cursive; } .rt .ff-mono { font-family:"Courier New", monospace; } .rt .ff-cond { font-family:"Arial Narrow", "Roboto Condensed", sans-serif; }
   .rt b { font-weight:800; } .rt ul, .rt ol { margin:.2em 0; padding-left:1.3em; }
   .rt .s-big { font-size:1.4em; } .rt .s-small { font-size:.75em; }
   .rt .c-magenta { color:#e6007e; } .rt .c-jaune { color:#f9b000; } .rt .c-vert { color:#5a8f00; } .rt .c-bleu { color:#0069b4; } .rt .c-rouge { color:#c4141c; } .rt .c-noir { color:#1d1d2b; }
@@ -121,6 +138,9 @@
   .pv .ann.f-nuit { background:#0f1b2d; color:#fff; } .pv .ann.f-nuit h3 { color:#f9b000; }
   .pv .ann.f-bleu { background:#0069b4; color:#fff; } .pv .ann.f-magenta { background:#e6007e; color:#fff; } .pv .ann.f-degrade { background:linear-gradient(135deg,#0069b4,#e6007e); color:#fff; }
   .pv .ann:is(.f-bleu,.f-magenta,.f-degrade) h3 { color:#fff; } .pv .ann.f-jaune { background:#f9b000; } .pv .ann.f-vert { background:#95c11f; } .pv .ann:is(.f-jaune,.f-vert) h3 { color:#0f1b2d; }
+  .pv .ann.t-petit .rt { font-size:clamp(8px,1.9vw,15px); } .pv .ann.t-grand .rt { font-size:clamp(12px,3vw,25px); } .pv .ann.t-tresgrand .rt { font-size:clamp(14px,3.8vw,32px); }
+  .pv .ann.al-centre { align-items:center; text-align:center; }
+  .pv .ann.tc-magenta h3 { color:#e6007e; } .pv .ann.tc-bleu h3 { color:#0069b4; } .pv .ann.tc-jaune h3 { color:#f9b000; } .pv .ann.tc-vert h3 { color:#5a8f00; } .pv .ann.tc-noir h3 { color:#1d1d2b; } .pv .ann.tc-blanc h3 { color:#fff; }
   .pv .ann.urg { background:#b3121b; color:#fff; } .pv .ann.urg h3 { color:#fff; } .pv .ann.urg h3::before { content:"⚠ "; }
   .pv .ann.urg::before { background:repeating-linear-gradient(45deg,#ffd400 0 8px,#111 8px 16px); }
   .check { display:flex; gap:10px; align-items:flex-start; margin-top:14px; padding:10px 12px; border-radius:10px; background:#fdecec; color:#7a1016; cursor:pointer; }
@@ -248,7 +268,19 @@
   // Options des cartes (rangées dans la colonne Lien : « opt:fond=bleu;anim=zoom »)
   const OPT_FOND = { blanc:'Blanc (par défaut)', nuit:'Bleu nuit', bleu:'Bleu', magenta:'Magenta', jaune:'Jaune', vert:'Vert', degrade:'Dégradé bleu → magenta' };
   const OPT_ANIM = { aucune:'Aucune', aleatoire:'Au hasard', glisse:'Glisse', zoom:'Zoom', rebond:'Rebond', lignes:'Ligne par ligne' };
+  const OPT_TAILLE = { normal:'Normale', petit:'Petite', grand:'Grande', tresgrand:'Très grande' };
+  const OPT_ALIGN = { gauche:'À gauche', centre:'Centré' };
+  const OPT_TCOL = { auto:'Automatique', magenta:'Magenta', bleu:'Bleu', jaune:'Jaune', vert:'Vert', noir:'Noir', blanc:'Blanc' };
+  const OPT_DEF = { fond:'blanc', anim:'aucune', taille:'normal', align:'gauche', tcol:'auto' };
   const OPT_ANNIV = { aleatoire:'Au hasard (change à chaque passage)', confettis:'🎊 Confettis', ballons:'🎈 Ballons', feux:"🎆 Feux d'artifice", etoiles:'✨ Ciel étoilé', cadeaux:'🎁 Cadeaux qui s\'envolent' };
+  const EMOJIS = {
+    '😀 Smileys': '😀😃😄😁😆😅😂🙂😉😊😍🤩😎🤓🧐🤔😮😱😢😭😡🥳😴🤗👍👎👏🙌👋✌️🤞💪🙏👀',
+    '🏫 École': '🏫📚📖✏️🖊️📝📐📏🎒🧮🔬🧪🔭💻🖥️📊📈🗂️📅📆⏰⌛🎓🏆🥇🥈🥉📣📢🔔🗣️💡❓❗🍽️🚌',
+    '⚽ Loisirs': '⚽🏀🏐🏉🎾🏓🏸⛹️🏃🚴🏊🤸🧗🎭🎨🎬📸🎤🎧🎵🎶🎸🎹🥁🎺🎮♟️🎲🧩📚🌍✈️',
+    '🎉 Fêtes': '🎉🎊🎈🎁🎂🧁🍰🎄🎅⛄🎃👻🦇❤️💖💝🐣🐰🥚🍀☘️🎆🎇✨🌟⭐🥂🥞🎭👑',
+    '🌤️ Nature': '☀️🌤️⛅☁️🌧️⛈️❄️🌈🌊🌸🌼🌻🌷🍁🍂🌳🌱🐶🐱🦊🐻🐼🦁🐸🐝🦋🐬🍎🍕🍔🍫☕🥤',
+    '✅ Symboles': '✅❌⚠️🚫⛔📵🚭♻️➡️⬅️⬆️⬇️🔴🟠🟡🟢🔵🟣⚫⚪💙💚💛🧡💜📍📌🔗🆕🆓ℹ️🔝💯',
+  };
   const optOf = (d) => { const o = {}; if (/^opt:/i.test(d.url || '')) d.url.slice(4).split(';').forEach(kv => { const [k, v] = kv.split('='); if (k && v) o[k] = v; }); return o; };
   const optStr = (o) => { const e = Object.entries(o).filter(([, v]) => v); return e.length ? 'opt:' + e.map(([k, v]) => k + '=' + v).join(';') : ''; };
   const sel = (id, opts, cur) => `<select class="t" id="${id}">${Object.entries(opts).map(([k, l]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
@@ -358,20 +390,25 @@
   }
 
   // ---------- Texte enrichi des annonces (même règles que le diffuseur) ----------
-  const RT_COLORS = { magenta:'#e6007e', jaune:'#f9b000', vert:'#5a8f00', bleu:'#0069b4', rouge:'#c4141c', noir:'#1d1d2b' };
-  function nearestColor(css) {
+  const RT_COLORS = { magenta:'#e6007e', jaune:'#f9b000', vert:'#5a8f00', bleu:'#0069b4', rouge:'#c4141c', orange:'#ff7a00', violet:'#7b2cbf', gris:'#6b6b7b', noir:'#1d1d2b', blanc:'#ffffff' };
+  const RT_HILITE = { jaune:'#fff176', vert:'#b9f6ca', rose:'#ffc1e3', bleu:'#bde0ff' };
+  const RT_FONTS = { serif:'Georgia, serif', hand:'"Comic Sans MS", "Segoe Print", cursive', mono:'"Courier New", monospace', cond:'"Arial Narrow", "Roboto Condensed", sans-serif-condensed, sans-serif' };
+  function nearestOf(pal, css) {
     const m = String(css || '').match(/^#?([0-9a-f]{6})$/i) || [], r = String(css || '').match(/rgba?\((\d+)\D+(\d+)\D+(\d+)/);
     const rgb = m[1] ? [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16)) : r ? [r[1], r[2], r[3]].map(Number) : null;
     if (!rgb) return '';
     let best = '', bd = 1e9;
-    for (const [n, h] of Object.entries(RT_COLORS)) { const c = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)); const dd = c.reduce((a, v, i) => a + (v - rgb[i]) ** 2, 0); if (dd < bd) { bd = dd; best = n; } }
-    return best === 'noir' ? '' : best;
+    for (const [n, h] of Object.entries(pal)) { const c = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)); const dd = c.reduce((a, v, i) => a + (v - rgb[i]) ** 2, 0); if (dd < bd) { bd = dd; best = n; } }
+    return best;
   }
-  // Garde seulement gras, italique, souligné, couleurs et tailles de l'école, listes et retours à la ligne
+  const nearestColor = (css) => { const c = nearestOf(RT_COLORS, css); return c === 'noir' ? '' : c; };
+  const RT_CLASS = /^(c-(magenta|jaune|vert|bleu|rouge|orange|violet|gris|noir|blanc)|s-(huge|big|small)|h-(jaune|vert|rose|bleu)|ff-(serif|hand|mono|cond)|al-(c|r))$/;
+  // Garde seulement la mise en forme autorisée : gras, italique, souligné, barré, couleurs, surligneur, tailles, polices, alignement, listes, sous-titres, emojis
   function richText(src) {
     src = String(src || '');
     if (!/<[a-z][^>]*>/i.test(src)) return esc(src).replace(/\n/g, '<br>');
     const t = document.createElement('template'); t.innerHTML = src;
+    const align = (n) => { const a = (n.style?.textAlign || n.getAttribute('align') || '').toLowerCase(); return a === 'center' ? 'al-c' : a === 'right' ? 'al-r' : [...n.classList].find(c => /^al-(c|r)$/.test(c)) || ''; };
     const walk = (node) => { let out = ''; for (const n of node.childNodes) {
       if (n.nodeType === 3) { out += esc(n.nodeValue); continue; }
       if (n.nodeType !== 1) continue;
@@ -380,14 +417,18 @@
       else if (tag === 'B' || tag === 'STRONG') out += inner ? `<b>${inner}</b>` : '';
       else if (tag === 'I' || tag === 'EM') out += inner ? `<i>${inner}</i>` : '';
       else if (tag === 'U') out += inner ? `<u>${inner}</u>` : '';
+      else if (tag === 'S' || tag === 'STRIKE' || tag === 'DEL') out += inner ? `<s>${inner}</s>` : '';
       else if (tag === 'UL' || tag === 'OL') out += `<${tag.toLowerCase()}>${inner}</${tag.toLowerCase()}>`;
       else if (tag === 'LI') out += `<li>${inner}</li>`;
-      else if (tag === 'DIV' || tag === 'P') out += `<div>${inner || '<br>'}</div>`;
+      else if (/^H[1-6]$/.test(tag)) { const a = align(n); out += `<h2${a ? ` class="${a}"` : ''}>${inner || '<br>'}</h2>`; }
+      else if (tag === 'DIV' || tag === 'P') { const a = align(n); out += `<div${a ? ` class="${a}"` : ''}>${inner || '<br>'}</div>`; }
       else if (tag === 'SPAN' || tag === 'FONT') {
-        const cls = [];
-        const known = [...n.classList].filter(c => /^(c-(magenta|jaune|vert|bleu|rouge|noir)|s-(big|small))$/.test(c)); cls.push(...known);
+        const cls = [...n.classList].filter(c => RT_CLASS.test(c));
         const col = nearestColor(n.getAttribute('color') || n.style.color); if (col && !cls.some(c => c.startsWith('c-'))) cls.push('c-' + col);
-        const sz = Number(n.getAttribute('size')); if (sz >= 5) cls.push('s-big'); else if (sz && sz <= 2) cls.push('s-small');
+        const bg = n.style.backgroundColor; if (bg && !/transparent|rgba\(0, 0, 0, 0\)/.test(bg) && !cls.some(c => c.startsWith('h-'))) cls.push('h-' + nearestOf(RT_HILITE, bg));
+        const sz = Number(n.getAttribute('size')); if (sz >= 7) cls.push('s-huge'); else if (sz >= 5) cls.push('s-big'); else if (sz && sz <= 2) cls.push('s-small');
+        const face = (n.getAttribute('face') || n.style.fontFamily || '').toLowerCase();
+        if (face && !cls.some(c => c.startsWith('ff-'))) { const f = /georgia|serif/.test(face) && !/sans/.test(face) ? 'serif' : /comic|print|cursive|hand/.test(face) ? 'hand' : /courier|mono/.test(face) ? 'mono' : /narrow|condensed/.test(face) ? 'cond' : ''; if (f) cls.push('ff-' + f); }
         out += cls.length && inner ? `<span class="${[...new Set(cls)].join(' ')}">${inner}</span>` : inner;
       } else out += inner;
     } return out; };
@@ -397,7 +438,7 @@
   // Valeur à enregistrer : texte simple s'il n'y a pas de mise en forme, sinon le HTML nettoyé
   function editorValue(ed) {
     const html = richText(ed.innerHTML).replace(/(<br>|<div><br><\/div>)+$/g, '').trim();
-    return /<(b|i|u|span|ul|ol)\b/.test(html) ? html : ed.innerText.replace(/\n{3,}/g, '\n\n').trim();
+    return /<(b|i|u|s|span|ul|ol|h2)\b|class="al-/.test(html) ? html : ed.innerText.replace(/\n{3,}/g, '\n\n').trim();
   }
 
   // ---------- Installer l'appli sur l'ordinateur ----------
@@ -696,24 +737,44 @@
     return `
       <div class="types">${typeBtns}</div>
       ${t.auto ? `<p class="hint" style="margin-top:14px">${d.k === 'Météo' ? 'La météo de Lorient (maintenant + 5 jours) est générée toute seule, avec un décor animé selon le temps (pluie, neige, nuages, soleil, orage, brouillard).' : d.k === 'Radar' ? 'La carte de la pluie sur la Bretagne (radar des 80 dernières minutes, en animation) est générée toute seule. Elle ne passe pas quand il ne pleut pas et que rien n\'est prévu ce jour-là.' : d.k === 'Vie scolaire' ? 'La liste des élèves est tenue par la vie scolaire sur <a href="vie-scolaire.html" target="_blank">sa page</a>. La diapo passe toutes les 2 diapos, seulement quand la liste n\'est pas vide (elle se vide chaque nuit). Ici, tu peux changer le titre, la durée, ou la désactiver.' : 'Les anniversaires du jour (et du week-end le vendredi) sont générés tout seuls, seulement les jours où il y en a. Désactive cette diapo pour ne plus les afficher.'}</p>` : ''}
-      ${!t.auto || !propose ? `<label class="f" for="fTitle">${titleLabel}</label><input class="t" id="fTitle" value="${esc(d.title)}" maxlength="120">` : ''}
+      ${!t.auto || !propose ? `<label class="f" for="fTitle">${titleLabel}</label><div class="temo"><input class="t" id="fTitle" value="${esc(d.title)}" maxlength="120">${t.text ? '<button type="button" id="tEmo" title="Ajouter un emoji au titre">😀</button>' : ''}</div>` : ''}
       ${t.text ? `<label class="f">Texte <span class="muted">(sélectionne un mot puis choisis la mise en forme)</span></label>
         <div class="rte"><div class="tb">
           <button type="button" data-c="bold" title="Gras (Ctrl/Cmd+B)"><b>G</b></button>
           <button type="button" data-c="italic" title="Italique (Ctrl/Cmd+I)"><i>I</i></button>
           <button type="button" data-c="underline" title="Souligné (Ctrl/Cmd+U)"><u>S</u></button>
+          <button type="button" data-c="strikeThrough" title="Barré"><s>ab</s></button>
           <span class="sep"></span>
+          <select class="tbsel" id="tbFont" title="Police"><option value="">Police</option><option value="system-ui">Normale</option><option value="serif" style="font-family:Georgia,serif">Élégante</option><option value="hand" style="font-family:'Comic Sans MS',cursive">Manuscrite</option><option value="mono" style="font-family:'Courier New',monospace">Machine à écrire</option><option value="cond" style="font-family:'Arial Narrow',sans-serif">Étroite</option></select>
+          <button type="button" data-c="fontSize" data-v="7" title="Très grand" style="font-weight:800">A++</button>
           <button type="button" data-c="fontSize" data-v="6" title="Plus grand" style="font-weight:700">A+</button>
           <button type="button" data-c="fontSize" data-v="3" title="Taille normale">A</button>
           <button type="button" data-c="fontSize" data-v="2" title="Plus petit" style="font-size:12px">A−</button>
           <span class="sep"></span>
-          ${Object.entries(RT_COLORS).map(([n, c]) => `<button type="button" class="sw" data-c="foreColor" data-v="${c}" title="${n}" style="background:${c}"></button>`).join('')}
+          ${Object.entries(RT_COLORS).map(([n, c]) => `<button type="button" class="sw" data-c="foreColor" data-v="${c}" title="Texte ${n}" style="background:${c}"></button>`).join('')}
+          <span class="sep"></span>
+          <span class="tbl" title="Surligneur">🖍️</span>${Object.entries(RT_HILITE).map(([n, c]) => `<button type="button" class="sw sq" data-c="hiliteColor" data-v="${c}" title="Surligner en ${n}" style="background:${c}"></button>`).join('')}
+          <span class="sep"></span>
+          <button type="button" data-c="justifyLeft" title="Aligner à gauche">⇤</button>
+          <button type="button" data-c="justifyCenter" title="Centrer">↔</button>
+          <button type="button" data-c="justifyRight" title="Aligner à droite">⇥</button>
           <span class="sep"></span>
           <button type="button" data-c="insertUnorderedList" title="Liste à puces">• Liste</button>
-          <button type="button" data-c="removeFormat" title="Enlever la mise en forme">⌫</button>
-        </div><div class="ed rt" id="fText" contenteditable="true" data-ph="Le texte de l'annonce…">${richText(d.text)}</div></div>` : ''}
+          <button type="button" data-c="insertOrderedList" title="Liste numérotée">1. Liste</button>
+          <button type="button" data-c="formatBlock" data-v="h2" title="Transformer la ligne en sous-titre" style="font-weight:800">Sous-titre</button>
+          <button type="button" data-c="formatBlock" data-v="div" title="Ligne normale">¶</button>
+          <span class="sep"></span>
+          <button type="button" data-x="emoji" title="Emojis (ou Ctrl+Cmd+Espace sur Mac, touche Windows + . sur PC)">😀</button>
+          <button type="button" data-c="undo" title="Annuler (Ctrl/Cmd+Z)">↩︎</button>
+          <button type="button" data-c="redo" title="Rétablir">↪︎</button>
+          <button type="button" data-c="removeFormat" title="Enlever la mise en forme de la sélection">⌫</button>
+        </div><div class="emo" id="emo" hidden><div class="emotabs">${Object.keys(EMOJIS).map((k, i) => `<button type="button" data-t="${i}" class="${i ? '' : 'on'}">${k}</button>`).join('')}</div>
+          ${Object.values(EMOJIS).map((l, i) => `<div class="emogrid" data-g="${i}"${i ? ' hidden' : ''}>${[...new Intl.Segmenter().segment(l)].map(x => x.segment).filter(x => x.trim()).map(e => `<button type="button" data-e="${e}">${e}</button>`).join('')}</div>`).join('')}</div><div class="ed rt" id="fText" contenteditable="true" data-ph="Le texte de l'annonce…">${richText(d.text)}</div></div>` : ''}
       ${d.k === 'Annonce' ? `<div class="row3" style="grid-template-columns:1fr 1fr"><div><label class="f" for="oFond">Fond</label>${sel('oFond', OPT_FOND, optOf(d).fond || 'blanc')}</div>
-        <div><label class="f" for="oAnim">Animation d'entrée</label>${sel('oAnim', OPT_ANIM, optOf(d).anim || 'aucune')}</div></div>` : ''}
+        <div><label class="f" for="oAnim">Animation d'entrée</label>${sel('oAnim', OPT_ANIM, optOf(d).anim || 'aucune')}</div></div>
+        <div class="row3"><div><label class="f" for="oTaille">Taille du texte</label>${sel('oTaille', OPT_TAILLE, optOf(d).taille || 'normal')}</div>
+        <div><label class="f" for="oAlign">Disposition</label>${sel('oAlign', OPT_ALIGN, optOf(d).align || 'gauche')}</div>
+        <div><label class="f" for="oTcol">Couleur du titre</label>${sel('oTcol', OPT_TCOL, optOf(d).tcol || 'auto')}</div></div>` : ''}
       ${d.k === 'Anniversaires' && !propose ? `<label class="f" for="oAnim">Animation</label>${sel('oAnim', OPT_ANNIV, optOf(d).anim || 'aleatoire')}` : ''}
       ${t.text && !propose ? `<label class="check"><input type="checkbox" id="fUrg" ${d.urgent ? 'checked' : ''}><span><b>🚨 Urgent</b> : en rouge, et <b>seule diapo à l'écran</b> tant qu'elle est active (les autres reprennent ensuite). Enregistrée tout de suite.</span></label>` : ''}
       ${t.url ? `<label class="f" for="fUrl">${urlLabel}</label><input class="t" id="fUrl" value="${esc(/^(data|opt):/.test(String(d.url)) ? '' : d.url)}" placeholder="https://…"><div class="hint">${urlHint}</div>` : ''}
@@ -732,9 +793,11 @@
     if (ed) d.text = editorValue(ed);
     if (v('fUrl') != null && !(String(d.url).startsWith('data:') && !v('fUrl'))) d.url = v('fUrl').trim();
     if (v('oFond') != null || v('oAnim') != null) {
-      const o = {}, fond = v('oFond'), anim = v('oAnim');
-      if (fond && fond !== 'blanc') o.fond = fond;
-      if (anim && anim !== (d.k === 'Anniversaires' ? 'aleatoire' : 'aucune')) o.anim = anim;
+      const o = {};
+      for (const [k, id] of [['fond', 'oFond'], ['anim', 'oAnim'], ['taille', 'oTaille'], ['align', 'oAlign'], ['tcol', 'oTcol']]) {
+        const x = v(id), def = k === 'anim' && d.k === 'Anniversaires' ? 'aleatoire' : OPT_DEF[k];
+        if (x && x !== def) o[k] = x;
+      }
       d.url = optStr(o);
     }
     if (root.querySelector('#fUrg')) d.urgent = root.querySelector('#fUrg').checked;
@@ -755,7 +818,7 @@
     const t = T[d.k]; const titled = t.title === 'bar' && d.title;
     let inner = '';
     if (d.k === 'Image') inner = d.url ? `<div class="bg" style="background-image:url('${esc(imgSrc(d.url, 1200)).replace(/'/g, '%27')}')"></div><img class="main" referrerpolicy="no-referrer" src="${esc(imgSrc(d.url, 1200))}" alt="">` : `<div class="auto"><span>🖼️</span>Ajoute une image</div>`;
-    else if (d.k === 'Annonce') inner = `<div class="ann${d.urgent ? ' urg' : optOf(d).fond ? ' f-' + optOf(d).fond : ''}">${d.title ? `<h3>${esc(d.title)}</h3>` : ''}<div class="rt">${richText(d.text)}</div></div>`;
+    else if (d.k === 'Annonce') { const o = optOf(d); inner = `<div class="ann${d.urgent ? ' urg' : (o.fond ? ' f-' + o.fond : '') + (o.tcol ? ' tc-' + o.tcol : '')}${o.taille ? ' t-' + o.taille : ''}${o.align === 'centre' ? ' al-centre' : ''}">${d.title ? `<h3>${esc(d.title)}</h3>` : ''}<div class="rt">${richText(d.text)}</div></div>`; }
     else if (d.k === 'YouTube') inner = ytId(d.url) ? `<img class="main" style="object-fit:cover" src="https://i.ytimg.com/vi/${ytId(d.url)}/hqdefault.jpg" alt=""><div class="play">▶</div>` : `<div class="auto"><span>▶️</span>${d.url ? 'Direct ou chaîne YouTube' : 'Colle un lien YouTube'}</div>`;
     else if ((d.k === 'Page web' || d.k === 'Genially') && /^https:/.test(d.url)) inner = `<iframe src="${esc(d.url)}" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin"></iframe>`;
     else if (d.k === 'Vidéo') inner = `<div class="auto"><span>🎬</span>${d.url ? esc(host(d.url)) : 'Colle le lien de la vidéo'}</div>`;
@@ -773,10 +836,28 @@
     root.querySelectorAll('.types button').forEach(b => b.onclick = () => { readForm(root, d); d.k = b.dataset.k; rerender(); });
     const ed = root.querySelector('#fText');
     if (ed) {
-      root.querySelectorAll('.rte .tb button').forEach(b => {
-        b.onmousedown = (e) => e.preventDefault();          // garde la sélection dans le texte
-        b.onclick = () => { ed.focus(); document.execCommand('styleWithCSS', false, false); document.execCommand(b.dataset.c, false, b.dataset.v || null); ed.dispatchEvent(new Event('input')); };
+      // On retient la sélection dans le texte, pour que menus et emojis s'appliquent au bon endroit
+      let range = null, target = 'text';
+      const keep = () => { const sl = getSelection(); if (sl.rangeCount && ed.contains(sl.anchorNode)) range = sl.getRangeAt(0).cloneRange(); };
+      ['keyup', 'mouseup', 'input', 'focus'].forEach(ev => ed.addEventListener(ev, () => { keep(); target = 'text'; }));
+      const restore = () => { ed.focus(); if (range) { const sl = getSelection(); sl.removeAllRanges(); sl.addRange(range); } };
+      const run = (c, v) => { restore(); document.execCommand('styleWithCSS', false, c === 'hiliteColor'); document.execCommand(c, false, v ?? null); keep(); ed.dispatchEvent(new Event('input')); };
+      root.querySelectorAll('.rte .tb button, .rte .emo button, #tEmo').forEach(b => b.onmousedown = (e) => e.preventDefault());
+      root.querySelectorAll('.rte .tb button[data-c]').forEach(b => b.onclick = () => run(b.dataset.c, b.dataset.v));
+      root.querySelector('#tbFont').onchange = (e) => { const v = e.target.value; e.target.value = ''; if (v) run('fontName', RT_FONTS[v] || v); };
+      const emo = root.querySelector('#emo'), title = root.querySelector('#fTitle');
+      const toggleEmo = (where) => { const same = target === where; target = where; emo.hidden = !emo.hidden && same; };
+      root.querySelector('[data-x="emoji"]').onclick = () => toggleEmo('text');
+      if (root.querySelector('#tEmo')) root.querySelector('#tEmo').onclick = () => toggleEmo('title');
+      emo.querySelectorAll('.emotabs button').forEach(b => b.onclick = () => {
+        emo.querySelectorAll('.emotabs button').forEach(x => x.classList.toggle('on', x === b));
+        emo.querySelectorAll('.emogrid').forEach(g => g.hidden = g.dataset.g !== b.dataset.t);
       });
+      emo.querySelectorAll('.emogrid button').forEach(b => b.onclick = () => {
+        if (target === 'title' && title) { const p = title.selectionStart ?? title.value.length; title.setRangeText(b.dataset.e, p, title.selectionEnd ?? p, 'end'); title.dispatchEvent(new Event('input')); }
+        else run('insertText', b.dataset.e);
+      });
+      document.addEventListener('mousedown', (e) => { if (!emo.hidden && !emo.contains(e.target) && !e.target.closest('[data-x="emoji"], #tEmo')) emo.hidden = true; });
       ed.addEventListener('paste', (e) => {                // collage depuis Word, un mail… : on garde seulement la mise en forme autorisée
         e.preventDefault(); const html = e.clipboardData.getData('text/html');
         document.execCommand('insertHTML', false, html ? richText(html) : esc(e.clipboardData.getData('text/plain')).replace(/\n/g, '<br>'));

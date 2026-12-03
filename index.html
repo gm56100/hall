@@ -57,7 +57,7 @@
   .annonce { background:#fff; color:var(--ink); display:flex; flex-direction:column; }
   .annonce .stripe, .anniv .stripe { height:1.4vh; flex:none;
     background:linear-gradient(90deg,var(--magenta) 0 25%,var(--jaune) 25% 50%,var(--vert) 50% 75%,var(--bleu) 75%); }
-  .annonce .body { flex:1; display:flex; flex-direction:column; justify-content:center; padding:6vh 8vw; }
+  .annonce .body { flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column; justify-content:center; padding:6vh 8vw; }
   .annonce .logo { position:absolute; right:4vw; bottom:4vh; width:16vw; }
   .annonce h1 { margin:0 0 4vh; font-size:9vh; line-height:1.05; font-weight:800; color:var(--bleu); }
   .annonce h1::after { content:""; display:block; width:12vw; height:1vh; margin-top:3vh; background:var(--magenta); border-radius:1vh; }
@@ -76,6 +76,21 @@
   .annonce .txt .s-big { font-size:1.4em; } .annonce .txt .s-small { font-size:.75em; }
   .c-magenta { color:#e6007e; } .c-jaune { color:#f9b000; } .c-vert { color:#5a8f00; } .c-bleu { color:#0069b4; } .c-rouge { color:#c4141c; } .c-noir { color:#1d1d2b; }
   .annonce.urgent .txt [class*="c-"] { color:#fff; }
+  /* Mise en forme avancée des annonces */
+  .annonce .txt s { text-decoration:line-through; } .annonce .txt h2 { font-size:1.35em; margin:.15em 0 .25em; line-height:1.15; }
+  .annonce .txt .al-c { text-align:center; } .annonce .txt .al-r { text-align:right; }
+  .annonce .txt .s-huge { font-size:2em; line-height:1.1; }
+  .c-orange { color:#ff7a00; } .c-violet { color:#7b2cbf; } .c-gris { color:#6b6b7b; } .c-blanc { color:#fff; }
+  .annonce .txt [class*="h-"] { padding:0 .15em; border-radius:.2em; -webkit-box-decoration-break:clone; box-decoration-break:clone; color:#1d1d2b; }
+  .h-jaune { background:#fff176; } .h-vert { background:#b9f6ca; } .h-rose { background:#ffc1e3; } .h-bleu { background:#bde0ff; }
+  .ff-serif { font-family:Georgia, "Noto Serif", serif; } .ff-hand { font-family:"Comic Sans MS", "Segoe Print", "Dancing Script", cursive; }
+  .ff-mono { font-family:"Courier New", "Droid Sans Mono", monospace; } .ff-cond { font-family:"Arial Narrow", "Roboto Condensed", sans-serif-condensed, sans-serif; }
+  .annonce.t-petit .txt { font-size:4vh; } .annonce.t-grand .txt { font-size:6.5vh; } .annonce.t-tresgrand .txt { font-size:8.5vh; }
+  .annonce.al-centre .body { align-items:center; text-align:center; } .annonce.al-centre h1::after { margin-left:auto; margin-right:auto; }
+  .annonce.al-centre .txt { max-width:84vw; } .annonce.al-centre .txt ul, .annonce.al-centre .txt ol { display:inline-block; text-align:left; }
+  .layer.annonce.tc-magenta h1 { color:#e6007e; } .layer.annonce.tc-bleu h1 { color:#0069b4; } .layer.annonce.tc-jaune h1 { color:#f9b000; }
+  .layer.annonce.tc-vert h1 { color:#5a8f00; } .layer.annonce.tc-noir h1 { color:#1d1d2b; } .layer.annonce.tc-blanc h1 { color:#fff; }
+  .annonce.f-blanc .txt .c-blanc, .annonce:not([class*="f-"]) .txt .c-blanc { text-shadow:0 0 .3vh rgba(0,0,0,.6); }
   .annonce p { margin:0; font-size:5vh; line-height:1.35; white-space:pre-line; max-width:70vw; }
 
   /* Diapo anniversaires */
@@ -255,7 +270,7 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-03b';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-03c';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Feuilles par défaut (l'adresse dans Fully reste courte) ; ?prog= et ?anniv= les remplacent si besoin
   const PROG_URL   = P.get('prog') || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT42bAyACMHqXgnFVw5CDeSgUAff1H_v1rK75a70c3mBtBL6ilbSNTA8o_3w4hfSNIArRk6JZMST0dk/pub?gid=1771415386&single=true&output=csv';
@@ -445,20 +460,25 @@
   }
 
   // ---------- Texte enrichi des annonces (gras, italique, couleurs, tailles, listes) ----------
-  const RT_COLORS = { magenta:'#e6007e', jaune:'#f9b000', vert:'#5a8f00', bleu:'#0069b4', rouge:'#c4141c', noir:'#1d1d2b' };
-  function nearestColor(css) {
+  const RT_COLORS = { magenta:'#e6007e', jaune:'#f9b000', vert:'#5a8f00', bleu:'#0069b4', rouge:'#c4141c', orange:'#ff7a00', violet:'#7b2cbf', gris:'#6b6b7b', noir:'#1d1d2b', blanc:'#ffffff' };
+  const RT_HILITE = { jaune:'#fff176', vert:'#b9f6ca', rose:'#ffc1e3', bleu:'#bde0ff' };
+  const RT_FONTS = { serif:'Georgia, serif', hand:'"Comic Sans MS", "Segoe Print", cursive', mono:'"Courier New", monospace', cond:'"Arial Narrow", "Roboto Condensed", sans-serif-condensed, sans-serif' };
+  function nearestOf(pal, css) {
     const m = String(css || '').match(/^#?([0-9a-f]{6})$/i) || [], r = String(css || '').match(/rgba?\((\d+)\D+(\d+)\D+(\d+)/);
     const rgb = m[1] ? [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16)) : r ? [r[1], r[2], r[3]].map(Number) : null;
     if (!rgb) return '';
     let best = '', bd = 1e9;
-    for (const [n, h] of Object.entries(RT_COLORS)) { const c = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)); const dd = c.reduce((a, v, i) => a + (v - rgb[i]) ** 2, 0); if (dd < bd) { bd = dd; best = n; } }
-    return best === 'noir' ? '' : best;
+    for (const [n, h] of Object.entries(pal)) { const c = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)); const dd = c.reduce((a, v, i) => a + (v - rgb[i]) ** 2, 0); if (dd < bd) { bd = dd; best = n; } }
+    return best;
   }
-  // Garde seulement gras, italique, souligné, couleurs et tailles de l'école, listes et retours à la ligne
+  const nearestColor = (css) => { const c = nearestOf(RT_COLORS, css); return c === 'noir' ? '' : c; };
+  const RT_CLASS = /^(c-(magenta|jaune|vert|bleu|rouge|orange|violet|gris|noir|blanc)|s-(huge|big|small)|h-(jaune|vert|rose|bleu)|ff-(serif|hand|mono|cond)|al-(c|r))$/;
+  // Garde seulement la mise en forme autorisée : gras, italique, souligné, barré, couleurs, surligneur, tailles, polices, alignement, listes, sous-titres, emojis
   function richText(src) {
     src = String(src || '');
     if (!/<[a-z][^>]*>/i.test(src)) return esc(src).replace(/\n/g, '<br>');
     const t = document.createElement('template'); t.innerHTML = src;
+    const align = (n) => { const a = (n.style?.textAlign || n.getAttribute('align') || '').toLowerCase(); return a === 'center' ? 'al-c' : a === 'right' ? 'al-r' : [...n.classList].find(c => /^al-(c|r)$/.test(c)) || ''; };
     const walk = (node) => { let out = ''; for (const n of node.childNodes) {
       if (n.nodeType === 3) { out += esc(n.nodeValue); continue; }
       if (n.nodeType !== 1) continue;
@@ -467,14 +487,18 @@
       else if (tag === 'B' || tag === 'STRONG') out += inner ? `<b>${inner}</b>` : '';
       else if (tag === 'I' || tag === 'EM') out += inner ? `<i>${inner}</i>` : '';
       else if (tag === 'U') out += inner ? `<u>${inner}</u>` : '';
+      else if (tag === 'S' || tag === 'STRIKE' || tag === 'DEL') out += inner ? `<s>${inner}</s>` : '';
       else if (tag === 'UL' || tag === 'OL') out += `<${tag.toLowerCase()}>${inner}</${tag.toLowerCase()}>`;
       else if (tag === 'LI') out += `<li>${inner}</li>`;
-      else if (tag === 'DIV' || tag === 'P') out += `<div>${inner || '<br>'}</div>`;
+      else if (/^H[1-6]$/.test(tag)) { const a = align(n); out += `<h2${a ? ` class="${a}"` : ''}>${inner || '<br>'}</h2>`; }
+      else if (tag === 'DIV' || tag === 'P') { const a = align(n); out += `<div${a ? ` class="${a}"` : ''}>${inner || '<br>'}</div>`; }
       else if (tag === 'SPAN' || tag === 'FONT') {
-        const cls = [];
-        const known = [...n.classList].filter(c => /^(c-(magenta|jaune|vert|bleu|rouge|noir)|s-(big|small))$/.test(c)); cls.push(...known);
+        const cls = [...n.classList].filter(c => RT_CLASS.test(c));
         const col = nearestColor(n.getAttribute('color') || n.style.color); if (col && !cls.some(c => c.startsWith('c-'))) cls.push('c-' + col);
-        const sz = Number(n.getAttribute('size')); if (sz >= 5) cls.push('s-big'); else if (sz && sz <= 2) cls.push('s-small');
+        const bg = n.style.backgroundColor; if (bg && !/transparent|rgba\(0, 0, 0, 0\)/.test(bg) && !cls.some(c => c.startsWith('h-'))) cls.push('h-' + nearestOf(RT_HILITE, bg));
+        const sz = Number(n.getAttribute('size')); if (sz >= 7) cls.push('s-huge'); else if (sz >= 5) cls.push('s-big'); else if (sz && sz <= 2) cls.push('s-small');
+        const face = (n.getAttribute('face') || n.style.fontFamily || '').toLowerCase();
+        if (face && !cls.some(c => c.startsWith('ff-'))) { const f = /georgia|serif/.test(face) && !/sans/.test(face) ? 'serif' : /comic|print|cursive|hand/.test(face) ? 'hand' : /courier|mono/.test(face) ? 'mono' : /narrow|condensed/.test(face) ? 'cond' : ''; if (f) cls.push('ff-' + f); }
         out += cls.length && inner ? `<span class="${[...new Set(cls)].join(' ')}">${inner}</span>` : inner;
       } else out += inner;
     } return out; };
@@ -790,6 +814,9 @@
       L.classList.add('annonce'); if (s.urgent) L.classList.add('urgent');
       const o = s.opt || {}, anims = ['glisse', 'zoom', 'rebond', 'lignes'];
       if (!s.urgent && o.fond && o.fond !== 'blanc') L.classList.add('f-' + o.fond);
+      if (!s.urgent && o.tcol && o.tcol !== 'auto') L.classList.add('tc-' + o.tcol);
+      if (o.taille && o.taille !== 'normal') L.classList.add('t-' + o.taille);
+      if (o.align === 'centre') L.classList.add('al-centre');
       if (o.anim && o.anim !== 'aucune') L.classList.add('a-' + (o.anim === 'aleatoire' ? anims[Math.floor(Math.random() * anims.length)] : o.anim));
       L.innerHTML = `<div class="stripe"></div><div class="body">${s.title ? `<h1>${esc(s.title)}</h1>` : ''}<div class="txt">${richText(s.text)}</div></div>`;
       ready = Promise.resolve();
@@ -845,6 +872,17 @@
     return L;
   }
 
+  // Annonce trop longue ou écrite trop gros : on réduit le texte jusqu'à ce que tout tienne dans l'écran
+  function fitText(L) {
+    const body = L.querySelector('.body'), txt = L.querySelector('.txt, .names'), h1 = L.querySelector('h1');
+    if (!body || !txt) return;
+    let k = 1;
+    for (let i = 0; i < 14 && body.scrollHeight > body.clientHeight + 2; i++) {
+      k *= .9; txt.style.fontSize = ''; const base = parseFloat(getComputedStyle(txt).fontSize);
+      txt.style.fontSize = base * k + 'px'; if (h1 && k < .8) h1.style.fontSize = parseFloat(getComputedStyle(h1).fontSize) * .93 + 'px';
+    }
+  }
+
   // ---------- Enchaînement ----------
   let idx = -1, current = null, currentS = null, timer = null, zTop = 1, sinceVS = 99;
   async function prepareNext() {
@@ -877,6 +915,7 @@
     const old = current === L ? null : current; current = L; currentS = s;
     if (old) { old.classList.remove('on'); if (!old.keep) setTimeout(() => { old.querySelectorAll('iframe').forEach(f => f.src = 'about:blank'); old.remove(); }, 700); }
     document.body.classList.toggle('urgent-on', !!s.urgent);
+    if (L.classList.contains('annonce')) fitText(L);
     L.style.zIndex = ++zTop;   // premier plan (sans déplacer l'iframe, ce qui la rechargerait)
     setTimeout(() => { L.classList.add('on'); if (L.video) L.video.play().catch(() => {}); }, old ? 500 : 0);
     log(`diapo ${idx + 1} : ${s.type}${s.title ? ' – ' + s.title : ''}`);
