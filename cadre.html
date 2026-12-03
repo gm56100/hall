@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Hall – écran</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  Cadre de compensation, ouvert quand l'adresse de l'écran contient ?ecran=16:9.
+  Sert quand l'ordinateur envoie une image d'un autre format que la télé (ex. Ubuntu bloqué en 1024×768, 4:3,
+  que la télé étire en 16:9) : on affiche le diffuseur plus large, puis on le comprime d'autant en largeur.
+  Une fois étiré par la télé, tout retrouve ses proportions.  ecran = format réel de la télé (16:9, 16:10…).
+-->
+<style>
+  html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#000; cursor:none; }
+  iframe { position:absolute; left:0; top:0; border:0; transform-origin:0 0; }
+</style></head>
+<body><iframe id="f" allow="autoplay; fullscreen; encrypted-media; picture-in-picture"></iframe>
+<script>
+  const q = new URLSearchParams(location.search);
+  const m = (q.get('ecran') || '').replace(/,/g, '.').match(/(\d+(?:\.\d+)?)\D+(\d+(?:\.\d+)?)/);
+  const R = m && +m[2] ? m[1] / m[2] : 16 / 9;          // format réel de la télé
+  q.delete('ecran');
+  const f = document.getElementById('f');
+  f.src = 'index.html' + (q.toString() ? '?' + q : '') + location.hash;
+  function fit() {
+    const w = innerWidth, h = innerHeight, s = R / (w / h);   // s > 1 : la télé étire en largeur
+    f.style.width = (w * s) + 'px'; f.style.height = h + 'px';
+    f.style.transform = 'scaleX(' + (1 / s) + ')';
+  }
+  addEventListener('resize', fit); fit();
+  addEventListener('load', () => f.focus());
+</script></body></html>

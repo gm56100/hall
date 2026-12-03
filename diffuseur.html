@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hall Mexique – Diffuseur</title>
+<script>
+  // ?ecran=16:9 : l'ordinateur n'envoie pas le format de la télé (ex. Ubuntu bloqué en 4:3 que la télé étire) → cadre.html compense
+  if (/[?&]ecran=/.test(location.search) && window === top) { location.replace('cadre.html' + location.search + location.hash); document.write('<plaintext style="display:none">'); }
+</script>
 <!--
   Diffuseur d'affichage dynamique du hall (ouvert par Fully Kiosk sur le stick).
   Il lit un PROGRAMME (feuille Google, une ligne = une diapo) et enchaîne les diapos.
@@ -270,7 +274,7 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-03f';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-03g';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Hall de cet écran : LP = hall Mexique (par défaut), ?secteur=legt = hall Japon. Il affiche ses diapos et celles « Établissement ».
   const SECTEUR = /legt|general|japon/i.test(P.get('secteur') || '') ? 'LEGT' : 'LP';
