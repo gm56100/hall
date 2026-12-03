@@ -10,6 +10,8 @@
 
   Colonnes reconnues dans la feuille (l'ordre n'a pas d'importance, le nom suffit) :
     Type     Image | Vidéo | YouTube | Page web | Genially | Annonce | Anniversaires | Météo
+             Radar (pluie en Bretagne) | Thème (pas une diapo : Texte = auto, aucun, noel, halloween, nouvelan,
+             chandeleur, valentin, paques, patrick, rentree, finannee)
     Lien     adresse de l'image / vidéo / page (liens Google Drive et YouTube acceptés)
     Durée    en secondes (vide = 15 s ; pour une vidéo, vide = jusqu'à la fin)
     Début    date (JJ/MM/AAAA) à partir de laquelle la diapo passe (facultatif)
@@ -28,6 +30,7 @@
     &son=1              laisse le son des vidéos (par défaut : muet)
     &full=6             rechargement complet de la page toutes les X heures
     &debug=1            affiche l'état en bas à droite
+    &theme=noel         force un thème (pour tester) ; &theme= sans valeur = aucun
 -->
 <style>
   :root { --bar-h:14vh; --magenta:#e6007e; --jaune:#f9b000; --vert:#95c11f; --bleu:#0069b4; --ink:#1d1d2b; --muted:#6b6b7b; }
@@ -108,6 +111,80 @@
   .meteo .day .t { font-size:4.2vh; font-weight:800; font-variant-numeric:tabular-nums; }
   .meteo .day .t span { color:var(--muted); font-weight:600; }
   .meteo .day .p { font-size:2.5vh; color:var(--muted); margin-top:.6vh; }
+  /* Météo animée : fond qui suit le temps qu'il fait, cartes qui arrivent une à une */
+  .meteo .body { z-index:1; }
+  .meteo .fx { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+  .meteo.w-sun { background:linear-gradient(160deg,#ffefc2 0%,#fff 60%); }
+  .meteo.w-rain { background:linear-gradient(160deg,#d3dfeb 0%,#f4f7fa 65%); }
+  .meteo.w-storm { background:linear-gradient(160deg,#b4c2d1 0%,#eef2f6 65%); }
+  .meteo.w-snow { background:linear-gradient(160deg,#c9dcef 0%,#eef4fa 65%); }
+  .meteo.w-fog { background:linear-gradient(160deg,#e2e5e9 0%,#f8f9fa 65%); }
+  .meteo .now .ico { position:relative; }
+  .meteo.w-sun .now .ico::before { content:""; position:absolute; left:50%; top:50%; width:46vh; height:46vh; margin:-23vh 0 0 -23vh; z-index:-1;
+    border-radius:50%; background:repeating-conic-gradient(rgba(249,176,0,.22) 0 9deg, transparent 9deg 18deg);
+    -webkit-mask:radial-gradient(circle, #000 25%, transparent 70%); mask:radial-gradient(circle, #000 25%, transparent 70%); animation:spin 50s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .fx .drop { position:absolute; top:-12vh; width:.22vw; height:7vh; border-radius:1vh; background:linear-gradient(transparent, rgba(0,90,160,.5));
+    transform:rotate(var(--a)); animation:drop var(--d) linear var(--dl) infinite; }
+  @keyframes drop { to { transform:translate(var(--dx), 125vh) rotate(var(--a)); } }
+  .fx .flake { position:absolute; top:-4vh; border-radius:50%; background:#fff; border:.15vh solid rgba(110,160,210,.7); box-shadow:0 0 .8vh rgba(0,60,120,.55); animation:flake var(--d) linear var(--dl) infinite; }
+  @keyframes flake { 50% { transform:translate(var(--sw), 55vh); } 100% { transform:translate(0, 112vh); } }
+  .fx .cloud { position:absolute; left:-35vw; opacity:.35; line-height:1; animation:cloud var(--d) linear var(--dl) infinite; }
+  @keyframes cloud { to { transform:translateX(170vw); } }
+  .fx .fogb { position:absolute; left:-50%; width:200%; height:16vh; background:radial-gradient(ellipse at center, rgba(255,255,255,.9), transparent 70%);
+    animation:fogb var(--d) ease-in-out infinite alternate; }
+  @keyframes fogb { to { transform:translateX(22%); } }
+  .fx .flash { position:absolute; inset:0; background:#fff; opacity:0; animation:flash 8s infinite 2s; }
+  @keyframes flash { 0%, 88%, 93%, 100% { opacity:0; } 89% { opacity:.75; } 90.5% { opacity:.1; } 91.5% { opacity:.55; } }
+  .meteo .day { opacity:0; }
+  .layer.on.meteo .now { animation:up .7s ease-out both; }
+  .layer.on.meteo .day { animation:up .6s ease-out forwards; animation-delay:calc(var(--i) * .15s + .3s); }
+  .layer.on.meteo .now .ico { animation:bob 4s ease-in-out infinite; }
+  .layer.on.meteo .day .i { animation:bob 3.2s ease-in-out infinite; animation-delay:calc(var(--i) * .5s); }
+  @keyframes up { from { opacity:0; transform:translateY(5vh); } to { opacity:1; transform:none; } }
+  @keyframes bob { 50% { transform:translateY(-1.4vh); } }
+
+  /* Diapo radar de pluie (RainViewer sur fond de carte Esri gris clair) */
+  .radar { background:#d4d4d8; }
+  .radar img { position:absolute; display:block; user-select:none; }
+  .radar .frame { position:absolute; inset:0; opacity:0; transition:opacity .25s linear; }
+  .radar .frame.cur { opacity:.8; }
+  .radar .pin { position:absolute; width:2.4vh; height:2.4vh; margin:-1.2vh 0 0 -1.2vh; border-radius:50%; background:var(--magenta); border:.4vh solid #fff;
+    box-shadow:0 0 0 0 rgba(230,0,126,.6); animation:pin 2s infinite; }
+  .radar .pin b { position:absolute; left:3vh; top:50%; transform:translateY(-50%); font:800 3vh system-ui; color:var(--ink); text-shadow:0 0 .5vh #fff, 0 0 .5vh #fff, 0 0 1vh #fff; }
+  @keyframes pin { 70% { box-shadow:0 0 0 3vh rgba(230,0,126,0); } 100% { box-shadow:0 0 0 0 rgba(230,0,126,0); } }
+  .radar .hd { position:absolute; right:3vw; top:3vh; background:rgba(255,255,255,.94); border-radius:1.6vh; padding:1.6vh 2.4vw; box-shadow:0 .6vh 2.4vh rgba(0,0,0,.25); text-align:right; }
+  .radar .hd h1 { margin:0; font-size:4.6vh; font-weight:800; color:var(--bleu); }
+  .radar .hd .tm { font-size:3.4vh; font-weight:700; color:var(--ink); margin-top:.6vh; font-variant-numeric:tabular-nums; }
+  .radar .hd .bar2 { display:flex; gap:.5vh; justify-content:flex-end; margin-top:1vh; }
+  .radar .hd .bar2 i { width:2.6vh; height:.9vh; border-radius:.5vh; background:#cfd8e2; }
+  .radar .hd .bar2 i.on { background:var(--magenta); }
+  .radar .lg { position:absolute; right:3vw; bottom:3vh; background:rgba(255,255,255,.94); border-radius:1.2vh; padding:1vh 1.6vw; font:600 2vh system-ui; color:var(--ink); display:flex; align-items:center; gap:1vw; }
+  .radar .lg span { display:inline-block; width:14vw; height:1.4vh; border-radius:.7vh; background:linear-gradient(90deg,#88ddee,#0099cc,#0077aa,#ffee00,#ffaa00,#ff4400,#c10000); }
+  .radar .cr { position:absolute; left:1vw; bottom:.6vh; font:1.4vh system-ui; color:#445; opacity:.8; }
+
+  /* Thèmes de fête : décor par-dessus les diapos, sous l'encart de l'heure */
+  #theme { position:fixed; inset:0; z-index:9; pointer-events:none; overflow:hidden; }
+  body.urgent-on #theme, body.urgent-on #encart .hat { display:none; }
+  #theme .tp { position:absolute; top:0; line-height:1; will-change:transform; }
+  #theme .tp.fall { top:-10vh; animation:tFall var(--d) linear var(--dl) infinite; }
+  #theme .tp.rise { top:105vh; animation:tRise var(--d) linear var(--dl) infinite; }
+  #theme .tp.fly { left:-12vw; animation:tFly var(--d) linear var(--dl) infinite; }
+  #theme .tp > span { display:block; animation:tSway var(--sd) ease-in-out infinite alternate; }
+  #theme .tp.fly > span { animation:tFlap .25s ease-in-out infinite alternate; }
+  @keyframes tFall { to { transform:translateY(122vh) rotate(var(--r)); } }
+  @keyframes tRise { to { transform:translateY(-122vh) rotate(var(--r)); } }
+  @keyframes tFly { 25% { transform:translate(30vw,-6vh); } 50% { transform:translate(60vw,4vh); } 75% { transform:translate(90vw,-5vh); } 100% { transform:translate(126vw,2vh); } }
+  @keyframes tSway { from { transform:translateX(calc(var(--sw) * -1)); } to { transform:translateX(var(--sw)); } }
+  @keyframes tFlap { to { transform:scaleY(.6); } }
+  #theme .snow { border-radius:50%; background:#fff; box-shadow:0 0 .8vh rgba(0,50,110,.45); }
+  #theme .garland { position:absolute; left:0; top:0; width:100%; height:8vh; }
+  #theme .garland circle { animation:blink 1.6s ease-in-out infinite alternate; }
+  #theme .garland circle:nth-of-type(2n) { animation-delay:.8s; }
+  @keyframes blink { from { opacity:1; } to { opacity:.35; } }
+  #theme .corner { position:absolute; line-height:1; }
+  #theme .web { position:absolute; right:0; top:0; width:22vh; height:22vh; opacity:.75; }
+  #encart .hat { position:absolute; left:-2vh; top:-2.6vh; width:7vh; height:7vh; transform:rotate(-24deg); pointer-events:none; }
 
   /* Encart permanent logo + heure */
   #encart { position:fixed; z-index:10; display:flex; align-items:center; gap:1.4vh; background:rgba(255,255,255,.94);
@@ -127,10 +204,11 @@
 <body>
 <div id="stage"></div>
 <div id="encart" class="tl"><img id="encart-logo" alt=""><div><div class="t" id="encart-t"></div><div class="d" id="encart-d"></div></div></div>
+<div id="theme"></div>
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-02c';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-03a';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Feuilles par défaut (l'adresse dans Fully reste courte) ; ?prog= et ?anniv= les remplacent si besoin
   const PROG_URL   = P.get('prog') || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT42bAyACMHqXgnFVw5CDeSgUAff1H_v1rK75a70c3mBtBL6ilbSNTA8o_3w4hfSNIArRk6JZMST0dk/pub?gid=1771415386&single=true&output=csv';
@@ -239,6 +317,8 @@
     // 1) La colonne Type décide si elle est remplie
     if (n.includes('vie scolaire') || n.includes('viesco')) return 'viesco';
     if (n.includes('anniv')) return 'anniv';
+    if (n.includes('theme')) return 'theme';
+    if (n.includes('radar')) return 'radar';
     if (n.includes('meteo')) return 'meteo';
     if (n.includes('annonce') || n.includes('texte') || n.includes('message')) return 'text';
     if (n.includes('image') || n.includes('photo') || n.includes('affiche')) return 'image';
@@ -286,7 +366,7 @@
       if (API_URL) try { text = await fetchText(API_URL + (API_URL.includes('?') ? '&' : '?') + 'action=csv'); if (!/type/i.test(text.split('\n', 1)[0]) || text.startsWith('{') || text.startsWith('<')) text = null; } catch { text = null; }   // pas un programme : on lit la feuille publiée
       if (text == null) text = await fetchText(PROG_URL);
       program = toProgram(parseCSV(text));
-      localStorage.setItem('hm-prog', JSON.stringify(program));
+      localStorage.setItem('hm-prog', JSON.stringify(program)); applyTheme();
       log(`programme : ${program.length} lignes, ${playlist(false).length} diffusées`);
       if (playlist(false).some(x => x.urgent) && currentS && !currentS.urgent) { clearTimeout(timer); log('annonce urgente : on interrompt'); show(await prepareNext()); }
     } catch (e) { log('programme indisponible, on garde le précédent (' + e.message + ')'); }
@@ -414,17 +494,154 @@
     return T.find(t => t[0].includes(c)) || T[3];
   }
   const meteoOk = () => meteo && meteo.daily && Date.now() - (meteo.fetched || 0) < 12 * 3_600_000;
+  // Radar : inutile de montrer une carte vide quand il ne pleut pas et que rien n'est prévu aujourd'hui
+  function rainLikely() {
+    if (!meteoOk()) return true;
+    const p = paris(), key = `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
+    const i = Math.max(0, meteo.daily.time.indexOf(key));
+    return meteo.current.weather_code >= 50 || (meteo.daily.precipitation_probability_max[i] ?? 100) >= 15;
+  }
+  // Décor animé de la diapo météo selon le temps qu'il fait
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function meteoFx(code, isDay, wind) {
+    const fast = wind >= 35 ? 1.8 : 1;
+    const clouds = (n, big) => Array.from({ length: n }, () => { const d = rnd(55, 95) / fast;
+      return `<span class="cloud" style="top:${rnd(-6, 58)}%;font-size:${rnd(big ? 24 : 16, big ? 38 : 28)}vh;--d:${d}s;--dl:-${rnd(0, d)}s">☁️</span>`; }).join('');
+    const rain = (n) => { const a = wind >= 35 ? 16 : 7, dx = -Math.tan(a * Math.PI / 180) * 125;
+      return Array.from({ length: n }, () => `<span class="drop" style="left:${rnd(-5, 115)}%;--a:${a}deg;--dx:${dx}vh;--d:${rnd(.55, .9)}s;--dl:-${rnd(0, 1)}s"></span>`).join(''); };
+    if ([95, 96, 99].includes(code)) return { cls: 'w-storm', fx: clouds(4, true) + rain(80) + '<span class="flash"></span>' };
+    if ([71, 73, 75, 77, 85, 86].includes(code)) return { cls: 'w-snow', fx: Array.from({ length: 50 }, () => { const s = rnd(.6, 1.8);
+      return `<span class="flake" style="left:${rnd(0, 100)}%;width:${s}vh;height:${s}vh;--sw:${rnd(-5, 5)}vw;--d:${rnd(7, 13) / fast}s;--dl:-${rnd(0, 13)}s"></span>`; }).join('') };
+    if (code >= 51) return { cls: 'w-rain', fx: clouds(3, true) + rain([65, 67, 82].includes(code) ? 80 : code < 60 ? 30 : 50) };
+    if (code === 45 || code === 48) return { cls: 'w-fog', fx: [12, 34, 58, 80].map((t, i) => `<span class="fogb" style="top:${t}%;--d:${14 + i * 4}s"></span>`).join('') };
+    if (code === 3) return { cls: '', fx: clouds(6, true) };
+    if (code === 2) return { cls: isDay ? 'w-sun' : '', fx: clouds(4) };
+    return { cls: isDay ? 'w-sun' : '', fx: code === 1 ? clouds(2) : '' };
+  }
+
+  // ---------- Radar de pluie (RainViewer, gratuit, sans clé ; zoom 7 au maximum) ----------
+  const RADAR_LAT = Number(P.get('rlat') || 48.0), RADAR_LON = Number(P.get('rlon') || -3.0), RADAR_SPAN = Number(P.get('rspan') || 6.5);
+  async function buildRadar(L, s) {
+    const j = await (await fetch('https://api.rainviewer.com/public/weather-maps.json', { cache: 'no-store' })).json();
+    const frames = (j.radar?.past || []).slice(-8); if (!frames.length) throw new Error('radar vide');
+    const W = innerWidth, H = innerHeight, world = 360 * W / RADAR_SPAN;              // taille du monde à l'écran, en pixels
+    const px = (lat, lon) => [(lon + 180) / 360 * world, (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * world];
+    const [cx, cy] = px(RADAR_LAT, RADAR_LON), ox = cx - W / 2, oy = cy - H / 2;
+    const tiles = (z, url, box) => { const ts = world / 2 ** z, out = [];
+      for (let x = Math.floor(ox / ts); x <= Math.floor((ox + W) / ts); x++) for (let y = Math.floor(oy / ts); y <= Math.floor((oy + H) / ts); y++) {
+        const im = new Image(); im.referrerPolicy = 'no-referrer'; im.alt = '';
+        im.style.cssText = `left:${x * ts - ox}px;top:${y * ts - oy}px;width:${ts + 1}px;height:${ts + 1}px`;
+        out.push(new Promise(r => { im.onload = im.onerror = r; })); im.src = url(z, x, y); box.append(im);
+      } return out; };
+    L.classList.add('radar');
+    const base = document.createElement('div'); L.append(base);
+    const zb = Math.min(10, Math.max(5, Math.ceil(Math.log2(world / 256))));
+    const esri = (layer) => (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${layer}/MapServer/tile/${z}/${y}/${x}`;
+    const wait = tiles(zb, esri('World_Light_Gray_Base'), base);
+    const fr = frames.map((f, i) => { const d = document.createElement('div'); d.className = 'frame'; L.append(d);
+      const w = tiles(7, (z, x, y) => `${j.host}${f.path}/256/${z}/${x}/${y}/2/1_1.png`, d); if (i === frames.length - 1) wait.push(...w); return d; });
+    const names = document.createElement('div'); names.style.cssText = 'position:absolute;inset:0'; L.append(names);
+    wait.push(...tiles(zb, esri('World_Light_Gray_Reference'), names));                // noms des villes par-dessus la pluie
+    const [lx, ly] = px(47.75, -3.37);
+    L.insertAdjacentHTML('beforeend', `<div class="pin" style="left:${lx - ox}px;top:${ly - oy}px"><b>${esc(METEO_VILLE)}</b></div>
+      <div class="hd"><h1>🌧️ La pluie en Bretagne</h1><div class="tm"></div><div class="bar2">${frames.map(() => '<i></i>').join('')}</div></div>
+      <div class="lg">faible <span></span> forte</div><div class="cr">Radar RainViewer · carte Esri, HERE, Garmin, © OpenStreetMap</div>`);
+    const tm = L.querySelector('.tm'), dots = [...L.querySelectorAll('.bar2 i')];
+    let k = frames.length - 1, hold = 0;
+    const step = () => {
+      if (!L.isConnected) return clearInterval(iv);
+      if (k === frames.length - 1 && hold++ < 4) return;                                 // pause sur l'image la plus récente
+      hold = 0; fr[k].classList.remove('cur'); k = (k + 1) % frames.length; fr[k].classList.add('cur');
+      const p = paris(new Date(frames[k].time * 1000)), ago = Math.round((Date.now() / 1000 - frames[k].time) / 60);
+      tm.textContent = `${p.hh}h${p.mm}${ago > 12 ? ` · il y a ${ago} min` : ' · maintenant'}`;
+      dots.forEach((d, i) => d.classList.toggle('on', i <= k));
+    };
+    fr[k].classList.add('cur'); k = frames.length - 2; hold = 5; step(); const iv = setInterval(step, 550);
+    await Promise.all(wait);
+  }
+
+  // ---------- Thèmes de fête (automatiques selon la date, ou choisis dans l'appli) ----------
+  const THEMES = {
+    noel:       { p: ['snow', 'snow', 'snow', '❄️'], move: 'fall', n: 26, size: [1, 2.4], d: [9, 16], extra: 'noel' },
+    halloween:  { p: ['🦇'], move: 'fly', n: 5, size: [4, 7], d: [14, 22], extra: 'halloween' },
+    nouvelan:   { p: ['🎉', '✨', '🎊', '🥂'], move: 'fall', n: 14, size: [3, 5], d: [10, 16] },
+    chandeleur: { p: ['🥞'], move: 'fall', n: 8, size: [4, 6], d: [12, 18] },
+    valentin:   { p: ['❤️', '💖', '💕'], move: 'rise', n: 14, size: [3, 5.5], d: [12, 20] },
+    paques:     { p: ['🥚', '🐣', '🌷', '🐰'], move: 'fall', n: 10, size: [3.5, 5.5], d: [12, 18], extra: 'paques' },
+    patrick:    { p: ['☘️', '🍀'], move: 'fall', n: 12, size: [3, 5], d: [11, 17] },
+    rentree:    { p: ['✏️', '📚', '🎒', '📐'], move: 'fall', n: 9, size: [3.5, 5], d: [13, 19] },
+    finannee:   { p: ['🎓', '🎉', '☀️', '🎊'], move: 'fall', n: 12, size: [3.5, 5], d: [11, 17] },
+  };
+  function easter(y) {   // dimanche de Pâques (calendrier grégorien)
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const mo = Math.floor((h + l - 7 * m + 114) / 31), da = (h + l - 7 * m + 114) % 31 + 1; return Date.UTC(y, mo - 1, da);
+  }
+  function autoTheme(p = paris()) {
+    const md = p.m * 100 + p.d, t = Date.UTC(p.y, p.m - 1, p.d), e = easter(p.y);
+    if (md >= 1201) return 'noel';
+    if (md <= 107) return 'nouvelan';
+    if (md >= 201 && md <= 202) return 'chandeleur';
+    if (md >= 212 && md <= 214) return 'valentin';
+    if (md >= 316 && md <= 317) return 'patrick';
+    if (t >= e - 7 * 864e5 && t <= e + 864e5) return 'paques';
+    if (md >= 620 && md <= 710) return 'finannee';
+    if (md >= 901 && md <= 906) return 'rentree';
+    if (md >= 1024 && md <= 1031) return 'halloween';
+    return '';
+  }
+  function chosenTheme() {
+    const forced = P.get('theme'); if (forced != null) return THEMES[forced] ? forced : '';
+    const row = program.find(s => s.type === 'theme');
+    if (row && !row.active) return '';
+    const v = norm(row?.text || 'auto').replace(/[^a-z]/g, '');
+    const key = Object.keys(THEMES).find(k => v.startsWith(k) || norm(k) === v) || ({ noel: 'noel', bonneannee: 'nouvelan', saintvalentin: 'valentin', saintpatrick: 'patrick', findannee: 'finannee' })[v];
+    if (key) return key;
+    if (/aucun|non|off|sans/.test(v)) return '';
+    return autoTheme();
+  }
+  const SVG = {
+    garland: (n) => {   // guirlande lumineuse en haut de l'écran, ampoules aux couleurs de l'école
+      const W = innerWidth, H = innerHeight * .08, seg = W / n, cols = ['#e6007e', '#f9b000', '#95c11f', '#0069b4'], top = H * .12, sag = H * .45;
+      let path = `M0 ${top}`, bulbs = '';
+      for (let i = 0; i < n; i++) {
+        path += ` Q${(i + .5) * seg} ${top + sag * 2} ${(i + 1) * seg} ${top}`;
+        const x = (i + .5) * seg, y = top + sag, r = H * .13, c = cols[i % 4];
+        bulbs += `<rect x="${x - r * .45}" y="${y - r * .3}" width="${r * .9}" height="${r * .7}" fill="#3b4a3d"/><circle cx="${x}" cy="${y + r * 1.1}" r="${r}" fill="${c}" style="filter:drop-shadow(0 0 ${r}px ${c})"/>`;
+      }
+      return `<svg class="garland" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><path d="${path}" stroke="#2f5d34" stroke-width="${Math.max(2, H * .04)}" fill="none"/>${bulbs}</svg>`;
+    },
+    hat: `<svg class="hat" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M18 72 C26 36 50 14 80 22 C70 32 66 50 70 72 Z" fill="#d81e2a"/><circle cx="82" cy="22" r="10" fill="#fff"/><rect x="10" y="66" width="68" height="16" rx="8" fill="#fff"/></svg>`,
+    web: `<svg class="web" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#555" stroke-width=".8"><path d="M100 0 L0 0 M100 0 L10 45 M100 0 L35 80 M100 0 L70 98 M100 0 L100 100"/>${[20, 38, 56, 74].map(r => `<path d="M${100 - r} 0 Q${100 - r * .9} ${r * .3} ${100 - r * .82} ${r * .42} Q${100 - r * .62} ${r * .62} ${100 - r * .58} ${r * .78} Q${100 - r * .3} ${r * .88} ${100 - r * .24} ${r * .97} Q${100 - r * .1} ${r} 100 ${r}"/>`).join('')}<line x1="78" y1="0" x2="78" y2="40"/><text x="72" y="50" font-size="14">🕷️</text></svg>`,
+  };
+  let themeNow = null;
+  function applyTheme() {
+    const key = chosenTheme(); if (key === themeNow) return; themeNow = key;
+    const box = $('theme'); box.innerHTML = ''; $('encart').querySelector('.hat')?.remove();
+    const T = THEMES[key]; if (!T) { log('pas de thème'); return; }
+    let html = '';
+    for (let i = 0; i < T.n; i++) {
+      const it = T.p[i % T.p.length], s = rnd(...T.size), d = rnd(...T.d);
+      const pos = T.move === 'fly' ? `top:${rnd(8, 70)}%` : `left:${rnd(0, 97)}%`;
+      const inner = it === 'snow' ? `<span class="snow" style="width:${s * .5}vh;height:${s * .5}vh"></span>` : `<span style="font-size:${s}vh">${it}</span>`;
+      html += `<div class="tp ${T.move}" style="${pos};--d:${d}s;--dl:-${rnd(0, d)}s;--r:${rnd(-200, 200)}deg;--sw:${rnd(1, 3)}vw;--sd:${rnd(2, 4)}s">${inner}</div>`;
+    }
+    if (T.extra === 'noel') { html += SVG.garland(16); $('encart').insertAdjacentHTML('beforeend', SVG.hat); }
+    if (T.extra === 'halloween') html += SVG.web + `<span class="corner" style="left:1.5vw;bottom:1vh;font-size:10vh">🎃</span><span class="corner" style="right:1.5vw;bottom:1vh;font-size:8vh">🎃</span>`;
+    if (T.extra === 'paques') html += `<span class="corner" style="left:1.5vw;bottom:1vh;font-size:8vh">🧺</span><span class="corner" style="right:1.5vw;bottom:1vh;font-size:8vh">🐇</span>`;
+    box.innerHTML = html; log('thème : ' + key);
+  }
 
   // ---------- Liste des diapos à diffuser maintenant ----------
   function playlist(withAuto = true) {
     const t = todayNum();
-    const list = program.filter(s => s.type !== 'viesco' && s.active && (!s.start || t >= s.start) && (!s.end || t <= s.end));
+    const list = program.filter(s => s.type !== 'viesco' && s.type !== 'theme' && s.active && (!s.start || t >= s.start) && (!s.end || t <= s.end));
     const urgent = list.filter(s => s.urgent);
     if (urgent.length) return urgent;                  // annonce urgente : elle seule passe à l'écran
     if (!list.length && FALLBACK_URL) list.push({ type: 'genially', url: FALLBACK_URL, dur: FALLBACK_DUR, auto: true });
     if (withAuto && ANNIV_SLIDE && !program.some(s => s.type === 'anniv') && birthdaysToday().list.length)
       list.push({ type: 'anniv', dur: ANNIV_DUR, auto: true });
-    return list.filter(s => (s.type !== 'anniv' || birthdaysToday().list.length) && (s.type !== 'meteo' || meteoOk()));
+    return list.filter(s => (s.type !== 'anniv' || birthdaysToday().list.length) && (s.type !== 'meteo' || meteoOk()) && (s.type !== 'radar' || rainLikely()));
   }
 
   // ---------- Construction d'une diapo ----------
@@ -511,12 +728,13 @@
       const days = [];
       for (let i = start; i < Math.min(d.time.length, start + 5); i++) {
         const [, ic, , lb] = wmo(d.weather_code[i]);
-        days.push(`<div class="day"><div class="n">${i === start ? "Aujourd'hui" : wd(d.time[i])}</div><div class="i">${ic}</div>
+        days.push(`<div class="day" style="--i:${i - start}"><div class="n">${i === start ? "Aujourd'hui" : wd(d.time[i])}</div><div class="i">${ic}</div>
           <div class="t">${r(d.temperature_2m_max[i])}° <span>/ ${r(d.temperature_2m_min[i])}°</span></div>
           <div class="p">${esc(lb)}<br>💧 ${d.precipitation_probability_max[i] ?? 0} % · 💨 ${r(d.wind_speed_10m_max[i])} km/h</div></div>`);
       }
-      L.classList.add('meteo');
-      L.innerHTML = `<div class="stripe"></div><div class="body">
+      const fx = meteoFx(c.weather_code, c.is_day, c.wind_speed_10m);
+      L.classList.add('meteo'); if (fx.cls) L.classList.add(fx.cls);
+      L.innerHTML = `<div class="stripe"></div><div class="fx">${fx.fx}</div><div class="body">
         <div class="now"><div class="ico">${c.is_day ? dayI : nightI}</div><div>
           <h1>Météo à ${esc(METEO_VILLE)}</h1><div class="temp">${r(c.temperature_2m)}°C</div>
           <div class="desc">${esc(lab)}</div>
@@ -524,6 +742,8 @@
         </div></div>
         <div class="days">${days.join('')}</div></div>`;
       ready = Promise.resolve();
+    } else if (s.type === 'radar') {
+      ready = buildRadar(L, s);
     } else if (s.type === 'anniv') {
       const { list, weekend } = birthdaysToday();
       L.classList.add('anniv');
@@ -574,6 +794,7 @@
     // Fondu par le noir : l'ancienne diapo s'efface, puis la nouvelle apparaît (pas de textes superposés)
     const old = current === L ? null : current; current = L; currentS = s;
     if (old) { old.classList.remove('on'); if (!old.keep) setTimeout(() => { old.querySelectorAll('iframe').forEach(f => f.src = 'about:blank'); old.remove(); }, 700); }
+    document.body.classList.toggle('urgent-on', !!s.urgent);
     L.style.zIndex = ++zTop;   // premier plan (sans déplacer l'iframe, ce qui la rechargerait)
     setTimeout(() => { L.classList.add('on'); if (L.video) L.video.play().catch(() => {}); }, old ? 500 : 0);
     log(`diapo ${idx + 1} : ${s.type}${s.title ? ' – ' + s.title : ''}`);
@@ -606,6 +827,7 @@
   addEventListener('resize', placeTitle);
   function tickEncart() { placeTitle(); const p = paris(); $('encart-t').textContent = `${p.hh}:${p.mm}`; $('encart-d').textContent = longDate(); }
   tickEncart(); setInterval(tickEncart, 5000);
+  applyTheme(); setInterval(applyTheme, 10 * 60_000);   // thème du jour (change tout seul à minuit)
 
   // Logo : repris du widget (même site), pour ne pas le dupliquer
   // Rend transparent le fond blanc du logo (JPEG), avec un bord adouci

@@ -113,6 +113,9 @@
   .b-urg { background:#b3121b; color:#fff; }
   .urgbar { background:#b3121b; color:#fff; border-radius:var(--r); padding:12px 16px; margin-bottom:14px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
   .urgbar b { flex:1; }
+  .themebox { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 16px; margin-bottom:14px; }
+  .themebox b { font-size:15px; } .themebox select { font:inherit; padding:7px 10px; border-radius:8px; border:1px solid var(--line); background:#fff; min-width:230px; }
+  .themebox .muted { flex:1; min-width:200px; font-size:13px; }
   .btn.red { background:#b3121b; color:#fff; }
   .slide.urg { box-shadow:0 0 0 2px #b3121b; }
   .pv .ann.urg { background:#b3121b; color:#fff; } .pv .ann.urg h3 { color:#fff; } .pv .ann.urg h3::before { content:"⚠ "; }
@@ -227,14 +230,37 @@
     { k:'Genially',      ico:'✨', url:true, title:'bar',  label:'Genially' },
     { k:'Annonce',       ico:'📢', text:true, title:'big', label:'Annonce' },
     { k:'Météo',         ico:'🌤️', auto:true, title:'note', label:'Météo' },
+    { k:'Radar',         ico:'🗺️', auto:true, title:'note', label:'Radar pluie' },
     { k:'Anniversaires', ico:'🎂', auto:true, title:'note', label:'Anniv.' },
     { k:'Vie scolaire',  ico:'🔔', auto:true, title:'big',  label:'Vie scolaire' },
   ];
   const T = Object.fromEntries(TYPES.map(t => [t.k, t]));
+  T['Thème'] = { k:'Thème', ico:'🎨', auto:true };   // pas une diapo : le décor de fête de l'écran
+
+  // ---------- Thèmes de fête (même calendrier que le diffuseur) ----------
+  const THEME_LABELS = { auto:'Automatique selon la date', aucun:'Aucun thème', noel:'🎄 Noël', halloween:'🎃 Halloween', nouvelan:'🎉 Bonne année',
+    chandeleur:'🥞 Chandeleur', valentin:'❤️ Saint-Valentin', paques:'🐣 Pâques', patrick:'☘️ Saint-Patrick', rentree:'🎒 Rentrée', finannee:"🎓 Fin d'année" };
+  function easter(y) {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    return Date.UTC(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, (h + l - 7 * m + 114) % 31 + 1);
+  }
+  function autoTheme() {
+    const [y, mo, d] = new Intl.DateTimeFormat('en-CA', { timeZone:'Europe/Paris' }).format(new Date()).split('-').map(Number);
+    const md = mo * 100 + d, t = Date.UTC(y, mo - 1, d), e = easter(y);
+    if (md >= 1201) return 'noel'; if (md <= 107) return 'nouvelan';
+    if (md >= 201 && md <= 202) return 'chandeleur'; if (md >= 212 && md <= 214) return 'valentin'; if (md >= 316 && md <= 317) return 'patrick';
+    if (t >= e - 7 * 864e5 && t <= e + 864e5) return 'paques';
+    if (md >= 620 && md <= 710) return 'finannee'; if (md >= 901 && md <= 906) return 'rentree'; if (md >= 1024 && md <= 1031) return 'halloween';
+    return '';
+  }
+  const themeKey = (it) => { const v = norm(it?.text || 'auto').replace(/[^a-z]/g, ''); return it && !it.active ? 'aucun' : THEME_LABELS[v] ? v : 'auto'; };
   function typeKey(type, url) {
     const n = norm(type);
     if (n.includes('vie scolaire') || n.includes('viesco')) return 'Vie scolaire';
     if (n.includes('anniv')) return 'Anniversaires';
+    if (n.includes('theme')) return 'Thème';
+    if (n.includes('radar')) return 'Radar';
     if (n.includes('meteo')) return 'Météo';
     if (/annonce|texte|message/.test(n)) return 'Annonce';
     if (/image|photo|affiche/.test(n)) return 'Image';
@@ -266,6 +292,7 @@
   const today = () => new Intl.DateTimeFormat('en-CA', { timeZone:'Europe/Paris' }).format(new Date());
   const frDate = (s) => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${+m[3]}/${+m[2]}` : ''; };
   function status(it) {
+    if (it.k === 'Thème') return { c:'', t:'', f:'theme' };
     const d = today();
     if (!it.active) return it.by ? { c:'b-off', t:`À valider · proposée par ${it.by}`, f:'off' } : { c:'b-off', t:'Désactivée', f:'off' };
     if (it.end && it.end < d) return { c:'b-past', t:`Terminée le ${frDate(it.end)}`, f:'past' };
@@ -496,8 +523,8 @@
   function load(rows) {
     items = rows.map(r => Object.assign({ _id: ++uid, k: typeKey(r.type, r.url), urgent: /urgen|alerte/.test(norm(r.type)) }, r));
     // La diapo anniversaires est toujours dans la liste, pour pouvoir l'activer, la désactiver ou la déplacer
-    for (const k of ['Anniversaires', 'Vie scolaire']) if (!items.some(it => it.k === k))
-      items.push({ _id: ++uid, k, type:k, title: k === 'Vie scolaire' ? 'Merci de passer à la vie scolaire' : '', text:'', url:'', dur:'', start:'', end:'', active:true, by:'', row:null, urgent:false });
+    for (const k of ['Anniversaires', 'Vie scolaire', 'Thème']) if (!items.some(it => it.k === k))
+      items.push({ _id: ++uid, k, type:k, title: k === 'Vie scolaire' ? 'Merci de passer à la vie scolaire' : '', text: k === 'Thème' ? 'auto' : '', url:'', dur:'', start:'', end:'', active:true, by:'', row:null, urgent:false });
     saved = snap();
   }
   addEventListener('beforeunload', (e) => { if (MODE === 'admin' && items.length && dirty()) { e.preventDefault(); e.returnValue = ''; } });
@@ -514,6 +541,7 @@
         <button class="btn primary" id="add">＋ Nouvelle diapo</button>
       </div>
       <div id="urgbar"></div>
+      <div class="card themebox" id="themebox"></div>
       <div class="summary" id="sum"></div>
       <div class="list" id="list"></div>
       <div class="card" style="margin-top:26px">
@@ -544,7 +572,7 @@
   function render() {
     const st = items.map(status);
     const count = (f) => st.filter(s => s.f === f).length;
-    const chips = [['all', 'Toutes', items.length], ['live', "À l'écran", count('live')], ['off', 'À valider / désactivées', count('off')], ['soon', 'Programmées', count('soon')], ['past', 'Terminées', count('past')]];
+    const chips = [['all', 'Toutes', st.filter(s => s.f !== 'theme').length], ['live', "À l'écran", count('live')], ['off', 'À valider / désactivées', count('off')], ['soon', 'Programmées', count('soon')], ['past', 'Terminées', count('past')]];
     $('chips').innerHTML = chips.filter(c => c[0] === 'all' || c[2]).map(([f, l, n]) => `<button class="chip${filter === f ? ' on' : ''}" data-f="${f}">${l}<b>${n}</b></button>`).join('');
     $('chips').querySelectorAll('.chip').forEach(b => b.onclick = () => { filter = b.dataset.f; render(); });
     const live = items.filter((it, i) => st[i].f === 'live');
@@ -554,15 +582,23 @@
     const urg = items.filter((it, i) => st[i].f === 'live' && it.k === 'Annonce' && it.urgent);
     $('urgbar').innerHTML = urg.length ? `<div class="urgbar"><b>🚨 Mode urgence : l'écran n'affiche que ${urg.length > 1 ? 'les annonces urgentes' : '« ' + esc(urg[0].title || urg[0].text.slice(0, 40)) + ' »'}.</b><button class="btn" id="endurg">Terminer l'urgence</button></div>` : '';
     if (urg.length) $('endurg').onclick = () => { urg.forEach(it => it.active = false); render(); save(); };
+    renderTheme();
     const L = $('list'); L.replaceChildren();
     let n = 0;
     items.forEach((it, i) => {
       const s = st[i]; if (s.f === 'live') n++;
-      if (filter !== 'all' && s.f !== filter) return;
+      if (s.f === 'theme' || (filter !== 'all' && s.f !== filter)) return;
       L.append(card(it, i, s, s.f === 'live' ? n : 0));
     });
     if (!L.children.length) L.append(h(`<div class="empty">${items.length ? 'Rien dans cette catégorie.' : 'Aucune diapo pour l\'instant. Clique « Nouvelle diapo ».'}</div>`));
     saveBar();
+  }
+  // Choix du thème de fête (enregistré tout de suite)
+  function renderTheme() {
+    const it = items.find(x => x.k === 'Thème'), cur = themeKey(it), a = autoTheme();
+    $('themebox').innerHTML = `<b>🎨 Thème de l'écran</b><select id="themesel">${Object.entries(THEME_LABELS).map(([k, l]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${l}</option>`).join('')}</select>
+      <span class="muted">${cur === 'auto' ? `En ce moment : <b>${a ? THEME_LABELS[a] : 'aucun'}</b>. ` : ''}Automatique : Noël en décembre, Bonne année jusqu'au 7 janvier, Chandeleur, Saint-Valentin, Saint-Patrick, Pâques, fin d'année (20 juin – 10 juillet), rentrée (1er – 6 sept.), Halloween (24 – 31 oct.). Le décor disparaît pendant une annonce urgente.</span>`;
+    $('themesel').onchange = (e) => { it.text = e.target.value; it.active = true; render(); save(); };
   }
   function thumbHTML(it, num) {
     const tb = thumbOf(it), t = T[it.k] || {};
@@ -611,7 +647,7 @@
   }
   // Monte/descend en sautant les diapos masquées par le filtre
   function move(i, d) {
-    const vis = items.map((it, k) => [it, k]).filter(([it]) => filter === 'all' || status(it).f === filter).map(([, k]) => k);
+    const vis = items.map((it, k) => [it, k]).filter(([it]) => it.k !== 'Thème' && (filter === 'all' || status(it).f === filter)).map(([, k]) => k);
     const p = vis.indexOf(i), j = vis[p + d]; if (j == null) return;
     const [x] = items.splice(i, 1); items.splice(j, 0, x); render();
   }
@@ -646,7 +682,7 @@
     const urlHint = { 'Image':'Ou dépose un fichier juste en dessous (image ou PDF) : il est rangé dans le Drive et partagé tout seul. Un PDF de plusieurs pages donne une diapo par page.', 'Vidéo':'Lien Google Drive partagé « Tous les utilisateurs disposant du lien », ou fichier .mp4. YouTube (même non répertorié) est plus fiable.', 'YouTube':'Une vidéo ou un direct (ex. France Info). La pub est réduite au minimum.', 'Page web':'Certaines pages refusent de s\'afficher dans un autre site : vérifie l\'aperçu.', 'Genially':'Bouton « Partager » du Genially, puis « Lien ».' }[d.k];
     return `
       <div class="types">${typeBtns}</div>
-      ${t.auto ? `<p class="hint" style="margin-top:14px">${d.k === 'Météo' ? 'La météo de Lorient (maintenant + 5 jours) est générée toute seule.' : d.k === 'Vie scolaire' ? 'La liste des élèves est tenue par la vie scolaire sur <a href="vie-scolaire.html" target="_blank">sa page</a>. La diapo passe toutes les 2 diapos, seulement quand la liste n\'est pas vide (elle se vide chaque nuit). Ici, tu peux changer le titre, la durée, ou la désactiver.' : 'Les anniversaires du jour (et du week-end le vendredi) sont générés tout seuls, seulement les jours où il y en a. Désactive cette diapo pour ne plus les afficher.'}</p>` : ''}
+      ${t.auto ? `<p class="hint" style="margin-top:14px">${d.k === 'Météo' ? 'La météo de Lorient (maintenant + 5 jours) est générée toute seule, avec un décor animé selon le temps (pluie, neige, nuages, soleil, orage, brouillard).' : d.k === 'Radar' ? 'La carte de la pluie sur la Bretagne (radar des 80 dernières minutes, en animation) est générée toute seule. Elle ne passe pas quand il ne pleut pas et que rien n\'est prévu ce jour-là.' : d.k === 'Vie scolaire' ? 'La liste des élèves est tenue par la vie scolaire sur <a href="vie-scolaire.html" target="_blank">sa page</a>. La diapo passe toutes les 2 diapos, seulement quand la liste n\'est pas vide (elle se vide chaque nuit). Ici, tu peux changer le titre, la durée, ou la désactiver.' : 'Les anniversaires du jour (et du week-end le vendredi) sont générés tout seuls, seulement les jours où il y en a. Désactive cette diapo pour ne plus les afficher.'}</p>` : ''}
       ${!t.auto || !propose ? `<label class="f" for="fTitle">${titleLabel}</label><input class="t" id="fTitle" value="${esc(d.title)}" maxlength="120">` : ''}
       ${t.text ? `<label class="f">Texte <span class="muted">(sélectionne un mot puis choisis la mise en forme)</span></label>
         <div class="rte"><div class="tb">
@@ -702,7 +738,7 @@
     else if ((d.k === 'Page web' || d.k === 'Genially') && /^https:/.test(d.url)) inner = `<iframe src="${esc(d.url)}" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin"></iframe>`;
     else if (d.k === 'Vidéo') inner = `<div class="auto"><span>🎬</span>${d.url ? esc(host(d.url)) : 'Colle le lien de la vidéo'}</div>`;
     else if (d.k === 'Vie scolaire') inner = `<div class="ann"><h3 style="color:var(--magenta)">🔔 ${esc(d.title || 'Merci de passer à la vie scolaire')}</h3><p>Lucas M. – 2nde B<br>Inès K. – 1ère CAP</p></div>`;
-    else inner = `<div class="auto"><span>${t.ico}</span>${d.k === 'Météo' ? 'Météo de Lorient, générée toute seule' : d.k === 'Anniversaires' ? 'Anniversaires du jour, générés tout seuls' : 'Colle le lien'}</div>`;
+    else inner = `<div class="auto"><span>${t.ico}</span>${d.k === 'Météo' ? 'Météo de Lorient, générée toute seule' : d.k === 'Radar' ? 'Radar de pluie sur la Bretagne, animé' : d.k === 'Anniversaires' ? 'Anniversaires du jour, générés tout seuls' : 'Colle le lien'}</div>`;
     const old = el.querySelector('iframe')?.getAttribute('src');
     el.className = 'pv' + (titled ? ' titled' : '');
     el.innerHTML = `${titled ? `<div class="bar">${esc(d.title)}</div>` : ''}<div class="clock">${new Intl.DateTimeFormat('fr-FR', { timeZone:'Europe/Paris', hour:'2-digit', minute:'2-digit' }).format(new Date())}</div><div class="media">${inner}</div>`;
