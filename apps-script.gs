@@ -1,17 +1,20 @@
 /**
- * Halls Mexique (LP) et Japon (LEGT) – serveur de l'appli de gestion des diapos.
+ * Écrans de l'établissement – serveur de l'appli de gestion des diapos.
+ * Halls Mexique (LP), Japon (LEGT), Canada (collège) et selfs : chacun a ses diapos ; « Établissement » = tous les écrans.
  *
  * À coller dans la feuille « programme » : Extensions > Apps Script.
  * L'appli (https://gm56100.github.io/hall/admin.html) lit et écrit la feuille par ce script.
  * Le diffuseur, lui, continue de lire la feuille publiée : rien ne change pour la TV.
  */
 
-// 1) Ton code administrateur : il donne accès aux deux halls (LP et LEGT).
+// 1) Ton code administrateur : il donne accès à tous les écrans.
 const CODE_ADMIN = 'change-moi';
 
-// 2) Code administrateur du lycée général : seulement les diapos du hall Japon (LEGT) et celles de tout l'établissement.
-//    Vide = pas d'administrateur LEGT.
-const CODE_ADMIN_LEGT = '';
+// 2) Codes administrateur par écran : seulement les diapos de cet écran et celles de tout l'établissement.
+//    Vide = pas d'administrateur pour cet écran.
+const CODE_ADMIN_LEGT = '';           // hall Japon (lycée général)
+const CODE_ADMIN_COLLEGE = '';        // hall Canada (collège)
+const CODE_ADMIN_SELF = '';           // écrans des selfs
 
 // 3) Code demandé aux collègues pour proposer une diapo. Vide = pas de code.
 const CODE_COLLEGUES = '';
@@ -19,6 +22,8 @@ const CODE_COLLEGUES = '';
 // 4) Codes de la vie scolaire : ils donnent accès seulement à la liste « Merci de passer à la vie scolaire » de leur hall.
 const CODE_VIESCO = 'vie-scolaire';   // hall Mexique (LP)
 const CODE_VIESCO_LEGT = '';          // hall Japon (LEGT). Vide = pas de liste LEGT.
+const CODE_VIESCO_COLLEGE = '';       // hall Canada (collège). Vide = pas de liste collège.
+// (pas de vie scolaire aux selfs)
 
 // Onglet lu par le diffuseur (celui qui est publié). Sinon : l'onglet qui a une colonne « Actif ».
 const ONGLET_ID = 1771415386;
@@ -39,20 +44,33 @@ const COLS = [
   ['sector', 'Secteur',    h => h.includes('secteur')],
 ];
 
-// ---------- Secteurs : LP (hall Mexique), LEGT (hall Japon), Établissement (les deux halls) ----------
+// ---------- Secteurs : LP (hall Mexique), LEGT (hall Japon), COLLEGE (hall Canada), SELF (selfs), Établissement (tous) ----------
 // Case vide = LP (les diapos d'avant la colonne Secteur restent au hall Mexique).
 const ETAB = 'Établissement';
 function sectorOf_(v) {
   const n = norm_(v);
   if (/etab|tous|commun|deux/.test(n)) return ETAB;
   if (/legt|general|japon/.test(n)) return 'LEGT';
+  if (/college|canada/.test(n)) return 'COLLEGE';
+  if (/self|cantine|restau/.test(n)) return 'SELF';
   return 'LP';
 }
-function hallOf_(v) { return sectorOf_(v) === 'LEGT' ? 'LEGT' : 'LP'; }
-// Rôle donné par le code : 'all' (les deux halls), 'LEGT', ou '' (pas administrateur)
+function hallOf_(v) { const s = sectorOf_(v); return s === ETAB ? 'LP' : s; }
+// Rôle donné par le code : 'all' (tous les écrans), 'LEGT', 'COLLEGE', 'SELF', ou '' (pas administrateur)
 function role_(code) {
+  if (!code) return '';
   if (CODE_ADMIN && code === CODE_ADMIN) return 'all';
   if (CODE_ADMIN_LEGT && code === CODE_ADMIN_LEGT) return 'LEGT';
+  if (CODE_ADMIN_COLLEGE && code === CODE_ADMIN_COLLEGE) return 'COLLEGE';
+  if (CODE_ADMIN_SELF && code === CODE_ADMIN_SELF) return 'SELF';
+  return '';
+}
+// Écran donné par un code vie scolaire
+function vsHall_(code) {
+  if (!code) return '';
+  if (CODE_VIESCO && code === CODE_VIESCO) return 'LP';
+  if (CODE_VIESCO_LEGT && code === CODE_VIESCO_LEGT) return 'LEGT';
+  if (CODE_VIESCO_COLLEGE && code === CODE_VIESCO_COLLEGE) return 'COLLEGE';
   return '';
 }
 function hallFor_(role, asked) { return role === 'all' ? hallOf_(asked) : role; }
@@ -68,7 +86,7 @@ function doGet(e) {
   }
   // ?action=viesco&secteur=LEGT : la liste des élèves attendus à la vie scolaire (affichée dans le hall)
   if (e && e.parameter && e.parameter.action === 'viesco') return out_(Object.assign({ ok: true }, getVS_(hallOf_(e.parameter.secteur))));
-  return out_({ ok: true, app: 'hall-mexique', version: 4, secteurs: true });
+  return out_({ ok: true, app: 'hall-mexique', version: 5, secteurs: true, halls: ['LP', 'LEGT', 'COLLEGE', 'SELF'] });
 }
 
 function doPost(e) {
@@ -94,7 +112,8 @@ function doPost(e) {
     }
     if (q.action === 'needcode') return out_({ ok: true, colleagues: !!CODE_COLLEGUES });
     if (q.action === 'viesco') {
-      const vh = admin ? hall : (CODE_VIESCO && q.code === CODE_VIESCO) ? 'LP' : (CODE_VIESCO_LEGT && q.code === CODE_VIESCO_LEGT) ? 'LEGT' : '';
+      const vh = admin ? hall : vsHall_(q.code);
+      if (vh === 'SELF') return out_({ ok: false, error: 'Pas de vie scolaire aux selfs.' });
       if (!vh) return out_({ ok: false, error: 'Code incorrect.' });
       return withLock_(() => out_(Object.assign({ ok: true }, q.op ? setVS_(vh, q.op, q.name) : getVS_(vh))));
     }
@@ -146,7 +165,7 @@ function hash_(values) {
   const b = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(values));
   return Utilities.base64Encode(b);
 }
-// hall : 'LP' ou 'LEGT' → seulement les diapos de ce hall et celles de tout l'établissement ; rien = toutes
+// hall : 'LP', 'LEGT', 'COLLEGE' ou 'SELF' → seulement les diapos de ce hall et celles de tout l'établissement ; rien = toutes
 function read_(hall) {
   const sh = sheet_();
   const { C, width } = columns_(sh, false);
@@ -190,7 +209,7 @@ function fill_(base, C, it) {
   return base;
 }
 // items : toutes les diapos du hall (son secteur + Établissement), dans l'ordre voulu.
-// Les diapos de l'autre hall ne sont pas touchées et gardent leur place.
+// Les diapos des autres écrans ne sont pas touchées et gardent leur place.
 function save_(items, hash, hall, role) {
   const sh = sheet_();
   let { C, width } = columns_(sh, false);
@@ -262,8 +281,8 @@ function upload_(q) {
 
 // ---------- Liste vie scolaire (gardée dans le script, vidée chaque nuit) ----------
 function todayVS_() { return Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd'); }
-// Une liste par hall : « viesco » (LP, comme avant) et « viesco_LEGT »
-function keyVS_(hall) { return hall === 'LEGT' ? 'viesco_LEGT' : 'viesco'; }
+// Une liste par hall : « viesco » (LP, comme avant), « viesco_LEGT », « viesco_COLLEGE »
+function keyVS_(hall) { return hall === 'LP' ? 'viesco' : 'viesco_' + hall; }
 function getVS_(hall) {
   let d = {};
   try { d = JSON.parse(PropertiesService.getScriptProperties().getProperty(keyVS_(hall)) || '{}'); } catch (err) {}

@@ -1,0 +1,32 @@
+{
+  "id": "./vie-scolaire.html?secteur=college",
+  "name": "Vie scolaire Canada – élèves attendus",
+  "short_name": "Vie sco Canada",
+  "description": "Liste « Merci de passer à la vie scolaire » de l'écran du hall Canada",
+  "start_url": "./vie-scolaire.html?secteur=college",
+  "scope": "./vie-scolaire.html",
+  "display": "standalone",
+  "background_color": "#f3f4f7",
+  "theme_color": "#e6007e",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "icons/vs-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/vs-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/vs-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

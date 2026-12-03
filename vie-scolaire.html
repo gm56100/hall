@@ -6,8 +6,9 @@
 <title>Vie scolaire – élèves attendus</title>
 <meta name="theme-color" content="#e6007e">
 <script>
-  // ?secteur=legt : la liste du hall Japon (appli installable à part)
-  document.write('<link rel="manifest" href="manifest-vs' + (/[?&]secteur=legt/i.test(location.search) ? '-legt' : '') + '.json">');
+  // ?secteur=legt : la liste du hall Japon, ?secteur=college : celle du hall Canada (applis installables à part)
+  const vsm = location.search.match(/[?&]secteur=(legt|college)/i);
+  document.write('<link rel="manifest" href="manifest-vs' + (vsm ? '-' + vsm[1].toLowerCase() : '') + '.json">');
 </script>
 <link rel="apple-touch-icon" href="icons/vs-192.png">
 <!--
@@ -67,13 +68,15 @@
   const P = new URLSearchParams(location.search);
   const DEMO = P.get('demo') === '1';
   const API = P.get('api') || API_DEFAULT;   // l'adresse intégrée passe avant celle gardée par le navigateur
-  const HALL = /legt|general|japon/i.test(P.get('secteur') || '') ? 'LEGT' : 'LP';
-  const KEY = HALL === 'LEGT' ? 'hm-code-vs-legt' : 'hm-code-vs';
+  const sq = String(P.get('secteur') || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const HALL = /legt|general|japon/.test(sq) ? 'LEGT' : /college|canada/.test(sq) ? 'COLLEGE' : 'LP';
+  const NAMES = { LP: 'Mexique', LEGT: 'Japon', COLLEGE: 'Canada' }, NAME = NAMES[HALL];
+  const KEY = HALL === 'LP' ? 'hm-code-vs' : 'hm-code-vs-' + HALL.toLowerCase();
   let CODE = localStorage.getItem(KEY) || '';
-  if (HALL === 'LEGT') {
-    document.getElementById('hall').textContent = 'Hall Japon';
-    document.getElementById('screen').href = 'japon/';
-    document.title = 'Vie scolaire Japon – élèves attendus';
+  if (HALL !== 'LP') {
+    document.getElementById('hall').textContent = 'Hall ' + NAME;
+    document.getElementById('screen').href = NAME.toLowerCase() + '/';
+    document.title = 'Vie scolaire ' + NAME + ' – élèves attendus';
   }
   let names = [], busy = 0;
   const $app = document.getElementById('app');
@@ -94,7 +97,10 @@
     catch { throw new Error('Pas de connexion avec le serveur. Réessaie dans un instant.'); }
     const j = await r.json().catch(() => ({ ok:false, error:'Réponse inattendue du serveur.' }));
     if (!j.ok) throw new Error(j.error || 'Erreur');
-    if ((j.secteur || 'LP') !== HALL) throw new Error(HALL === 'LEGT' ? "Le script Google n'est pas encore à jour pour le hall Japon (ou ce code est celui du hall Mexique)." : 'Ce code est celui du hall Japon : ouvre la page du hall Japon.');
+    if ((j.secteur || 'LP') !== HALL) {
+      const other = NAMES[j.secteur || 'LP'] || 'Mexique';
+      throw new Error(HALL !== 'LP' && (j.secteur || 'LP') === 'LP' ? `Le script Google n'est pas encore à jour pour le hall ${NAME} (ou ce code est celui du hall Mexique).` : `Ce code est celui du hall ${other} : ouvre la page du hall ${other}.`);
+    }
     return j;
   }
   function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 6000); }
