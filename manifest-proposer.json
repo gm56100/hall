@@ -1,8 +1,8 @@
 {
   "id": "./admin.html?mode=proposer",
-  "name": "Hall Mexique – Proposer une diapo",
+  "name": "Écrans – Proposer une diapo",
   "short_name": "Proposer diapo",
-  "description": "Proposer une diapo pour l'écran du hall",
+  "description": "Proposer une diapo pour les écrans de l'établissement",
   "start_url": "./admin.html?mode=proposer",
   "scope": "./admin.html",
   "display": "standalone",

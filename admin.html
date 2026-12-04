@@ -219,6 +219,7 @@
     .row3 { grid-template-columns:1fr 1fr; }
     header h1 small { display:none; }
   }
+  .btn.sm{padding:6px 10px;font-size:13px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -264,9 +265,9 @@
   const short = (page) => new URL(SLUG[HALL] + '/' + (page ? page + '/' : ''), location.href);
   const screenUrl = () => short('').href;
   function setHall() {
-    document.getElementById('hname').textContent = HALLS[HALL];
+    document.getElementById('hname').textContent = MODE === 'propose' && !P.get('secteur') ? 'Écrans SJLS' : HALLS[HALL];
     document.getElementById('hScreen').href = screenUrl();
-    document.title = HALLS[HALL] + (MODE === 'admin' ? ' – Diapos' : ' – Proposer une diapo');
+    document.title = document.getElementById('hname').textContent + (MODE === 'admin' ? ' – Diapos' : ' – Proposer une diapo');
     const sel = document.getElementById('hHall');
     sel.hidden = !(MODE === 'admin' && ROLE === 'all' && SECTORS); sel.value = HALL;
   }
@@ -662,14 +663,14 @@
       <div class="list" id="list"></div>
       <div class="card" style="margin-top:26px">
         <b>Lien pour les collègues</b>
-        <p class="muted" style="margin:4px 0 10px">Ils proposent une diapo depuis leur téléphone ou leur ordi ; elle arrive ici désactivée, tu n'as plus qu'à l'activer.</p>
+        <p class="muted" style="margin:4px 0 10px">Le même lien pour tous les écrans. Ils choisissent l'écran, les dates, les jours et heures ; la diapo arrive ici « À valider », tu n'as plus qu'à cliquer ✅ Valider.</p>
         <div style="display:flex;gap:8px"><input class="t" id="plink" readonly><button class="btn" id="pcopy">📋 Copier</button></div>
         ${VS_CODE[HALL] ? `<b style="display:block;margin-top:18px">Lien pour la vie scolaire</b>
         <p class="muted" style="margin:4px 0 10px">Une page toute simple : la liste « Merci de passer à la vie scolaire » du ${HALLS[HALL].replace('Hall', 'hall')}, rien d'autre. Code : celui de <code>${VS_CODE[HALL]}</code> dans le script.</p>
         <div style="display:flex;gap:8px"><input class="t" id="vlink" readonly><button class="btn" id="vcopy">📋 Copier</button></div>` : ''}
       </div>
     </div>`));
-    const pl = short('proposer');
+    const pl = new URL('proposer/', location.href);   // lien unique, le même pour tous les écrans
     if (DEMO) pl.searchParams.set('demo', '1'); else if (API !== DEFAULT_API) pl.searchParams.set('api', API);
     $('plink').value = pl.toString();
     const vl = short('vie-scolaire'); if (DEMO) vl.searchParams.set('demo', '1');
@@ -734,6 +735,7 @@
         <div class="meta"><span>${t.ico || ''} ${esc(it.k)}</span><span>⏱ ${it.dur ? fmtDur(Number(it.dur)) : (it.k === 'Vidéo' ? "jusqu'à la fin" : '15 s')}</span>${dates ? `<span>${dates}</span>` : ''}${slotText(it) ? `<span>${esc(slotText(it))}</span>` : ''}${SECTORS && it.sector === ETAB ? '<span class="badge etab" title="Diffusée sur tous les écrans">🏫 Tout l\'établissement</span>' : ''}<span class="badge ${s.c}">${esc(s.t)}</span></div>
       </div>
       <div class="acts">
+        ${!it.active && it.by ? '<button class="btn primary sm" data-a="ok" title="Activer et enregistrer">✅ Valider</button>' : ''}
         <label class="switch" title="Diffuser ou non"><input type="checkbox" ${it.active ? 'checked' : ''}><span></span></label>
         <button class="ibtn" data-a="edit" title="Modifier">✏️</button>
         <button class="ibtn" data-a="dup" title="Dupliquer">⧉</button>
@@ -744,6 +746,7 @@
       e.stopPropagation();
       const a = b.dataset.a;
       if (a === 'edit') editor(it);
+      if (a === 'ok') { it.active = true; render(); save(); }
       if (a === 'dup') { const c = Object.assign({}, it, { _id: ++uid, row: null, active:false, title: it.title ? it.title + ' (copie)' : '' }); items.splice(i + 1, 0, c); render(); }
       if (a === 'del' && confirm(`Supprimer « ${title || it.k} » ?\n(Rien n'est effacé tant que tu n'as pas cliqué « Enregistrer ».${SLOTS && it.k === 'Image' && /drive\.google/.test(it.url || '') ? "\nSi l'image a été déposée par l'appli et ne sert à aucune autre diapo, elle partira dans la corbeille du Drive (récupérable 30 jours)." : ''})`)) { items.splice(i, 1); render(); }
       if (a === 'up' || a === 'down') move(i, a === 'up' ? -1 : 1);
@@ -847,7 +850,7 @@
         <div><label class="f" for="fStart">Début <span class="muted">(facultatif)</span></label><input class="t" id="fStart" type="date" value="${esc(d.start)}"></div>
         <div><label class="f" for="fEnd">Fin <span class="muted">(facultatif)</span></label><input class="t" id="fEnd" type="date" value="${esc(d.end)}"></div>
       </div>
-      ${!propose && (SLOTS || DEMO) && !t.auto ? (() => { const dd = daysOf(d.days), hr = hoursOf(d.hours) || ['', ''], all = !dd.length || dd.length === 7;
+      ${(propose || SLOTS || DEMO) && !t.auto ? (() => { const dd = daysOf(d.days), hr = hoursOf(d.hours) || ['', ''], all = !dd.length || dd.length === 7;
         return `<div class="slot"><b>🗓️ Jours et heures de diffusion</b> <span class="muted">(facultatif : rien de coché = tous les jours, toute la journée)</span>
         <div class="days" id="fDays">${JOURS.map((j, i) => `<button type="button" data-j="${j}" class="${!all && dd.includes(j) ? 'on' : ''}" title="${j}">${JOUR_INI[i]}</button>`).join('')}</div>
         <div class="hrs">De <input class="t" id="fH1" type="time" value="${hr[0]}"> à <input class="t" id="fH2" type="time" value="${hr[1]}"> <button type="button" class="btn ghost" id="fSlotClr">Effacer</button></div></div>`; })() : ''}`;
@@ -855,10 +858,10 @@
   // Où passe la diapo : ce hall seulement, ou les deux halls
   function sectorHTML(d, propose) {
     if (d.k === 'Thème' || (!propose && !SECTORS)) return '';
-    const cur = sectorOf(d.sector) || HALL;
+    const cur = propose ? sectorOf(d.sector) : sectorOf(d.sector) || HALL;
     const opts = propose ? [['LP', 'Hall Mexique (lycée pro)'], ['LEGT', 'Hall Japon (lycée général)'], ['COLLEGE', 'Hall Canada (collège)'], ['SELF', 'Écrans des selfs'], [ETAB, 'Tous les écrans (tout l\'établissement)']]
       : [[HALL, hallName(HALL).replace(/^./, c => c.toUpperCase()) + ' seulement'], [ETAB, 'Tous les écrans (tout l\'établissement)']];
-    return `<label class="f" for="fSect">${propose ? 'Pour quel écran ?' : 'Diffusée dans'}</label><select class="t" id="fSect">${opts.map(([v, l]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+    return `<label class="f" for="fSect">${propose ? 'Pour quel écran ?' : 'Diffusée dans'}</label><select class="t" id="fSect">${propose ? `<option value=""${cur ? '' : ' selected'}>— Choisis un écran —</option>` : ''}${opts.map(([v, l]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
   }
   function readForm(root, d) {
     const v = (id) => root.querySelector('#' + id)?.value;
@@ -1026,11 +1029,11 @@
     document.getElementById('hsub').textContent = 'proposer une diapo';
     let needCode = false;
     try { needCode = !!(await api('needcode')).colleagues; } catch (err) { return viewError(err.message); }
-    const d = { k:'Image', title:'', text:'', url:'', dur:'', start:'', end:'', by: localStorage.getItem('hm-nom') || '', sector: HALL };
+    const d = { k:'Image', title:'', text:'', url:'', dur:'', start:'', end:'', by: localStorage.getItem('hm-nom') || '', sector: P.get('secteur') ? HALL : '' };
     const draw = () => {
       $app.innerHTML = `<form class="card narrow" style="max-width:760px" autocomplete="off">
-        <h2>Proposer une diapo pour l'écran du hall</h2>
-        <p class="muted" style="margin-top:0">Elle sera vérifiée avant de passer à l'écran.</p>
+        <h2>Proposer une diapo pour les écrans</h2>
+        <p class="muted" style="margin-top:0">Choisis l'écran, les dates et, si besoin, les jours et heures : elle sera vérifiée avant de passer à l'écran.</p>
         <div class="row2">
           <div><label class="f" for="fBy">Ton nom</label><input class="t" id="fBy" value="${esc(d.by)}" maxlength="60" placeholder="Mme Dupont"></div>
           ${needCode ? `<div><label class="f" for="fCode">Code collègues</label><input class="t" id="fCode" type="password" value="${esc(CODE)}"></div>` : '<div></div>'}
@@ -1047,11 +1050,11 @@
       root.onsubmit = (e) => { e.preventDefault(); busy(root.querySelector('.primary'), async () => {
         readForm(root, d); d.by = root.querySelector('#fBy').value.trim();
         if (needCode) { CODE = root.querySelector('#fCode').value; localStorage.setItem('hm-code-coll', CODE); }
-        const bad = !d.by ? 'Indique ton nom.' : check(d); if (bad) return root.querySelector('#fErr').textContent = bad;
+        const bad = !d.by ? 'Indique ton nom.' : !d.sector && d.k !== 'Thème' ? 'Choisis l\'écran où passera la diapo.' : check(d); if (bad) return root.querySelector('#fErr').textContent = bad;
         localStorage.setItem('hm-nom', d.by);
         try {
-          await api('propose', { row: { type: d.k, title: d.title, text: d.text, url: d.url, dur: d.dur, start: d.start, end: d.end, by: d.by, sector: d.sector } });
-          for (const x of extraSlides(d)) await api('propose', { row: { type: x.type, title: x.title, text:'', url: x.url, dur: x.dur, start: x.start, end: x.end, by: d.by, sector: d.sector } });
+          await api('propose', { row: { type: d.k, title: d.title, text: d.text, url: d.url, dur: d.dur, start: d.start, end: d.end, by: d.by, sector: d.sector, days: d.days || '', hours: d.hours || '' } });
+          for (const x of extraSlides(d)) await api('propose', { row: { type: x.type, title: x.title, text:'', url: x.url, dur: x.dur, start: x.start, end: x.end, by: d.by, sector: d.sector, days: d.days || '', hours: d.hours || '' } });
           $app.innerHTML = `<div class="card narrow ok-big"><div class="ico">✅</div><h2>Merci ${esc(d.by)} !</h2><p class="muted">Ta diapo est enregistrée. Elle passera à l'écran une fois validée.</p><button class="btn primary" id="again">Proposer une autre diapo</button></div>`;
           $('again').onclick = viewPropose;
         } catch (err) { root.querySelector('#fErr').textContent = err.message; }
