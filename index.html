@@ -146,6 +146,16 @@
   .anniv.st-feux h1, .anniv.st-etoiles h1 { color:#ffd400; } .anniv.st-feux .sub, .anniv.st-etoiles .sub, .anniv.st-feux li span, .anniv.st-etoiles li span { color:#c9d2e3; }
   .anniv.st-feux li:nth-child(4n+1), .anniv.st-etoiles li:nth-child(4n+1) { color:#6cc4ff; }
 
+  /* Couleur du secteur (comme l'étoile) : jaune = LP, bleu = LEGT, magenta = collège ; les selfs et les diapos
+     « tout l'établissement » gardent les 4 couleurs. --acc : bandes et soulignés ; --acc-t : titres (lisible sur blanc) */
+  .sec-LP { --acc:var(--jaune); --acc-t:var(--ink); } .sec-LEGT { --acc:var(--bleu); --acc-t:var(--bleu); } .sec-COLLEGE { --acc:var(--magenta); --acc-t:var(--magenta); }
+  :is(.sec-LP,.sec-LEGT,.sec-COLLEGE) .layer:not(.etab,.urgent) > .stripe,
+  :is(.sec-LP,.sec-LEGT,.sec-COLLEGE) .layer:not(.etab) .bar::after { background:var(--acc); }
+  :is(.sec-LP,.sec-LEGT,.sec-COLLEGE) .layer.annonce:not(.etab,.urgent,.viesco,[class*="f-"],[class*="tc-"]) h1 { color:var(--acc-t); }
+  :is(.sec-LP,.sec-LEGT,.sec-COLLEGE) .layer.annonce:not(.etab,.urgent,[class*="f-"]) h1::after { background:var(--acc); }
+  :is(.sec-LP,.sec-LEGT,.sec-COLLEGE) .viesco h1::after { background:var(--acc); }
+  :is(.sec-LP,.sec-LEGT,.sec-COLLEGE) .viesco .names li { border-left-color:var(--acc); }
+  :is(.sec-LP,.sec-LEGT,.sec-COLLEGE) :is(.meteo .now h1, .meteo .day .n, .radar .hd h1) { color:var(--acc-t); }
   /* Options des annonces : fond et animation d'entrée */
   .annonce.f-nuit { background:#0f1b2d; color:#fff; } .annonce.f-nuit h1 { color:#f9b000; }
   .annonce.f-bleu { background:#0069b4; color:#fff; } .annonce.f-bleu h1 { color:#fff; } .annonce.f-bleu h1::after { background:#f9b000; }
@@ -282,13 +292,14 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-03k';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-04a';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Hall de cet écran : LP = hall Mexique (par défaut), ?secteur=legt = hall Japon, ?secteur=college = hall Canada,
   // ?secteur=self = les selfs. Chaque écran affiche ses diapos et celles « Établissement ».
   const sectorFrom = (v) => { const n = String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     return /legt|general|japon/.test(n) ? 'LEGT' : /college|canada/.test(n) ? 'COLLEGE' : /self|cantine|restau/.test(n) ? 'SELF' : 'LP'; };
   const SECTEUR = sectorFrom(P.get('secteur'));
+  document.documentElement.classList.add('sec-' + SECTEUR);   // couleur du secteur
   const HALL_NAME = { LP: 'Hall Mexique', LEGT: 'Hall Japon', COLLEGE: 'Hall Canada', SELF: 'Self' }[SECTEUR];
   const HAS_VIESCO = SECTEUR !== 'SELF';   // pas de liste vie scolaire aux selfs
   document.title = HALL_NAME + ' – Diffuseur';
@@ -827,7 +838,7 @@
   const keep = new Map();
   function build(s) {
     if (s.type === 'youtube' && keep.has(s.url)) { const K = keep.get(s.url); K.ready = Promise.resolve(); return K; }
-    const L = document.createElement('div'); L.className = 'layer';
+    const L = document.createElement('div'); L.className = 'layer' + (s.sector === 'ETAB' ? ' etab' : '');
     let ready;   // promesse résolue quand la diapo est prête (ou rejetée si elle est cassée)
     const onLoad = (el, ev = 'load') => new Promise((res, rej) => { el.addEventListener(ev, res, { once: true }); el.addEventListener('error', rej, { once: true }); });
 
