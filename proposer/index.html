@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Proposer une diapo – écrans</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // Lien unique pour les collègues : le choix de l'écran se fait dans le formulaire
+  const t = new URL('../admin.html?mode=proposer', location.href), q = new URLSearchParams(location.search);
+  q.forEach((v, k) => t.searchParams.set(k, v));
+  location.replace(t.href);
+</script></head>
+<body style="background:#000;color:#888;font-family:sans-serif">Chargement…</body></html>
