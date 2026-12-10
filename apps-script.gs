@@ -25,6 +25,15 @@ const CODE_VIESCO_LEGT = '';          // hall Japon (LEGT). Vide = pas de liste 
 const CODE_VIESCO_COLLEGE = '';       // hall Canada (collège). Vide = pas de liste collège.
 // (pas de vie scolaire aux selfs)
 
+// 5) Sécurité : après BLOCAGE_ESSAIS codes faux en BLOCAGE_MIN minutes, plus aucun code n'est vérifié pendant BLOCAGE_MIN minutes.
+//    Chaque code faux fait aussi attendre 2 secondes. Les propositions et images venant du formulaire sont limitées par heure.
+const BLOCAGE_ESSAIS = 20;
+const BLOCAGE_MIN = 15;
+const MAX_PROPOSITIONS_HEURE = 40;
+const MAX_IMAGES_HEURE = 80;
+// Journal des changements : onglet créé tout seul (date, action, écran, accès utilisé). Jamais de nom d'élève.
+const ONGLET_JOURNAL = 'Journal';
+
 // Onglet lu par le diffuseur (celui qui est publié). Sinon : l'onglet qui a une colonne « Actif ».
 const ONGLET_ID = 1771415386;
 const DOSSIER_IMAGES = 'Hall Mexique – images';
@@ -88,13 +97,18 @@ function doGet(e) {
   }
   // ?action=viesco&secteur=LEGT : la liste des élèves attendus à la vie scolaire (affichée dans le hall)
   if (e && e.parameter && e.parameter.action === 'viesco') return out_(Object.assign({ ok: true }, getVS_(hallOf_(e.parameter.secteur))));
-  return out_({ ok: true, app: 'hall-mexique', version: 6, secteurs: true, creneaux: true, halls: ['LP', 'LEGT', 'COLLEGE', 'SELF'] });
+  return out_({ ok: true, app: 'hall-mexique', version: 7, securite: true, secteurs: true, creneaux: true, halls: ['LP', 'LEGT', 'COLLEGE', 'SELF'] });
 }
 
 function doPost(e) {
   try {
     const q = JSON.parse(e.postData.contents || '{}');
+    // Trop de mauvais codes récemment : on ne vérifie plus aucun code pendant un moment
+    if (q.code && locked_()) return out_({ ok: false, error: 'Trop d\'essais de code incorrects : accès bloqué ' + BLOCAGE_MIN + ' minutes.' });
     const role = role_(q.code), admin = !!role, hall = hallFor_(role, q.secteur);
+    const needs = ['login', 'list', 'save', 'viesco'].includes(q.action) || (CODE_COLLEGUES && ['propose', 'upload'].includes(q.action));
+    const okCode = admin || !!vsHall_(q.code) || (CODE_COLLEGUES && q.code === CODE_COLLEGUES);
+    if (needs && q.code && !okCode) fail_();
     if (q.action === 'login') return out_({ ok: admin, role, secteur: hall, error: admin ? '' : 'Code administrateur incorrect.' });
     if (q.action === 'list') {
       if (!admin) return out_({ ok: false, error: 'Code administrateur incorrect.' });
@@ -102,21 +116,25 @@ function doPost(e) {
     }
     if (q.action === 'save') {
       if (!admin) return out_({ ok: false, error: 'Code administrateur incorrect.' });
-      return withLock_(() => save_(q.rows || [], q.hash, hall, role));
+      return withLock_(() => { const r = save_(q.rows || [], q.hash, hall, role); journalSave_(r, q.rows || [], hall, role); return r; });
     }
     if (q.action === 'propose') {
       if (!admin && CODE_COLLEGUES && q.code !== CODE_COLLEGUES) return out_({ ok: false, error: 'Code collègue incorrect.' });
-      return withLock_(() => propose_(q.row || {}));
+      const bad = checkPropose_(q.row || {}); if (bad) return out_({ ok: false, error: bad });
+      if (!admin && !quota_('props', MAX_PROPOSITIONS_HEURE)) return out_({ ok: false, error: 'Trop de propositions en peu de temps : réessaie dans une heure.' });
+      return withLock_(() => { const r = propose_(q.row || {}); journal_('Proposition', sectorOf_(q.row.sector), admin ? accessName_(role) : 'formulaire collègues', String(q.row.type || '') + ' · ' + String(q.row.by || '').slice(0, 60) + (q.row.title ? ' · ' + String(q.row.title).slice(0, 80) : '')); return r; });
     }
     if (q.action === 'upload') {
       if (!admin && CODE_COLLEGUES && q.code !== CODE_COLLEGUES) return out_({ ok: false, error: 'Code incorrect.' });
-      return out_(upload_(q));
+      if (!admin && !quota_('uploads', MAX_IMAGES_HEURE)) return out_({ ok: false, error: 'Trop d\'images déposées en peu de temps : réessaie dans une heure.' });
+      const r = upload_(q); if (r.ok) journal_('Image déposée', '', admin ? accessName_(role) : 'formulaire collègues', String(q.name || '').slice(0, 80)); return out_(r);
     }
     if (q.action === 'needcode') return out_({ ok: true, colleagues: !!CODE_COLLEGUES });
     if (q.action === 'viesco') {
       const vh = admin ? hall : vsHall_(q.code);
       if (vh === 'SELF') return out_({ ok: false, error: 'Pas de vie scolaire aux selfs.' });
       if (!vh) return out_({ ok: false, error: 'Code incorrect.' });
+      if (q.op) journal_('Vie scolaire', vh, admin ? accessName_(role) : 'code vie scolaire', ({ add: 'un nom ajouté', remove: 'un nom retiré', clear: 'liste vidée' })[q.op] || q.op);   // jamais le nom de l'élève
       return withLock_(() => out_(Object.assign({ ok: true }, q.op ? setVS_(vh, q.op, q.name) : getVS_(vh))));
     }
     return out_({ ok: false, error: 'Action inconnue.' });
@@ -308,6 +326,9 @@ function propose_(it) {
 function upload_(q) {
   const bytes = Utilities.base64Decode(String(q.data || ''));
   if (bytes.length > 15 * 1024 * 1024) return { ok: false, error: 'Image trop lourde (15 Mo max).' };
+  const mime = imageMime_(bytes);   // on regarde le contenu du fichier, pas seulement son nom
+  if (!mime) return { ok: false, error: 'Seules les images (JPEG, PNG, GIF, WebP) sont acceptées.' };
+  q.mime = mime;
   const it = DriveApp.getFoldersByName(DOSSIER_IMAGES);
   const folder = it.hasNext() ? it.next() : DriveApp.createFolder(DOSSIER_IMAGES);
   const name = String(q.name || 'image').replace(/[\\\/]/g, '_');
@@ -339,6 +360,71 @@ function setVS_(hall, op, name) {
   d.at = new Date().toISOString();
   PropertiesService.getScriptProperties().setProperty(keyVS_(hall), JSON.stringify(d));
   return d;
+}
+
+// ---------- Sécurité ----------
+function locked_() { return CacheService.getScriptCache().get('lock') === '1'; }
+function fail_() {
+  const c = CacheService.getScriptCache();
+  const n = Number(c.get('fails') || 0) + 1;
+  c.put('fails', String(n), BLOCAGE_MIN * 60);
+  if (n >= BLOCAGE_ESSAIS) {
+    c.put('lock', '1', BLOCAGE_MIN * 60); c.remove('fails');
+    journal_('⚠️ Blocage', '', '', n + ' codes faux en moins de ' + BLOCAGE_MIN + ' min : accès bloqué ' + BLOCAGE_MIN + ' min');
+  }
+  Utilities.sleep(2000);
+}
+// Compteur par heure (propositions, images). Renvoie false quand la limite est atteinte.
+function quota_(key, max) {
+  const c = CacheService.getScriptCache(), k = key + '_' + Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyyMMddHH');
+  const n = Number(c.get(k) || 0);
+  if (n >= max) return false;
+  c.put(k, String(n + 1), 3700);
+  return true;
+}
+const TYPES_PROPOSES_ = ['image', 'video', 'youtube', 'page web', 'annonce'];
+function checkPropose_(it) {
+  if (!TYPES_PROPOSES_.includes(norm_(it.type))) return 'Type de diapo non accepté.';
+  const url = String(it.url || '');
+  if (url && !/^https:\/\//i.test(url) && !/^opt:[a-z0-9=;_-]*$/i.test(url)) return 'Le lien doit commencer par https://';
+  if (String(it.title || '').length > 200 || String(it.text || '').length > 8000 || String(it.by || '').length > 60 || url.length > 2000) return 'Texte trop long.';
+  return '';
+}
+function imageMime_(b) {
+  const x = (i) => (b[i] + 256) % 256;
+  if (b.length < 12) return '';
+  if (x(0) === 0xFF && x(1) === 0xD8 && x(2) === 0xFF) return 'image/jpeg';
+  if (x(0) === 0x89 && x(1) === 0x50 && x(2) === 0x4E && x(3) === 0x47) return 'image/png';
+  if (x(0) === 0x47 && x(1) === 0x49 && x(2) === 0x46) return 'image/gif';
+  if (x(0) === 0x52 && x(1) === 0x49 && x(2) === 0x46 && x(3) === 0x46 && x(8) === 0x57 && x(9) === 0x45 && x(10) === 0x42 && x(11) === 0x50) return 'image/webp';
+  return '';
+}
+function accessName_(role) { return role === 'all' ? 'code admin général' : role ? 'code admin ' + ({ LEGT: 'hall Japon', COLLEGE: 'hall Canada', SELF: 'selfs' })[role] : ''; }
+
+// ---------- Journal ----------
+function journal_(action, ecran, acces, detail) {
+  try {
+    const ss = SpreadsheetApp.getActive();
+    let sh = ss.getSheetByName(ONGLET_JOURNAL);
+    if (!sh) {
+      sh = ss.insertSheet(ONGLET_JOURNAL);
+      sh.appendRow(['Date', 'Action', 'Écran', 'Accès utilisé', 'Détail']);
+      sh.setFrozenRows(1); sh.getRange(1, 1, 1, 5).setFontWeight('bold'); sh.setColumnWidth(5, 420);
+    }
+    const name = ecran === ETAB ? 'Tous les écrans' : ({ LP: 'Hall Mexique', LEGT: 'Hall Japon', COLLEGE: 'Hall Canada', SELF: 'Selfs' })[ecran] || '';
+    sh.insertRowAfter(1);   // le plus récent en haut
+    sh.getRange(2, 1, 1, 5).setValues([[new Date(), action, name, acces, String(detail || '')]]).setFontWeight('normal');
+    if (sh.getMaxRows() > 3000) sh.deleteRows(3001, sh.getMaxRows() - 3000);
+  } catch (err) {}   // le journal ne doit jamais empêcher d'enregistrer
+}
+function journalSave_(res, rows, hall, role) {
+  try {
+    const j = JSON.parse(res.getContent());
+    if (!j.ok) return;
+    const on = rows.filter(r => r.active).length;
+    const urg = rows.filter(r => r.active && /urgen/i.test(String(r.type || ''))).length;
+    journal_('Enregistrement', hall, accessName_(role), rows.length + ' diapos dont ' + on + ' à l\'écran' + (urg ? ' · 🚨 ' + urg + ' annonce urgente' : ''));
+  } catch (err) {}
 }
 
 // ---------- Outils ----------
