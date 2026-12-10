@@ -95,6 +95,11 @@
   .pv .ann.urg .rt [class*="c-"] { color:#fff; }
   .row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+  .scr { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 4px; }
+  .scr button { border:1.5px solid #c9ccd6; background:#fff; border-radius:999px; padding:7px 13px; font:inherit; font-weight:600; cursor:pointer; }
+  .scr button.on { background:#0069b4; border-color:#0069b4; color:#fff; }
+  .scr button.all.on { background:linear-gradient(90deg,#e6007e,#f9b000 35%,#95c11f 65%,#0069b4); border-color:transparent; }
+  .scr button:disabled { opacity:.75; cursor:default; }
   .slot { margin-top:14px; border:1px solid #e3e4ea; border-radius:10px; padding:10px 12px; background:#fafbfd; }
   .slot .days { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 10px; }
   .slot .days button { border:1px solid #c9ccd6; background:#fff; border-radius:8px; padding:6px 10px; font:inherit; font-weight:600; cursor:pointer; min-width:46px; }
@@ -259,8 +264,14 @@
     return /legt|general|japon/.test(n) ? 'LEGT' : /college|canada/.test(n) ? 'COLLEGE' : /self|cantine|restau/.test(n) ? 'SELF' : 'LP'; };
   // Le code décide du hall (le code LEGT ne voit que le hall Japon) ; ?secteur=legt choisit le hall au départ
   let HALL = hallOf(P.get('secteur') || (MODE === 'admin' && localStorage.getItem('hm-hall')) || '');
-  let ROLE = '', SECTORS = false, SLOTS = false;   // SLOTS : le script gère les créneaux (jours / heures)   // ROLE : 'all' ou 'LEGT' ; SECTORS : le script gère les secteurs
-  const sectorOf = (v) => /etab|tous|commun|deux/i.test(String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '')) ? ETAB : v ? hallOf(v) : '';
+  let ROLE = '', SECTORS = false, SLOTS = false, MULTI = false;   // MULTI : une diapo peut viser plusieurs écrans (script v7)
+    // SLOTS : le script gère les créneaux (jours / heures)   // ROLE : 'all' ou 'LEGT' ; SECTORS : le script gère les secteurs
+  // Écrans visés : « LP » seul, « LP, COLLEGE » pour plusieurs, « Établissement » pour les quatre
+  const HALL_KEYS = ['LP', 'LEGT', 'COLLEGE', 'SELF'], SHORT = { LP:'Mexique', LEGT:'Japon', COLLEGE:'Canada', SELF:'Selfs' };
+  const hallsOf = (v) => { const n = String(v || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    if (/etab|tous|commun|deux/.test(n)) return HALL_KEYS.slice();
+    const set = new Set(n.split(/[,;+\/&]|\bet\b/).map(x => x.trim()).filter(Boolean).map(hallOf)); return HALL_KEYS.filter(k => set.has(k)); };
+  const sectorOf = (v) => { if (!v) return ''; const hs = hallsOf(v); return !hs.length ? '' : hs.length === HALL_KEYS.length ? ETAB : hs.join(', '); };
   // Adresses courtes : …/hall/mexique/, japon/, canada/, self/ (+ admin/, proposer/, vie-scolaire/)
   const short = (page) => new URL(SLUG[HALL] + '/' + (page ? page + '/' : ''), location.href);
   const screenUrl = () => short('').href;
@@ -427,12 +438,12 @@
       { type:'Annonce', title:'Portes ouvertes', text:'Samedi 14 mars, 9 h – 13 h : tout le groupe scolaire ouvre ses portes !', active:true, sector:'Établissement' },
       { type:'Annonce', title:'Bac blanc', text:'Bac blanc de français : jeudi en salle polyvalente.', active:true, sector:'LEGT' },
     ] };
-    const sec = (r) => sectorOf(r.sector) || 'LP', mine = (r) => sec(r) === HALL || sec(r) === ETAB;
-    const list = () => ({ ok:true, role:'all', secteur: HALL, creneaux:true, rows: db.rows.map((r, i) => Object.assign({ start:'', end:'', text:'', url:'', by:'', dur:'', days:'', hours:'' }, r, { row:i, sector: sec(r) })).filter(mine), hash:'v' + db.v });
+    const sec = (r) => sectorOf(r.sector) || 'LP', mine = (r) => sec(r) === ETAB || hallsOf(sec(r)).includes(HALL);
+    const list = () => ({ ok:true, role:'all', secteur: HALL, creneaux:true, multi:true, rows: db.rows.map((r, i) => Object.assign({ start:'', end:'', text:'', url:'', by:'', dur:'', days:'', hours:'' }, r, { row:i, sector: sec(r) })).filter(mine), hash:'v' + db.v });
     const put = () => sessionStorage.setItem('hm-demo', JSON.stringify(db));
     return new Promise((res, rej) => setTimeout(() => {
       if (action === 'login') return CODE ? res({ ok:true, role:'all', secteur: HALL }) : rej(new Error('Saisis un code (en démo, n\'importe lequel).'));
-      if (action === 'needcode') return res({ ok:true, colleagues:false });
+      if (action === 'needcode') return res({ ok:true, colleagues:false, multi:true });
       if (action === 'list') return res(list());
       if (action === 'save') {
         if (data.hash !== 'v' + db.v) return rej(Object.assign(new Error('La feuille a été modifiée entre-temps.'), { conflict:true }));
@@ -645,7 +656,7 @@
     $app.replaceChildren(h(`<div class="empty"><span class="spin"></span> Lecture de la feuille…</div>`));
     try {
       const asked = HALL, j = await api('list');
-      ROLE = j.role || 'all'; SECTORS = !!j.secteur; SLOTS = !!j.creneaux; if (j.secteur) HALL = j.secteur;
+      ROLE = j.role || 'all'; SECTORS = !!j.secteur; SLOTS = !!j.creneaux; MULTI = !!j.multi; if (j.secteur) HALL = j.secteur;
       if ((!SECTORS && HALL !== 'LP') || (ROLE === 'all' && SECTORS && j.secteur !== asked)) { const nm = HALLS[asked]; HALL = 'LP'; setHall(); return viewError(`Le script Google n'est pas encore à jour : il ne connaît pas l'écran « ${nm} ». Colle la nouvelle version du script et redéploie-le (nouvelle version du même déploiement), puis réessaie.`); }
       if (ROLE === 'all') localStorage.setItem('hm-hall', HALL);
       load(j.rows); hash = j.hash; setHall();
@@ -732,7 +743,7 @@
       ${thumbHTML(it, num)}
       <div class="info">
         <div class="tt">${title ? esc(title) : `<span class="none">${it.url ? esc(host(it.url)) : 'Sans titre'}</span>`}</div>
-        <div class="meta"><span>${t.ico || ''} ${esc(it.k)}</span><span>⏱ ${it.dur ? fmtDur(Number(it.dur)) : (it.k === 'Vidéo' ? "jusqu'à la fin" : '15 s')}</span>${dates ? `<span>${dates}</span>` : ''}${slotText(it) ? `<span>${esc(slotText(it))}</span>` : ''}${SECTORS && it.sector === ETAB ? '<span class="badge etab" title="Diffusée sur tous les écrans">🏫 Tout l\'établissement</span>' : ''}<span class="badge ${s.c}">${esc(s.t)}</span></div>
+        <div class="meta"><span>${t.ico || ''} ${esc(it.k)}</span><span>⏱ ${it.dur ? fmtDur(Number(it.dur)) : (it.k === 'Vidéo' ? "jusqu'à la fin" : '15 s')}</span>${dates ? `<span>${dates}</span>` : ''}${slotText(it) ? `<span>${esc(slotText(it))}</span>` : ''}${SECTORS && it.sector === ETAB ? '<span class="badge etab" title="Diffusée sur tous les écrans">🏫 Tout l\'établissement</span>' : SECTORS && hallsOf(it.sector).length > 1 ? `<span class="badge etab" title="Diffusée sur plusieurs écrans">📺 ${hallsOf(it.sector).map(k => SHORT[k]).join(' + ')}</span>` : ''}<span class="badge ${s.c}">${esc(s.t)}</span></div>
       </div>
       <div class="acts">
         ${!it.active && it.by ? '<button class="btn primary sm" data-a="ok" title="Activer et enregistrer">✅ Valider</button>' : ''}
@@ -858,6 +869,14 @@
   // Où passe la diapo : ce hall seulement, ou les deux halls
   function sectorHTML(d, propose) {
     if (d.k === 'Thème' || (!propose && !SECTORS)) return '';
+    if (MULTI) {   // un bouton par écran, à cocher d'un clic ; « Tout l'établissement » les coche tous
+      const on = sectorOf(d.sector) ? hallsOf(d.sector) : propose ? [] : [HALL];
+      if (!propose && !on.includes(HALL)) on.push(HALL);
+      const lock = propose ? '' : HALL, all = on.length === HALL_KEYS.length;
+      return `<label class="f">${propose ? 'Sur quels écrans ?' : 'Diffusée sur'} <span class="muted">(clique pour en choisir un, plusieurs ou tous)</span></label>
+        <div class="scr" id="fScr">${HALL_KEYS.map(k => `<button type="button" data-h="${k}" class="${on.includes(k) ? 'on' : ''}"${k === lock ? ' disabled title="L\'écran de cette liste : toujours coché"' : ''}>${k === 'SELF' ? '🍽️ Selfs' : '📺 ' + HALLS[k]}</button>`).join('')}
+        <button type="button" data-h="ALL" class="all${all ? ' on' : ''}">🏫 Tout l'établissement</button></div>`;
+    }
     const cur = propose ? sectorOf(d.sector) : sectorOf(d.sector) || HALL;
     const opts = propose ? [['LP', 'Hall Mexique (lycée pro)'], ['LEGT', 'Hall Japon (lycée général)'], ['COLLEGE', 'Hall Canada (collège)'], ['SELF', 'Écrans des selfs'], [ETAB, 'Tous les écrans (tout l\'établissement)']]
       : [[HALL, hallName(HALL).replace(/^./, c => c.toUpperCase()) + ' seulement'], [ETAB, 'Tous les écrans (tout l\'établissement)']];
@@ -866,6 +885,8 @@
   function readForm(root, d) {
     const v = (id) => root.querySelector('#' + id)?.value;
     if (v('fSect') != null) d.sector = v('fSect');
+    const scr = root.querySelector('#fScr');
+    if (scr) { const hs = [...scr.querySelectorAll('button.on[data-h]')].map(b => b.dataset.h).filter(h => h !== 'ALL'); d.sector = hs.length === HALL_KEYS.length ? ETAB : hs.join(', '); }
     if (v('fBy') != null) d.by = v('fBy').trim();
     if (v('fTitle') != null) d.title = v('fTitle').trim();
     const ed = root.querySelector('#fText');
@@ -922,6 +943,14 @@
   function wire(root, d, propose, rerender) {
     root.querySelector('#fUrg')?.addEventListener('change', () => { readForm(root, d); preview(root.querySelector('.pv'), d); });
     root.querySelectorAll('#fDays button').forEach(b => b.onclick = () => b.classList.toggle('on'));
+    const scr = root.querySelector('#fScr');
+    if (scr) scr.querySelectorAll('button').forEach(b => b.onclick = () => {
+      const hb = [...scr.querySelectorAll('button[data-h]:not(.all)')];
+      if (b.dataset.h === 'ALL') { const all = hb.every(x => x.classList.contains('on')); hb.forEach(x => { if (!x.disabled) x.classList.toggle('on', !all); }); }
+      else b.classList.toggle('on');
+      scr.querySelector('.all').classList.toggle('on', hb.every(x => x.classList.contains('on')));
+      readForm(root, d);
+    });
     if (root.querySelector('#fSlotClr')) root.querySelector('#fSlotClr').onclick = () => { root.querySelectorAll('#fDays button').forEach(b => b.classList.remove('on')); root.querySelector('#fH1').value = ''; root.querySelector('#fH2').value = ''; };
     root.querySelectorAll('.types button').forEach(b => b.onclick = () => { readForm(root, d); d.k = b.dataset.k; rerender(); });
     const ed = root.querySelector('#fText');
@@ -1028,7 +1057,7 @@
   async function viewPropose() {
     document.getElementById('hsub').textContent = 'proposer une diapo';
     let needCode = false;
-    try { needCode = !!(await api('needcode')).colleagues; } catch (err) { return viewError(err.message); }
+    try { const nc = await api('needcode'); needCode = !!nc.colleagues; MULTI = !!nc.multi; } catch (err) { return viewError(err.message); }
     const d = { k:'Image', title:'', text:'', url:'', dur:'', start:'', end:'', by: localStorage.getItem('hm-nom') || '', sector: P.get('secteur') ? HALL : '' };
     const draw = () => {
       $app.innerHTML = `<form class="card narrow" style="max-width:760px" autocomplete="off">
@@ -1050,7 +1079,7 @@
       root.onsubmit = (e) => { e.preventDefault(); busy(root.querySelector('.primary'), async () => {
         readForm(root, d); d.by = root.querySelector('#fBy').value.trim();
         if (needCode) { CODE = root.querySelector('#fCode').value; localStorage.setItem('hm-code-coll', CODE); }
-        const bad = !d.by ? 'Indique ton nom.' : !d.sector && d.k !== 'Thème' ? 'Choisis l\'écran où passera la diapo.' : check(d); if (bad) return root.querySelector('#fErr').textContent = bad;
+        const bad = !d.by ? 'Indique ton nom.' : !d.sector && d.k !== 'Thème' ? 'Choisis au moins un écran (ou « Tout l\'établissement »).' : check(d); if (bad) return root.querySelector('#fErr').textContent = bad;
         localStorage.setItem('hm-nom', d.by);
         try {
           await api('propose', { row: { type: d.k, title: d.title, text: d.text, url: d.url, dur: d.dur, start: d.start, end: d.end, by: d.by, sector: d.sector, days: d.days || '', hours: d.hours || '' } });

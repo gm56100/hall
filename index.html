@@ -292,7 +292,7 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-04a';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-10a';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Hall de cet écran : LP = hall Mexique (par défaut), ?secteur=legt = hall Japon, ?secteur=college = hall Canada,
   // ?secteur=self = les selfs. Chaque écran affiche ses diapos et celles « Établissement ».
@@ -456,13 +456,16 @@
       days: col(/^jour/), hours: col(/^heure/),
     };
     // Secteur : vide = LP ; « Établissement » = tous les écrans
-    const sectorOf = (v) => /etab|tous|commun|deux/.test(norm(v)) ? 'ETAB' : sectorFrom(v);
+    // Plusieurs écrans possibles : « LP, COLLEGE » ; « Établissement » = tous
+    const hallsOf = (v) => { const n = norm(v); if (/etab|tous|commun|deux/.test(n)) return ['LP', 'LEGT', 'COLLEGE', 'SELF'];
+      const h = [...new Set(n.split(/[,;+\/&]|\bet\b/).map(x => x.trim()).filter(Boolean).map(sectorFrom))]; return h.length ? h : ['LP']; };
+    const sectorOf = (v) => { const h = hallsOf(v); return h.length === 4 ? 'ETAB' : h.length === 1 ? h[0] : h.includes(SECTEUR) ? 'MULTI' : h[0]; };
     const g = (r, k) => C[k] >= 0 ? (r[C[k]] || '') : '';
     const out = [];
     for (const r of rows.slice(1)) {
       if (!r.some(Boolean)) continue;
       const sector = sectorOf(g(r, 'sector'));
-      if (sector !== SECTEUR && sector !== 'ETAB') continue;               // diapo de l'autre hall
+      if (sector !== SECTEUR && sector !== 'ETAB' && sector !== 'MULTI') continue;   // diapo d'un autre écran
       const url = g(r, 'url'), type = detectType(g(r, 'type'), /^opt:/i.test(url) ? '' : url);
       if (!type) continue;
       const opt = {};   // options de la carte (fond, animation…), rangées dans la colonne Lien : « opt:fond=bleu;anim=zoom »

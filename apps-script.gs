@@ -57,16 +57,23 @@ const COLS = [
 
 // ---------- Secteurs : LP (hall Mexique), LEGT (hall Japon), COLLEGE (hall Canada), SELF (selfs), Établissement (tous) ----------
 // Case vide = LP (les diapos d'avant la colonne Secteur restent au hall Mexique).
+// Une diapo peut passer sur plusieurs écrans : « LP, COLLEGE » ; les quatre = « Établissement ».
 const ETAB = 'Établissement';
-function sectorOf_(v) {
-  const n = norm_(v);
-  if (/etab|tous|commun|deux/.test(n)) return ETAB;
+const HALLS_ = ['LP', 'LEGT', 'COLLEGE', 'SELF'];
+function oneHall_(n) {
   if (/legt|general|japon/.test(n)) return 'LEGT';
   if (/college|canada/.test(n)) return 'COLLEGE';
   if (/self|cantine|restau/.test(n)) return 'SELF';
   return 'LP';
 }
-function hallOf_(v) { const s = sectorOf_(v); return s === ETAB ? 'LP' : s; }
+function hallsOf_(v) {
+  const n = norm_(v);
+  if (/etab|tous|commun|deux/.test(n)) return HALLS_.slice();
+  const set = new Set(n.split(/[,;+\/&]|\bet\b/).map(x => x.trim()).filter(Boolean).map(oneHall_));
+  return set.size ? HALLS_.filter(h => set.has(h)) : ['LP'];
+}
+function sectorOf_(v) { const h = hallsOf_(v); return h.length === HALLS_.length ? ETAB : h.join(', '); }
+function hallOf_(v) { return oneHall_(norm_(v)); }
 // Rôle donné par le code : 'all' (tous les écrans), 'LEGT', 'COLLEGE', 'SELF', ou '' (pas administrateur)
 function role_(code) {
   if (!code) return '';
@@ -85,7 +92,7 @@ function vsHall_(code) {
   return '';
 }
 function hallFor_(role, asked) { return role === 'all' ? hallOf_(asked) : role; }
-function visible_(sector, hall) { return sector === hall || sector === ETAB; }
+function visible_(sector, hall) { return sector === ETAB || hallsOf_(sector).includes(hall); }
 
 function doGet(e) {
   // ?action=csv : le programme pour le diffuseur, sans le délai de « Publier sur le Web » (annonces urgentes)
@@ -97,7 +104,7 @@ function doGet(e) {
   }
   // ?action=viesco&secteur=LEGT : la liste des élèves attendus à la vie scolaire (affichée dans le hall)
   if (e && e.parameter && e.parameter.action === 'viesco') return out_(Object.assign({ ok: true }, getVS_(hallOf_(e.parameter.secteur))));
-  return out_({ ok: true, app: 'hall-mexique', version: 7, securite: true, secteurs: true, creneaux: true, halls: ['LP', 'LEGT', 'COLLEGE', 'SELF'] });
+  return out_({ ok: true, app: 'hall-mexique', version: 7, securite: true, secteurs: true, creneaux: true, multi: true, halls: ['LP', 'LEGT', 'COLLEGE', 'SELF'] });
 }
 
 function doPost(e) {
@@ -129,7 +136,7 @@ function doPost(e) {
       if (!admin && !quota_('uploads', MAX_IMAGES_HEURE)) return out_({ ok: false, error: 'Trop d\'images déposées en peu de temps : réessaie dans une heure.' });
       const r = upload_(q); if (r.ok) journal_('Image déposée', '', admin ? accessName_(role) : 'formulaire collègues', String(q.name || '').slice(0, 80)); return out_(r);
     }
-    if (q.action === 'needcode') return out_({ ok: true, colleagues: !!CODE_COLLEGUES });
+    if (q.action === 'needcode') return out_({ ok: true, colleagues: !!CODE_COLLEGUES, multi: true });
     if (q.action === 'viesco') {
       const vh = admin ? hall : vsHall_(q.code);
       if (vh === 'SELF') return out_({ ok: false, error: 'Pas de vie scolaire aux selfs.' });
@@ -207,7 +214,7 @@ function read_(hall) {
       days: String(g(r, 'days') || ''), hours: hoursStr_(g(r, 'hours')),
     });
   });
-  return { rows, hash: hash_(vals), sheet: sh.getName(), creneaux: true };
+  return { rows, hash: hash_(vals), sheet: sh.getName(), creneaux: true, multi: true };
 }
 
 // ---------- Écriture ----------
@@ -411,7 +418,7 @@ function journal_(action, ecran, acces, detail) {
       sh.appendRow(['Date', 'Action', 'Écran', 'Accès utilisé', 'Détail']);
       sh.setFrozenRows(1); sh.getRange(1, 1, 1, 5).setFontWeight('bold'); sh.setColumnWidth(5, 420);
     }
-    const name = ecran === ETAB ? 'Tous les écrans' : ({ LP: 'Hall Mexique', LEGT: 'Hall Japon', COLLEGE: 'Hall Canada', SELF: 'Selfs' })[ecran] || '';
+    const name = !ecran ? '' : ecran === ETAB ? 'Tous les écrans' : hallsOf_(ecran).map(h => ({ LP: 'Hall Mexique', LEGT: 'Hall Japon', COLLEGE: 'Hall Canada', SELF: 'Selfs' })[h]).join(' + ');
     sh.insertRowAfter(1);   // le plus récent en haut
     sh.getRange(2, 1, 1, 5).setValues([[new Date(), action, name, acces, String(detail || '')]]).setFontWeight('normal');
     if (sh.getMaxRows() > 3000) sh.deleteRows(3001, sh.getMaxRows() - 3000);
