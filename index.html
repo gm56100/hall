@@ -331,7 +331,7 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-15c';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-15d';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Hall de cet écran : LP = hall Mexique (par défaut), ?secteur=legt = hall Japon, ?secteur=college = hall Canada,
   // ?secteur=self = les selfs. Chaque écran affiche ses diapos et celles « Établissement ».
@@ -887,7 +887,7 @@
     else if (!list.length) list.push({ type: 'meteo', dur: 30, auto: true });   // pas de Genially de secours : la météo
     if (withAuto && ANNIV_SLIDE && !program.some(s => s.type === 'anniv') && birthdaysToday().list.length)
       list.push({ type: 'anniv', dur: ANNIV_DUR, auto: true });
-    return list.filter(s => (s.type !== 'anniv' || birthdaysToday().list.length) && (s.type !== 'meteo' || meteoOk()) && (s.type !== 'actu' || actuNews().length) && (s.type !== 'rebours' || reboursOk(s)) && (s.type !== 'radar' || rainLikely()));
+    return list.filter(s => (s.type !== 'anniv' || birthdaysToday().list.length) && (s.type !== 'meteo' || meteoOk()) && (s.type !== 'actu' || actuNews().length) && (s.type !== 'rebours' || reboursOk(s)) && (s.type !== 'youtube' || ytOk(s)) && (s.type !== 'radar' || rainLikely()));
   }
 
   // Décor animé des anniversaires
@@ -929,7 +929,8 @@
 
   // Les lecteurs YouTube restent ouverts (cachés) entre deux passages, comme dans Genially :
   // recréer le lecteur à chaque tour relance une publicité à chaque fois.
-  const keep = new Map();
+  const keep = new Map(), ytBad = new Map();
+  const ytOk = (s) => Date.now() - (ytBad.get(s.url) || 0) > 30 * 60_000;
   // Une vidéo YouTube cachée est mise en pause : elle ne prend plus de débit ni de puissance au direct,
   // que YouTube affichait alors en basse qualité. Un direct, lui, continue (sinon il repartirait flou).
   const ytSend = (f, m) => { try { f.contentWindow.postMessage(JSON.stringify(m), 'https://www.youtube-nocookie.com'); } catch (e) {} };
@@ -941,24 +942,34 @@
     const lag = ytLag(K); if (!K.live || lag < (K.baseLag ?? 25) + 30) return;
     log(`direct en retard de ${Math.round(lag)} s : retour au direct`);
     ytCmd(K, 'seekTo', [1e9, true]);
-    setTimeout(() => { K.baseLag = ytLag(K); }, 15000);   // délai normal de ce flux (ou horloge de la clé décalée)
+    // Toujours en retard après ça : le lecteur est coincé, on le rechargera dès qu'il sera caché (30 min au moins entre deux)
+    setTimeout(() => { if (ytLag(K) > (K.baseLag ?? 25) + 60 && Date.now() - (K.reloaded || 0) > 30 * 60_000) K.reload = true; }, 12000);
   }
-  const ytPause = (K) => { if (!K.live && !K.wanted && K !== current) ytCmd(K, 'pauseVideo'); };
+  const ytPause = (K) => {
+    if (K.reload && K !== current) { K.reload = false; K.reloaded = Date.now(); K.ingest = 0; K.baseLag = undefined; const f = K.querySelector('iframe'); if (f) { log('direct bloqué : lecteur rechargé'); f.addEventListener('load', () => ytSend(f, { event: 'listening', id: 1 }), { once: true }); f.src = f.src; } return; }
+    if (!K.live && !K.wanted && K !== current) ytCmd(K, 'pauseVideo'); };
   addEventListener('message', (e) => {
     if (e.origin !== 'https://www.youtube-nocookie.com') return;
     let m; try { m = JSON.parse(e.data); } catch (x) { return; }
     for (const K of keep.values()) {
       if (K.querySelector('iframe')?.contentWindow !== e.source) continue;
+      // Vidéo supprimée ou interdite d'intégration par la chaîne : on passe à la suite, et on ne réessaie que dans 30 min
+      if (m.event === 'onError') {
+        log(`YouTube refuse cette vidéo (erreur ${m.info}) : diapo sautée pendant 30 min`);
+        ytBad.set(K.keep, Date.now()); if (K === current) skipNow(); return;
+      }
       const i = m.info; if (!i || typeof i !== 'object') return;
       if (i.videoData?.isLive) K.live = true;
-      if (i.progressState?.ingestionTime) K.ingest = i.progressState.ingestionTime;
+      if (i.progressState?.ingestionTime) { K.ingest = i.progressState.ingestionTime; K.baseLag ??= ytLag(K); }   // retard à l'ouverture = délai normal (même si l'horloge de la clé est décalée)
       if (i.playbackQuality && i.playbackQuality !== 'unknown' && i.playbackQuality !== K.quality) { K.quality = i.playbackQuality; log(`YouTube${K.live ? ' (direct)' : ''} : qualité ${K.quality}`); }
     }
   });
-  // YouTube choisit la définition selon la taille du lecteur : sur un petit écran logique, on le dessine en 1920 puis on le réduit
+  // YouTube choisit la définition selon la taille du lecteur (il ignore toute demande directe) :
+  // on le dessine en 1280 de large pour qu'il reste en 720p, plus léger pour le Wi-Fi et la clé, puis on l'agrandit. ?hd=1080 pour revenir au 1080p.
+  const YT_W = P.get('hd') === '1080' ? 1920 : 1280;
   function ytSize(f) {
-    const w = innerWidth * (devicePixelRatio || 1); if (w >= 1900) return;
-    const k = 1920 / w; f.style.width = f.style.height = k * 100 + '%'; f.style.transformOrigin = '0 0'; f.style.transform = `scale(${1 / k})`;
+    const k = YT_W / (innerWidth * (devicePixelRatio || 1)); if (Math.abs(k - 1) < 0.02) return;
+    f.style.width = f.style.height = k * 100 + '%'; f.style.transformOrigin = '0 0'; f.style.transform = `scale(${1 / k})`;
   }
   function build(s) {
     if (s.type === 'youtube' && keep.has(s.url)) { const K = keep.get(s.url); K.wanted = true; ytCmd(K, 'playVideo'); ytCatchUp(K); K.ready = Promise.resolve(); return K; }
@@ -987,7 +998,7 @@
       const base = id ? `https://www.youtube-nocookie.com/embed/${id}?playlist=${id}&loop=1&` : pl ? `https://www.youtube-nocookie.com/embed/videoseries?list=${pl}&loop=1&` : ch ? `https://www.youtube-nocookie.com/embed/live_stream?channel=${ch}&` : '';
       if (!base) return null;
       const f = document.createElement('iframe'); f.allow = 'autoplay; encrypted-media; fullscreen';
-      f.src = base + `autoplay=1&mute=${SOUND ? 0 : 1}&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+      f.src = base + `autoplay=1&mute=${SOUND ? 0 : 1}&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3${pl && !SOUND ? '&cc_load_policy=1&cc_lang_pref=fr&hl=fr' : ''}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
       L.live = (!id && !pl) || /\/live\//.test(s.url); L.wanted = true; ytSize(f);
       framed(L, s).append(f); ready = onLoad(f).then(() => ytSend(f, { event: 'listening', id: 1 })); L.keep = s.url; keep.set(s.url, L);
     } else if (s.type === 'genially' || s.type === 'web') {
@@ -1113,11 +1124,13 @@
     }
     return null;
   }
+  async function skipNow() { clearTimeout(timer); const was = current, n = await prepareNext(); if (current === was) show(n); }
   function show(next) {
     if (!next) {                                       // rien à diffuser : écran d'attente
       next = { s: { type: 'text', title: 'Bienvenue au lycée', text: longDate() + '\n' + feteDuJour(), dur: 30 } };
       next.L = build(next.s);
     }
+    if (next.s.type === 'youtube' && !ytOk(next.s)) { prepareNext().then(show); return; }   // refusée par YouTube pendant sa préparation
     const { s, L } = next;
     // Fondu par le noir : l'ancienne diapo s'efface, puis la nouvelle apparaît (pas de textes superposés)
     const old = current === L ? null : current; current = L; currentS = s; L.wanted = false;
