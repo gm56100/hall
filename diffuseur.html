@@ -292,7 +292,7 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-10a';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-15a';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Hall de cet écran : LP = hall Mexique (par défaut), ?secteur=legt = hall Japon, ?secteur=college = hall Canada,
   // ?secteur=self = les selfs. Chaque écran affiche ses diapos et celles « Établissement ».
@@ -839,8 +839,28 @@
   // Les lecteurs YouTube restent ouverts (cachés) entre deux passages, comme dans Genially :
   // recréer le lecteur à chaque tour relance une publicité à chaque fois.
   const keep = new Map();
+  // Une vidéo YouTube cachée est mise en pause : elle ne prend plus de débit ni de puissance au direct,
+  // que YouTube affichait alors en basse qualité. Un direct, lui, continue (sinon il repartirait flou).
+  const ytSend = (f, m) => { try { f.contentWindow.postMessage(JSON.stringify(m), 'https://www.youtube-nocookie.com'); } catch (e) {} };
+  function ytCmd(K, func) { const f = K.querySelector('iframe'); if (f) ytSend(f, { event: 'command', func, args: [] }); }
+  const ytPause = (K) => { if (!K.live && !K.wanted && K !== current) ytCmd(K, 'pauseVideo'); };
+  addEventListener('message', (e) => {
+    if (e.origin !== 'https://www.youtube-nocookie.com') return;
+    let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+    for (const K of keep.values()) {
+      if (K.querySelector('iframe')?.contentWindow !== e.source) continue;
+      const i = m.info; if (!i || typeof i !== 'object') return;
+      if (i.videoData?.isLive) K.live = true;
+      if (i.playbackQuality && i.playbackQuality !== 'unknown' && i.playbackQuality !== K.quality) { K.quality = i.playbackQuality; log(`YouTube${K.live ? ' (direct)' : ''} : qualité ${K.quality}`); }
+    }
+  });
+  // YouTube choisit la définition selon la taille du lecteur : sur un petit écran logique, on le dessine en 1920 puis on le réduit
+  function ytSize(f) {
+    const w = innerWidth * (devicePixelRatio || 1); if (w >= 1900) return;
+    const k = 1920 / w; f.style.width = f.style.height = k * 100 + '%'; f.style.transformOrigin = '0 0'; f.style.transform = `scale(${1 / k})`;
+  }
   function build(s) {
-    if (s.type === 'youtube' && keep.has(s.url)) { const K = keep.get(s.url); K.ready = Promise.resolve(); return K; }
+    if (s.type === 'youtube' && keep.has(s.url)) { const K = keep.get(s.url); K.wanted = true; ytCmd(K, 'playVideo'); K.ready = Promise.resolve(); return K; }
     const L = document.createElement('div'); L.className = 'layer' + (s.sector === 'ETAB' ? ' etab' : '');
     let ready;   // promesse résolue quand la diapo est prête (ou rejetée si elle est cassée)
     const onLoad = (el, ev = 'load') => new Promise((res, rej) => { el.addEventListener(ev, res, { once: true }); el.addEventListener('error', rej, { once: true }); });
@@ -866,8 +886,9 @@
       const base = id ? `https://www.youtube-nocookie.com/embed/${id}?playlist=${id}&loop=1&` : ch ? `https://www.youtube-nocookie.com/embed/live_stream?channel=${ch}&` : '';
       if (!base) return null;
       const f = document.createElement('iframe'); f.allow = 'autoplay; encrypted-media; fullscreen';
-      f.src = base + `autoplay=1&mute=${SOUND ? 0 : 1}&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3`;
-      framed(L, s).append(f); ready = onLoad(f); L.keep = s.url; keep.set(s.url, L);
+      f.src = base + `autoplay=1&mute=${SOUND ? 0 : 1}&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+      L.live = !id || /\/live\//.test(s.url); L.wanted = true; ytSize(f);
+      framed(L, s).append(f); ready = onLoad(f).then(() => ytSend(f, { event: 'listening', id: 1 })); L.keep = s.url; keep.set(s.url, L);
     } else if (s.type === 'genially' || s.type === 'web') {
       const f = document.createElement('iframe'); f.allow = 'autoplay; fullscreen; encrypted-media';
       if (s.type === 'genially') f.className = 'genially';
@@ -974,13 +995,14 @@
     }
     const { s, L } = next;
     // Fondu par le noir : l'ancienne diapo s'efface, puis la nouvelle apparaît (pas de textes superposés)
-    const old = current === L ? null : current; current = L; currentS = s;
+    const old = current === L ? null : current; current = L; currentS = s; L.wanted = false;
+    if (old && old.keep) setTimeout(() => ytPause(old), 800);
     if (old) { old.classList.remove('on'); if (!old.keep) setTimeout(() => { old.querySelectorAll('iframe').forEach(f => f.src = 'about:blank'); old.remove(); }, 700); }
     document.body.classList.toggle('urgent-on', !!s.urgent);
     if (L.classList.contains('annonce')) fitText(L);
     L.style.zIndex = ++zTop;   // premier plan (sans déplacer l'iframe, ce qui la rechargerait)
     setTimeout(() => { L.classList.add('on'); if (L.video) L.video.play().catch(() => {}); }, old ? 500 : 0);
-    log(`diapo ${idx + 1} : ${s.type}${s.title ? ' – ' + s.title : ''}`);
+    log(`diapo ${idx + 1} : ${s.type}${s.title ? ' – ' + s.title : ''}${L.quality ? ' – qualité ' + L.quality : ''}`);
 
     // Rechargement complet périodique, entre deux diapos
     if (newVersion && navigator.onLine) { freshReload(); return; }   // nouvelle version du site
