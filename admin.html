@@ -290,14 +290,16 @@
 
   // ---------- Types de diapos ----------
   const TYPES = [
-    { k:'Image',         ico:'🖼️', url:true, upload:true, title:'note',  label:'Image / affiche' },
+    { k:'Image',         ico:'🖼️', url:true, upload:true, title:'note',  label:'Image, PDF, PowerPoint' },
     { k:'Vidéo',         ico:'🎬', url:true, title:'bar',  label:'Vidéo' },
     { k:'YouTube',       ico:'▶️', url:true, title:'bar',  label:'YouTube' },
     { k:'Page web',      ico:'🌐', url:true, title:'bar',  label:'Page web' },
     { k:'Genially',      ico:'✨', url:true, title:'bar',  label:'Genially', hidden:true },   // plus proposé ; les anciennes diapos Genially restent modifiables
     { k:'Annonce',       ico:'📢', text:true, title:'big', label:'Annonce' },
     { k:'Météo',         ico:'🌤️', auto:true, title:'note', label:'Météo' },
+    { k:'Actualités',    ico:'📰', auto:true, title:'note', label:'Actualités', hidden:true },
     { k:'Radar',         ico:'🗺️', auto:true, title:'note', label:'Radar pluie' },
+    { k:'Compte à rebours', ico:'⏳', auto:true, title:'big', label:'Compte à rebours' },
     { k:'Anniversaires', ico:'🎂', auto:true, title:'note', label:'Anniv.' },
     { k:'Vie scolaire',  ico:'🔔', auto:true, title:'big',  label:'Vie scolaire' },
   ];
@@ -316,6 +318,9 @@
   const OPT_ALIGN = { gauche:'À gauche', centre:'Centré' };
   const OPT_TCOL = { auto:'Automatique', magenta:'Magenta', bleu:'Bleu', jaune:'Jaune', vert:'Vert', noir:'Noir', blanc:'Blanc' };
   const OPT_DEF = { fond:'blanc', anim:'aucune', taille:'normal', align:'gauche', tcol:'auto' };
+  const OPT_DECOR = { noel:'🎄 Noël (nuit et neige)', soleil:'🏖️ Été (soleil et mer)', sobre:'Sobre (couleurs de l\'écran)' };
+  const CR_NOEL = '202612181700';   // proposé par défaut tant que la date n'est pas passée (à ajuster dans le formulaire)
+  const crInput = (le) => /^\d{12}$/.test(le || '') ? le.replace(/(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/, '$1-$2-$3T$4:$5') : '';
   const OPT_ANNIV = { aleatoire:'Au hasard (change à chaque passage)', confettis:'🎊 Confettis', ballons:'🎈 Ballons', feux:"🎆 Feux d'artifice", etoiles:'✨ Ciel étoilé', cadeaux:'🎁 Cadeaux qui s\'envolent' };
   const EMOJIS = {
     '😀 Smileys': '😀😃😄😁😆😅😂🙂😉😊😍🤩😎🤓🧐🤔😮😱😢😭😡🥳😴🤗👍👎👏🙌👋✌️🤞💪🙏👀',
@@ -348,9 +353,11 @@
     const n = norm(type);
     if (n.includes('vie scolaire') || n.includes('viesco')) return 'Vie scolaire';
     if (n.includes('anniv')) return 'Anniversaires';
+    if (n.includes('rebours')) return 'Compte à rebours';
     if (n.includes('theme')) return 'Thème';
     if (n.includes('radar')) return 'Radar';
     if (n.includes('meteo')) return 'Météo';
+    if (n.includes('actu')) return 'Actualités';
     if (/annonce|texte|message/.test(n)) return 'Annonce';
     if (/image|photo|affiche/.test(n)) return 'Image';
     if (/youtube|live/.test(n)) return 'YouTube';
@@ -552,6 +559,15 @@
     });
   }
 
+  // PowerPoint -> PDF, converti par le script Google (Google Slides), puis même chemin que les PDF
+  async function pptToPdf(file) {
+    const alt = ' En attendant : dans PowerPoint, « Enregistrer sous › PDF », puis dépose le PDF ici.';
+    if (file.size > 20 * 1024 * 1024) throw new Error('PowerPoint trop lourd (20 Mo max).' + alt);
+    const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result.split(',')[1]); fr.onerror = () => rej(new Error('Fichier illisible.')); fr.readAsDataURL(file); });
+    let j; try { j = await api('ppt', { name: file.name, data }); }
+    catch (e) { throw new Error((/inconnue/i.test(e.message) ? "Le script Google n'est pas encore à jour pour les PowerPoint." : e.message) + alt); }
+    return new Blob([Uint8Array.from(atob(j.pdf), c => c.charCodeAt(0))], { type:'application/pdf' });
+  }
   // PDF -> une image JPEG par page (12 pages max), avec pdf.js chargé à la demande
   async function pdfPages(file, say) {
     if (!window.pdfjsLib) await new Promise((res, rej) => {
@@ -809,11 +825,11 @@
     const typeBtns = TYPES.filter(x => (!propose || !x.auto) && (!x.hidden || x.k === d.k)).map(x => `<button type="button" data-k="${x.k}" class="${x.k === d.k ? 'on' : ''}"><span>${x.ico}</span>${x.label}</button>`).join('');
     const titleLabel = t.title === 'big' ? 'Grand titre' : t.title === 'bar' ? 'Titre <span class="muted">(bandeau en haut de l\'écran ; vide = plein écran)</span>' : 'Titre <span class="muted">(pour t\'y retrouver, pas affiché)</span>';
     const urlLabel = { 'Image':"Lien de l'image", 'Vidéo':'Lien de la vidéo', 'YouTube':'Lien YouTube', 'Page web':'Adresse de la page', 'Genially':'Lien de partage du Genially' }[d.k];
-    const urlHint = { 'Image':'Ou dépose un fichier juste en dessous (image ou PDF) : il est rangé dans le Drive et partagé tout seul. Un PDF de plusieurs pages donne une diapo par page.', 'Vidéo':'Lien Google Drive partagé « Tous les utilisateurs disposant du lien », ou fichier .mp4. YouTube (même non répertorié) est plus fiable.', 'YouTube':'Une vidéo ou un direct (ex. France Info). La pub est réduite au minimum.', 'Page web':'Certaines pages refusent de s\'afficher dans un autre site : vérifie l\'aperçu.', 'Genially':'Bouton « Partager » du Genially, puis « Lien ».' }[d.k];
+    const urlHint = { 'Image':'Ou dépose un fichier juste en dessous (image, PDF ou PowerPoint) : il est rangé dans le Drive et partagé tout seul. Un PDF ou un PowerPoint de plusieurs pages donne une diapo par page (12 au maximum, sans les animations).', 'Vidéo':'Lien Google Drive partagé « Tous les utilisateurs disposant du lien », ou fichier .mp4. YouTube (même non répertorié) est plus fiable.', 'YouTube':'Une vidéo, un direct (ex. France Info) ou une liste de lecture, dont les vidéos s\'enchaînent. La pub est réduite au minimum.', 'Page web':'Certaines pages refusent de s\'afficher dans un autre site : vérifie l\'aperçu.', 'Genially':'Bouton « Partager » du Genially, puis « Lien ».' }[d.k];
     return `
       <div class="types">${typeBtns}</div>
-      ${t.auto ? `<p class="hint" style="margin-top:14px">${d.k === 'Météo' ? 'La météo de Lorient (maintenant + 5 jours) est générée toute seule, avec un décor animé selon le temps (pluie, neige, nuages, soleil, orage, brouillard).' : d.k === 'Radar' ? 'La carte de la pluie sur la Bretagne (radar des 80 dernières minutes, en animation) est générée toute seule. Elle ne passe pas quand il ne pleut pas et que rien n\'est prévu ce jour-là.' : d.k === 'Vie scolaire' ? 'La liste des élèves est tenue par la vie scolaire sur <a href="vie-scolaire.html" target="_blank">sa page</a>. La diapo passe toutes les 2 diapos, seulement quand la liste n\'est pas vide (elle se vide chaque nuit). Ici, tu peux changer le titre, la durée, ou la désactiver.' : 'Les anniversaires du jour (et du week-end le vendredi) sont générés tout seuls, seulement les jours où il y en a. Désactive cette diapo pour ne plus les afficher.'}</p>` : ''}
-      ${!t.auto || !propose ? `<label class="f" for="fTitle">${titleLabel}</label><div class="temo"><input class="t" id="fTitle" value="${esc(d.title)}" maxlength="120">${t.text ? '<button type="button" id="tEmo" title="Ajouter un emoji au titre">😀</button>' : ''}</div>` : ''}
+      ${t.auto ? `<p class="hint" style="margin-top:14px">${d.k === 'Météo' ? 'La météo de Lorient (maintenant + 5 jours) est générée toute seule, avec un décor animé selon le temps (pluie, neige, nuages, soleil, orage, brouillard).' : d.k === 'Actualités' ? 'Les dernières actualités et « Ce jour-là » (événements historiques du jour) viennent de Wikipédia et se mettent à jour toutes seules, sans pub ni vidéo. Durée conseillée : 25 secondes.' : d.k === 'Compte à rebours' ? 'Affiche les jours, heures, minutes et secondes restants. Quand l\'heure arrive, ton message s\'affiche pendant 2 jours, puis la diapo ne passe plus.' : d.k === 'Radar' ? 'La carte de la pluie sur la Bretagne (radar des 80 dernières minutes, en animation) est générée toute seule. Elle ne passe pas quand il ne pleut pas et que rien n\'est prévu ce jour-là.' : d.k === 'Vie scolaire' ? 'La liste des élèves est tenue par la vie scolaire sur <a href="vie-scolaire.html" target="_blank">sa page</a>. La diapo passe toutes les 2 diapos, seulement quand la liste n\'est pas vide (elle se vide chaque nuit). Ici, tu peux changer le titre, la durée, ou la désactiver.' : 'Les anniversaires du jour (et du week-end le vendredi) sont générés tout seuls, seulement les jours où il y en a. Désactive cette diapo pour ne plus les afficher.'}</p>` : ''}
+      ${!t.auto || !propose ? `<label class="f" for="fTitle">${titleLabel}</label><div class="temo"><input class="t" id="fTitle" value="${esc(d.title || (d.k === 'Compte à rebours' && !optOf(d).le ? 'Vacances de Noël dans' : ''))}" maxlength="120">${t.text ? '<button type="button" id="tEmo" title="Ajouter un emoji au titre">😀</button>' : ''}</div>` : ''}
       ${t.text ? `<label class="f">Texte <span class="muted">(sélectionne un mot puis choisis la mise en forme)</span></label>
         <div class="rte"><div class="tb">
           <button type="button" data-c="bold" title="Gras (Ctrl/Cmd+B)"><b>G</b></button>
@@ -851,11 +867,15 @@
         <div class="row3"><div><label class="f" for="oTaille">Taille du texte</label>${sel('oTaille', OPT_TAILLE, optOf(d).taille || 'normal')}</div>
         <div><label class="f" for="oAlign">Disposition</label>${sel('oAlign', OPT_ALIGN, optOf(d).align || 'gauche')}</div>
         <div><label class="f" for="oTcol">Couleur du titre</label>${sel('oTcol', OPT_TCOL, optOf(d).tcol || 'auto')}</div></div>` : ''}
+      ${d.k === 'Compte à rebours' && !propose ? (() => { const o = optOf(d), now = today().replace(/-/g, '') + '0000', def = !o.le && CR_NOEL > now ? CR_NOEL : '';
+        return `<div class="row3" style="grid-template-columns:1fr 1fr"><div><label class="f" for="oLe">Date et heure d'arrivée</label><input class="t" id="oLe" type="datetime-local" value="${crInput(o.le || def)}"></div>
+        <div><label class="f" for="oDecor">Décor</label>${sel('oDecor', OPT_DECOR, o.decor || (o.le ? 'sobre' : 'noel'))}</div></div>
+        <label class="f" for="fMsg">Message quand c'est arrivé</label><input class="t" id="fMsg" maxlength="80" value="${esc(o.le ? d.text : 'Bonnes vacances ! 🎄')}">`; })() : ''}
       ${d.k === 'Anniversaires' && !propose ? `<label class="f" for="oAnim">Animation</label>${sel('oAnim', OPT_ANNIV, optOf(d).anim || 'aleatoire')}` : ''}
       ${t.text && !propose ? `<label class="check"><input type="checkbox" id="fUrg" ${d.urgent ? 'checked' : ''}><span><b>🚨 Urgent</b> : en rouge, et <b>seule diapo à l'écran</b> tant qu'elle est active (les autres reprennent ensuite). Enregistrée tout de suite.</span></label>` : ''}
       ${t.url ? `<label class="f" for="fUrl">${urlLabel}</label><input class="t" id="fUrl" value="${esc(/^(data|opt):/.test(String(d.url)) ? '' : d.url)}" placeholder="https://…"><div class="hint">${urlHint}</div>` : ''}
       ${sectorHTML(d, propose)}
-      ${t.upload ? `<div class="drop" id="drop">📎 Dépose une image ou un PDF ici, ou <u>clique pour choisir</u><input type="file" id="file" accept="image/*,application/pdf,.pdf" hidden></div>` : ''}
+      ${t.upload ? `<div class="drop" id="drop">📎 Dépose une image, un PDF ou un PowerPoint ici, ou <u>clique pour choisir</u><input type="file" id="file" accept="image/*,application/pdf,.pdf,.ppt,.pptx,.ppsx" hidden></div>` : ''}
       <div class="row3">
         <div><label class="f" for="fDur">Durée <span class="muted">(s)</span></label><input class="t" id="fDur" type="number" min="3" max="3600" value="${esc(d.dur)}" placeholder="${d.k === 'Vidéo' ? 'jusqu\'à la fin' : '15'}"></div>
         <div><label class="f" for="fStart">Début <span class="muted">(facultatif)</span></label><input class="t" id="fStart" type="date" value="${esc(d.start)}"></div>
@@ -900,6 +920,7 @@
       }
       d.url = optStr(o);
     }
+    if (v('oLe') != null) { d.url = optStr({ le: v('oLe').replace(/\D/g, '').slice(0, 12), decor: v('oDecor') }); d.text = v('fMsg').trim(); }
     if (root.querySelector('#fUrg')) d.urgent = root.querySelector('#fUrg').checked;
     d.dur = v('fDur') ? Math.max(3, Math.round(Number(v('fDur')))) : '';
     d.start = v('fStart') || ''; d.end = v('fEnd') || '';
@@ -917,6 +938,7 @@
     if (t.url && !d.url) return d.k === 'Image' ? "Ajoute une image (lien ou fichier)." : 'Il manque le lien.';
     if (t.url && !/^(https?:|data:)/.test(d.url)) return 'Le lien doit commencer par https://';
     if (d.k === 'YouTube' && !/youtu\.?be/.test(d.url)) return "Ce n'est pas un lien YouTube.";
+    if (d.k === 'Compte à rebours' && !/^\d{12}$/.test(optOf(d).le || '')) return "Choisis la date et l'heure d'arrivée.";
     if (t.text && !d.title && !d.text) return "Écris au moins un titre ou un texte.";
     if (d.start && d.end && d.end < d.start) return 'La date de fin est avant la date de début.';
     if (d.hours === 'incomplet') return "Mets l'heure de début et l'heure de fin (ou aucune des deux).";
@@ -932,7 +954,7 @@
     else if ((d.k === 'Page web' || d.k === 'Genially') && /^https:/.test(d.url)) inner = `<iframe src="${esc(d.url)}" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin"></iframe>`;
     else if (d.k === 'Vidéo') inner = `<div class="auto"><span>🎬</span>${d.url ? esc(host(d.url)) : 'Colle le lien de la vidéo'}</div>`;
     else if (d.k === 'Vie scolaire') inner = `<div class="ann"><h3 style="color:var(--magenta)">🔔 ${esc(d.title || 'Merci de passer à la vie scolaire')}</h3><p>Lucas M. – 2nde B<br>Inès K. – 1ère CAP</p></div>`;
-    else inner = `<div class="auto"><span>${t.ico}</span>${d.k === 'Météo' ? 'Météo de Lorient, générée toute seule' : d.k === 'Radar' ? 'Radar de pluie sur la Bretagne, animé' : d.k === 'Anniversaires' ? 'Anniversaires du jour, générés tout seuls<br>Animation : ' + OPT_ANNIV[optOf(d).anim || 'aleatoire'] : 'Colle le lien'}</div>`;
+    else inner = `<div class="auto"><span>${t.ico}</span>${d.k === 'Météo' ? 'Météo de Lorient, générée toute seule' : d.k === 'Actualités' ? 'Dernières actualités et « Ce jour-là »<br>(Wikipédia), mises à jour toutes seules' : d.k === 'Compte à rebours' ? `${esc(d.title || 'Compte à rebours')}<br>${crInput(optOf(d).le) ? 'le ' + new Date(crInput(optOf(d).le)).toLocaleString('fr-FR', { weekday:'long', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit' }) : 'Choisis la date'}` : d.k === 'Radar' ? 'Radar de pluie sur la Bretagne, animé' : d.k === 'Anniversaires' ? 'Anniversaires du jour, générés tout seuls<br>Animation : ' + OPT_ANNIV[optOf(d).anim || 'aleatoire'] : 'Colle le lien'}</div>`;
     const old = el.querySelector('iframe')?.getAttribute('src');
     el.className = 'pv' + (titled ? ' titled' : '');
     el.innerHTML = `${titled ? `<div class="bar">${esc(d.title)}</div>` : ''}<div class="clock">${new Intl.DateTimeFormat('fr-FR', { timeZone:'Europe/Paris', hour:'2-digit', minute:'2-digit' }).format(new Date())}</div><div class="media">${inner}</div>`;
@@ -991,7 +1013,9 @@
         const base = f.name.replace(/\.\w+$/, '');
         const say = (m) => drop.innerHTML = '<span class="spin"></span> ' + esc(m);
         try {
-          const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+          const isPpt = /\.(pptx?|ppsx)$/i.test(f.name);
+          if (isPpt) { say('Conversion du PowerPoint (jusqu\'à une minute)…'); f = await pptToPdf(f); }
+          const isPdf = isPpt || f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
           say(isPdf ? 'Lecture du PDF…' : "Envoi de l'image…");
           const pages = isPdf ? await pdfPages(f, say) : [await shrink(f)];
           const urls = [];
@@ -1000,8 +1024,8 @@
             urls.push((await api('upload', { name: base + (pages.length > 1 ? ` p${i + 1}` : '') + '.jpg', mime:'image/jpeg', data: pages[i] })).url);
           }
           d.url = urls[0]; d.extra = urls.slice(1); if (!d.title) d.title = base.replace(/[_-]+/g, ' ');
-          rerender(); toast(urls.length > 1 ? `PDF converti : ${urls.length} pages = ${urls.length} diapos ✓` : 'Image envoyée ✓');
-        } catch (err) { drop.textContent = '📎 Dépose une image ou un PDF ici, ou clique pour choisir'; toast(err.message, true); }
+          rerender(); toast(urls.length > 1 ? `${isPpt ? 'PowerPoint' : 'PDF'} converti : ${urls.length} pages = ${urls.length} diapos ✓` : 'Image envoyée ✓');
+        } catch (err) { drop.textContent = '📎 Dépose une image, un PDF ou un PowerPoint ici, ou clique pour choisir'; toast(err.message, true); }
       };
       drop.onclick = () => file.click();
       file.onchange = () => send(file.files[0]);

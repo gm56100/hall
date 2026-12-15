@@ -22,7 +22,8 @@
 
   Colonnes reconnues dans la feuille (l'ordre n'a pas d'importance, le nom suffit) :
     Type     Image | Vidéo | YouTube | Page web | Genially | Annonce | Anniversaires | Météo
-             Radar (pluie en Bretagne) | Thème (pas une diapo : Texte = auto, aucun, noel, halloween, nouvelan,
+             Compte à rebours (Lien = opt:le=AAAAMMJJhhmm;decor=noel, Titre, Texte = message d'arrivée)
+             Actualités (titres de Wikipédia) | Radar (pluie en Bretagne) | Thème (pas une diapo : Texte = auto, aucun, noel, halloween, nouvelan,
              chandeleur, valentin, paques, patrick, rentree, finannee)
     Lien     adresse de l'image / vidéo / page (liens Google Drive et YouTube acceptés)
     Durée    en secondes (vide = 15 s ; pour une vidéo, vide = jusqu'à la fin)
@@ -228,6 +229,44 @@
   @keyframes up { from { opacity:0; transform:translateY(5vh); } to { opacity:1; transform:none; } }
   @keyframes bob { 50% { transform:translateY(-1.4vh); } }
 
+  /* Diapo compte à rebours */
+  .cr { background:linear-gradient(160deg,#eef2f8 0%,#fff 60%); color:var(--ink); }
+  .cr .stripe { position:absolute; left:0; right:0; top:0; height:1.4vh; z-index:2; background:linear-gradient(90deg,var(--magenta) 0 25%,var(--jaune) 25% 50%,var(--vert) 50% 75%,var(--bleu) 75%); }
+  .cr .body { position:absolute; inset:0; z-index:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5vh; padding:16vh 5vw 6vh; text-align:center; }
+  .cr h1 { margin:0; font-size:9vh; font-weight:800; line-height:1.1; }
+  .cr .tiles { display:flex; gap:2.2vw; justify-content:center; }
+  .cr .tile { min-width:17vw; padding:3vh 1.4vw 2.4vh; border-radius:3vh; background:rgba(255,255,255,.92); color:#0f1b2d; box-shadow:0 1vh 4vh rgba(0,0,0,.22); }
+  .cr .tile b { display:block; font-size:19vh; line-height:1; font-weight:800; font-variant-numeric:tabular-nums; }
+  .cr .tile span { font-size:3.6vh; font-weight:700; color:var(--muted); }
+  .cr .when { font-size:3.6vh; font-weight:600; opacity:.85; }
+  .cr .fini { font-size:13vh; font-weight:800; line-height:1.1; }
+  .cr .flk { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+  .cr .flk i { position:absolute; top:-8vh; font-style:normal; animation:crfall var(--d) linear var(--dl) infinite; }
+  @keyframes crfall { to { transform:translate(var(--sw),118vh) rotate(180deg); } }
+  .cr.d-noel { background:radial-gradient(ellipse at 50% 110%,#2c5d8f,#0b1d3a 70%); color:#fff; }
+  .cr.d-noel .flk { color:#fff; } .cr.d-noel .sapin { position:absolute; bottom:1vh; font-size:24vh; line-height:1; z-index:0; } .cr.d-noel .sapin.g { left:1vw; } .cr.d-noel .sapin.r { right:1vw; }
+  .cr.d-soleil { background:linear-gradient(180deg,#ffd76a 0%,#ffb36b 45%,#59c3dd 46%,#2a9fc4 100%); }
+
+  /* Diapo actualités (Wikipédia) */
+  .actu { --fs:1; background:linear-gradient(160deg,#eef2f8 0%,#fff 60%); color:var(--ink); display:flex; flex-direction:column; }
+  .actu .stripe { height:1.4vh; flex:none; background:linear-gradient(90deg,var(--magenta) 0 25%,var(--jaune) 25% 50%,var(--vert) 50% 75%,var(--bleu) 75%); }
+  .actu .body { flex:1; min-height:0; display:flex; flex-direction:column; padding:4.5vh 4vw 2vh; gap:3vh; overflow:hidden; }
+  .actu h1 { margin:0 0 0 calc(var(--title-x, 4vw) - 4vw); min-height:11vh; display:flex; align-items:center; font-size:7.4vh; font-weight:800; line-height:1.05; }
+  .actu .cols { flex:1; min-height:0; display:grid; grid-template-columns:1.75fr 1fr; gap:2.4vw; }
+  .actu .cols.one { grid-template-columns:1fr; }
+  .actu ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; justify-content:space-evenly; gap:1.4vh; min-height:0; }
+  .actu .news li { display:flex; gap:1.6vw; align-items:center; font-size:calc(3.9vh * var(--fs)); line-height:1.25; font-weight:600; }
+  .actu .news time { flex:none; width:6.4vw; text-align:center; font-size:calc(2.2vh * var(--fs)); line-height:1.1; font-weight:700; color:var(--muted); border-right:.6vh solid var(--acc, var(--bleu)); padding-right:1vw; }
+  .actu .news time b { display:block; font-size:calc(4.8vh * var(--fs)); color:var(--ink); }
+  .actu .past { background:#fff; border-radius:2vh; box-shadow:0 .5vh 2vh rgba(0,40,90,.12); padding:2.4vh 1.8vw; display:flex; flex-direction:column; min-height:0; }
+  .actu .past h2 { margin:0 0 1.4vh; font-size:calc(3.6vh * var(--fs)); font-weight:800; color:var(--bleu); }
+  .actu .past ul { flex:1; }
+  .actu .past li { font-size:calc(2.7vh * var(--fs)); line-height:1.28; }
+  .actu .past li b { display:block; font-size:calc(3.2vh * var(--fs)); }
+  .actu .src { font-size:1.9vh; color:var(--muted); text-align:right; }
+  .actu li { opacity:0; } .layer.on.actu li { animation:up .6s ease-out forwards; animation-delay:calc(var(--i) * .18s + .3s); }
+  :is(.sec-LEGT,.sec-COLLEGE) .actu:not(.etab) h1 { color:var(--acc-t); }
+
   /* Diapo radar de pluie (RainViewer sur fond de carte Esri gris clair) */
   .radar { background:#d4d4d8; }
   .radar img { position:absolute; display:block; user-select:none; }
@@ -292,7 +331,7 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-15b';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-15c';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Hall de cet écran : LP = hall Mexique (par défaut), ?secteur=legt = hall Japon, ?secteur=college = hall Canada,
   // ?secteur=self = les selfs. Chaque écran affiche ses diapos et celles « Établissement ».
@@ -428,9 +467,11 @@
     // 1) La colonne Type décide si elle est remplie
     if (n.includes('vie scolaire') || n.includes('viesco')) return 'viesco';
     if (n.includes('anniv')) return 'anniv';
+    if (n.includes('rebours')) return 'rebours';
     if (n.includes('theme')) return 'theme';
     if (n.includes('radar')) return 'radar';
     if (n.includes('meteo')) return 'meteo';
+    if (n.includes('actu')) return 'actu';
     if (n.includes('annonce') || n.includes('texte') || n.includes('message')) return 'text';
     if (n.includes('image') || n.includes('photo') || n.includes('affiche')) return 'image';
     if (n.includes('youtube') || n.includes('live')) return 'youtube';
@@ -611,6 +652,55 @@
     }
     return { list, weekend };
   }
+
+  // ---------- Compte à rebours ----------
+  // « 202612181700 » (heure de Paris) -> instant exact, quel que soit le fuseau réglé sur la clé
+  function reboursAt(s) {
+    const m = String(s.opt?.le || '').match(/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)$/); if (!m) return 0;
+    const u = Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]), o = {};
+    for (const p of new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year:'numeric', month:'numeric', day:'numeric', hour:'numeric', minute:'numeric', hourCycle:'h23' }).formatToParts(new Date(u))) o[p.type] = +p.value;
+    return u - (Date.UTC(o.year, o.month - 1, o.day, o.hour, o.minute) - u);
+  }
+  // Une fois la date passée, le message d'arrivée reste 2 jours (ou jusqu'à la date de fin de la diapo)
+  const reboursOk = (s) => { const t = reboursAt(s); return t && (s.end || Date.now() < t + 2 * 864e5); };
+  function reboursHTML(s) {
+    const left = Math.ceil((reboursAt(s) - Date.now()) / 1000);
+    if (left <= 0) return `<div class="fini">${esc(s.text || "C'est parti !")}</div>`;
+    const v = [[Math.floor(left / 86400), 'jour'], [Math.floor(left / 3600) % 24, 'heure'], [Math.floor(left / 60) % 60, 'minute'], [left % 60, 'seconde']];
+    while (v.length > 2 && !v[0][0]) v.shift();
+    const when = new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, weekday:'long', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit' }).format(new Date(reboursAt(s)));
+    return `<h1>${esc(s.title || 'Compte à rebours')}</h1><div class="tiles">${v.map(([n, l]) => `<div class="tile"><b>${n}</b><span>${l}${n > 1 ? 's' : ''}</span></div>`).join('')}</div><div class="when">${esc(when)}</div>`;
+  }
+
+  // ---------- Actualités (Wikipédia : textes libres CC BY-SA, source citée à l'écran) ----------
+  let actu = null;
+  try { actu = JSON.parse(localStorage.getItem('hm-actu') || 'null'); } catch {}
+  const isoToday = () => { const p = paris(); return `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`; };
+  const cleanActu = (t) => { t = String(t).replace(/\((photo|image|illustration|vidéo|logo|carte)[^)]*\)/gi, '').replace(/\s+/g, ' ').replace(/ ([.,])/g, '$1').replace(/\s*[;.]\s*$/, '').trim();
+    return t.charAt(0).toUpperCase() + t.slice(1); };
+  async function loadActu() {
+    const day = isoToday(), api = 'https://fr.wikipedia.org/', get = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+    const [a, b] = await Promise.allSettled([
+      get(api + 'w/api.php?action=parse&page=Mod%C3%A8le:Accueil_actualit%C3%A9&prop=text&format=json&origin=*'),
+      get(api + 'api/rest_v1/feed/featured/' + day.replace(/-/g, '/'))]);
+    const next = { day, news: actu?.news || [], past: actu?.day === day ? actu.past : [], fetched: actu?.fetched || 0 };
+    if (a.status === 'fulfilled') try {
+      const doc = new DOMParser().parseFromString(a.value.parse.text['*'], 'text/html'), news = [];
+      for (const li of doc.querySelectorAll('#cadre_apercu_actualite > ul > li')) {
+        const tm = li.querySelector('time[datetime]'); if (!tm) continue;
+        const date = tm.getAttribute('datetime'); tm.remove();
+        const sub = [...li.querySelectorAll('li')];
+        for (const x of sub.length ? sub : [li]) { const t = cleanActu(x.textContent.replace(/^[\s:]+/, '')); if (t.length > 15) news.push({ date, t }); }
+      }
+      if (news.length) { next.news = news; next.fetched = Date.now(); }
+    } catch (e) { log('actualités illisibles (' + e.message + ')'); }
+    else log('actualités indisponibles (' + a.reason.message + ')');
+    if (b.status === 'fulfilled') next.past = (b.value.onthisday || []).map(x => ({ y: x.year, t: cleanActu(x.text) })).filter(x => x.y && x.t && x.t.length <= 190).slice(0, 3);
+    actu = next; try { localStorage.setItem('hm-actu', JSON.stringify(actu)); } catch {}
+  }
+  // Seulement les nouvelles de moins de 10 jours ; la diapo est sautée si la lecture date de plus de 24 h (coupure)
+  const actuNews = () => !actu || Date.now() - actu.fetched > 24 * 3_600_000 ? [] : actu.news.filter(n => Date.now() - Date.parse(n.date) < 10 * 864e5).slice(0, 5);
+  const actuPast = () => actu?.day === isoToday() ? actu.past : [];
 
   // ---------- Météo (Open-Meteo, gratuit, sans clé) ----------
   const METEO_LAT = Number(P.get('lat') || 47.75), METEO_LON = Number(P.get('lon') || -3.37);
@@ -797,7 +887,7 @@
     else if (!list.length) list.push({ type: 'meteo', dur: 30, auto: true });   // pas de Genially de secours : la météo
     if (withAuto && ANNIV_SLIDE && !program.some(s => s.type === 'anniv') && birthdaysToday().list.length)
       list.push({ type: 'anniv', dur: ANNIV_DUR, auto: true });
-    return list.filter(s => (s.type !== 'anniv' || birthdaysToday().list.length) && (s.type !== 'meteo' || meteoOk()) && (s.type !== 'radar' || rainLikely()));
+    return list.filter(s => (s.type !== 'anniv' || birthdaysToday().list.length) && (s.type !== 'meteo' || meteoOk()) && (s.type !== 'actu' || actuNews().length) && (s.type !== 'rebours' || reboursOk(s)) && (s.type !== 'radar' || rainLikely()));
   }
 
   // Décor animé des anniversaires
@@ -813,6 +903,7 @@
 
   // ---------- Construction d'une diapo ----------
   const ytId = (u) => (u.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/live\/|\/shorts\/)([\w-]{11})/) || [])[1];
+  const ytList = (u) => ytId(u) ? '' : (u.match(/[?&]list=([\w-]{10,})/) || [])[1];   // liste de lecture : les vidéos s'enchaînent
   const ytChannel = (u) => (u.match(/\/channel\/(UC[\w-]{20,})/) || [])[1];
   const driveId = (u) => (u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]{20,})/) || [])[1];
   let logoSrc = '';
@@ -892,12 +983,12 @@
         v.src = s.url; M.append(v); L.video = v; ready = onLoad(v, 'canplay');
       }
     } else if (s.type === 'youtube') {
-      const id = ytId(s.url), ch = ytChannel(s.url);
-      const base = id ? `https://www.youtube-nocookie.com/embed/${id}?playlist=${id}&loop=1&` : ch ? `https://www.youtube-nocookie.com/embed/live_stream?channel=${ch}&` : '';
+      const id = ytId(s.url), ch = ytChannel(s.url), pl = ytList(s.url);
+      const base = id ? `https://www.youtube-nocookie.com/embed/${id}?playlist=${id}&loop=1&` : pl ? `https://www.youtube-nocookie.com/embed/videoseries?list=${pl}&loop=1&` : ch ? `https://www.youtube-nocookie.com/embed/live_stream?channel=${ch}&` : '';
       if (!base) return null;
       const f = document.createElement('iframe'); f.allow = 'autoplay; encrypted-media; fullscreen';
       f.src = base + `autoplay=1&mute=${SOUND ? 0 : 1}&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
-      L.live = !id || /\/live\//.test(s.url); L.wanted = true; ytSize(f);
+      L.live = (!id && !pl) || /\/live\//.test(s.url); L.wanted = true; ytSize(f);
       framed(L, s).append(f); ready = onLoad(f).then(() => ytSend(f, { event: 'listening', id: 1 })); L.keep = s.url; keep.set(s.url, L);
     } else if (s.type === 'genially' || s.type === 'web') {
       const f = document.createElement('iframe'); f.allow = 'autoplay; fullscreen; encrypted-media';
@@ -946,6 +1037,24 @@
         </div></div>
         <div class="days">${days.join('')}</div></div>`;
       ready = Promise.resolve();
+    } else if (s.type === 'rebours') {
+      if (!reboursOk(s)) return null;
+      const dec = ['noel', 'soleil'].includes(s.opt.decor) ? s.opt.decor : 'sobre';
+      const fl = dec === 'noel' ? Array.from({ length: 22 }, () => `<i style="left:${rnd(0, 100)}%;font-size:${rnd(2, 5)}vh;--d:${rnd(8, 16)}s;--dl:-${rnd(0, 16)}s;--sw:${rnd(-8, 8)}vw">❄</i>`).join('') : '';
+      L.classList.add('cr', 'd-' + dec);
+      L.innerHTML = `<div class="stripe"></div><div class="flk">${fl}</div>${dec === 'noel' ? '<div class="sapin g">🎄</div><div class="sapin r">🎄</div>' : ''}<div class="body"></div>`;
+      const B = L.querySelector('.body'), tick = () => { const x = reboursHTML(s); if (x !== L.crLast) { B.innerHTML = x; L.crLast = x; } };
+      tick(); const iv = setInterval(() => L.isConnected || !L.crSeen ? (L.crSeen = L.crSeen || L.isConnected, tick()) : clearInterval(iv), 500);
+      ready = Promise.resolve();
+    } else if (s.type === 'actu') {
+      const news = actuNews(), past = actuPast(); if (!news.length) return null;
+      const dm = (iso) => { const d = new Date(iso + 'T12:00:00Z'); return `<b>${d.getUTCDate()}</b>${new Intl.DateTimeFormat('fr-FR', { month:'short', timeZone:'UTC' }).format(d)}`; };
+      L.classList.add('actu');
+      L.innerHTML = `<div class="stripe"></div><div class="body"><h1>📰 Dans l'actualité</h1>
+        <div class="cols${past.length ? '' : ' one'}"><ul class="news">${news.map((n, i) => `<li style="--i:${i}"><time>${dm(n.date)}</time><span>${esc(n.t)}</span></li>`).join('')}</ul>
+        ${past.length ? `<div class="past"><h2>🕰️ Ce jour-là</h2><ul>${past.map((x, i) => `<li style="--i:${i + news.length}"><b>${esc(x.y)}</b>${esc(x.t)}</li>`).join('')}</ul></div>` : ''}</div>
+        <div class="src">Source : Wikipédia, licence CC BY-SA 4.0</div></div>`;
+      ready = Promise.resolve();
     } else if (s.type === 'radar') {
       ready = buildRadar(L, s);
     } else if (s.type === 'anniv') {
@@ -974,6 +1083,12 @@
       k *= .9; txt.style.fontSize = ''; const base = parseFloat(getComputedStyle(txt).fontSize);
       txt.style.fontSize = base * k + 'px'; if (h1 && k < .8) h1.style.fontSize = parseFloat(getComputedStyle(h1).fontSize) * .93 + 'px';
     }
+  }
+
+  // Actualités : on réduit les textes jusqu'à ce que les deux colonnes tiennent
+  function fitActu(L) {
+    const over = () => [...L.querySelectorAll('.cols > *, .past ul')].some(x => x.scrollHeight > x.clientHeight + 2);
+    for (let k = 1; k > .5 && over(); ) { k -= .04; L.style.setProperty('--fs', k.toFixed(2)); }
   }
 
   // ---------- Enchaînement ----------
@@ -1010,6 +1125,7 @@
     if (old) { old.classList.remove('on'); if (!old.keep) setTimeout(() => { old.querySelectorAll('iframe').forEach(f => f.src = 'about:blank'); old.remove(); }, 700); }
     document.body.classList.toggle('urgent-on', !!s.urgent);
     if (L.classList.contains('annonce')) fitText(L);
+    if (L.classList.contains('actu')) fitActu(L);
     L.style.zIndex = ++zTop;   // premier plan (sans déplacer l'iframe, ce qui la rechargerait)
     setTimeout(() => { L.classList.add('on'); if (L.video) L.video.play().catch(() => {}); }, old ? 500 : 0);
     log(`diapo ${idx + 1} : ${s.type}${s.title ? ' – ' + s.title : ''}${L.quality ? ' – qualité ' + L.quality : ''}${L.live && L.ingest ? ` – retard ${Math.round(ytLag(L))} s` : ''}`);
@@ -1081,8 +1197,9 @@
   // ---------- Démarrage ----------
   (async () => {
     keepAwake();
-    await Promise.all([loadLogo(), loadProgram(), loadAnniv(), loadMeteo(), loadViesco()]);
+    await Promise.all([loadLogo(), loadProgram(), loadAnniv(), loadMeteo(), loadActu(), loadViesco()]);
     setInterval(loadMeteo, 30 * 60_000);
+    setInterval(loadActu, 30 * 60_000);
     show(await prepareNext());
     setInterval(loadProgram, PROG_REFRESH_MS);
     setInterval(loadAnniv, ANNIV_REFRESH_MS);
