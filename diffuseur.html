@@ -292,7 +292,7 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-15a';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-15b';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Hall de cet écran : LP = hall Mexique (par défaut), ?secteur=legt = hall Japon, ?secteur=college = hall Canada,
   // ?secteur=self = les selfs. Chaque écran affiche ses diapos et celles « Établissement ».
@@ -842,7 +842,16 @@
   // Une vidéo YouTube cachée est mise en pause : elle ne prend plus de débit ni de puissance au direct,
   // que YouTube affichait alors en basse qualité. Un direct, lui, continue (sinon il repartirait flou).
   const ytSend = (f, m) => { try { f.contentWindow.postMessage(JSON.stringify(m), 'https://www.youtube-nocookie.com'); } catch (e) {} };
-  function ytCmd(K, func) { const f = K.querySelector('iframe'); if (f) ytSend(f, { event: 'command', func, args: [] }); }
+  function ytCmd(K, func, args = []) { const f = K.querySelector('iframe'); if (f) ytSend(f, { event: 'command', func, args }); }
+  // Un direct qui s'est figé (Wi-Fi, clé lente) reprend où il en était et garde son retard : avant chaque passage,
+  // s'il a plus de 30 s de retard en plus de son délai normal, on le ramène au direct (pendant qu'il est caché).
+  const ytLag = (K) => K.ingest ? Date.now() / 1000 - K.ingest : 0;
+  function ytCatchUp(K) {
+    const lag = ytLag(K); if (!K.live || lag < (K.baseLag ?? 25) + 30) return;
+    log(`direct en retard de ${Math.round(lag)} s : retour au direct`);
+    ytCmd(K, 'seekTo', [1e9, true]);
+    setTimeout(() => { K.baseLag = ytLag(K); }, 15000);   // délai normal de ce flux (ou horloge de la clé décalée)
+  }
   const ytPause = (K) => { if (!K.live && !K.wanted && K !== current) ytCmd(K, 'pauseVideo'); };
   addEventListener('message', (e) => {
     if (e.origin !== 'https://www.youtube-nocookie.com') return;
@@ -851,6 +860,7 @@
       if (K.querySelector('iframe')?.contentWindow !== e.source) continue;
       const i = m.info; if (!i || typeof i !== 'object') return;
       if (i.videoData?.isLive) K.live = true;
+      if (i.progressState?.ingestionTime) K.ingest = i.progressState.ingestionTime;
       if (i.playbackQuality && i.playbackQuality !== 'unknown' && i.playbackQuality !== K.quality) { K.quality = i.playbackQuality; log(`YouTube${K.live ? ' (direct)' : ''} : qualité ${K.quality}`); }
     }
   });
@@ -860,7 +870,7 @@
     const k = 1920 / w; f.style.width = f.style.height = k * 100 + '%'; f.style.transformOrigin = '0 0'; f.style.transform = `scale(${1 / k})`;
   }
   function build(s) {
-    if (s.type === 'youtube' && keep.has(s.url)) { const K = keep.get(s.url); K.wanted = true; ytCmd(K, 'playVideo'); K.ready = Promise.resolve(); return K; }
+    if (s.type === 'youtube' && keep.has(s.url)) { const K = keep.get(s.url); K.wanted = true; ytCmd(K, 'playVideo'); ytCatchUp(K); K.ready = Promise.resolve(); return K; }
     const L = document.createElement('div'); L.className = 'layer' + (s.sector === 'ETAB' ? ' etab' : '');
     let ready;   // promesse résolue quand la diapo est prête (ou rejetée si elle est cassée)
     const onLoad = (el, ev = 'load') => new Promise((res, rej) => { el.addEventListener(ev, res, { once: true }); el.addEventListener('error', rej, { once: true }); });
@@ -1002,7 +1012,7 @@
     if (L.classList.contains('annonce')) fitText(L);
     L.style.zIndex = ++zTop;   // premier plan (sans déplacer l'iframe, ce qui la rechargerait)
     setTimeout(() => { L.classList.add('on'); if (L.video) L.video.play().catch(() => {}); }, old ? 500 : 0);
-    log(`diapo ${idx + 1} : ${s.type}${s.title ? ' – ' + s.title : ''}${L.quality ? ' – qualité ' + L.quality : ''}`);
+    log(`diapo ${idx + 1} : ${s.type}${s.title ? ' – ' + s.title : ''}${L.quality ? ' – qualité ' + L.quality : ''}${L.live && L.ingest ? ` – retard ${Math.round(ytLag(L))} s` : ''}`);
 
     // Rechargement complet périodique, entre deux diapos
     if (newVersion && navigator.onLine) { freshReload(); return; }   // nouvelle version du site
