@@ -107,10 +107,11 @@ function doGet(e) {
   // ?action=viesco&secteur=LEGT : la liste des élèves attendus à la vie scolaire (affichée dans le hall)
   if (e && e.parameter && e.parameter.action === 'viesco') return out_(Object.assign({ ok: true }, getVS_(hallOf_(e.parameter.secteur))));
   // ?action=actuslp : les derniers articles « Lycée Pro » du site du lycée (le navigateur de la TV n'a pas le droit de les lire lui-même)
-  if (e && e.parameter && e.parameter.action === 'actuslp') return out_(actusLP_());
+  if (e && e.parameter && e.parameter.action === 'actuslp') return out_(actusJo_('actuslp'));
+  if (e && e.parameter && e.parameter.action === 'actuslegt') return out_(actusJo_('actuslegt'));   // lycée général et technologique
   // ?action=video&id=…&part=0 : une vidéo déposée, transmise à l'écran par morceaux (il la lit tout seul, sans le lecteur de Drive)
   if (e && e.parameter && e.parameter.action === 'video') return out_(video_(String(e.parameter.id || ''), Number(e.parameter.part) || 0));
-  return out_({ ok: true, app: 'hall-mexique', version: 9, video: true, actuslp: true, securite: true, secteurs: true, creneaux: true, multi: true, halls: ['LP', 'LEGT', 'COLLEGE', 'SELF'] });
+  return out_({ ok: true, app: 'hall-mexique', version: 10, video: true, actuslp: true, actuslegt: true, securite: true, secteurs: true, creneaux: true, multi: true, halls: ['LP', 'LEGT', 'COLLEGE', 'SELF'] });
 }
 
 function doPost(e) {
@@ -369,22 +370,31 @@ function isMp4_(data) {
   const b = Utilities.base64Decode(String(data || '').slice(0, 64));
   return b.length >= 8 && b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70;
 }
-// ---------- Actus du lycée pro : page publique du site, relue une fois par heure au plus ----------
-const SITE_STJO = 'https://www.st-joseph-lorient.org/', PAGE_LP = SITE_STJO + 'actualites/category/lycee-pro/', MOIS_ = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+// ---------- Actus du lycée pro et du LEGT : pages publiques du site, relue une fois par heure au plus ----------
+const SITE_STJO = 'https://www.st-joseph-lorient.org/', MOIS_ = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+// Le lycée pro a sa catégorie sur le site, pas le LEGT : on lit les 4 dernières pages d'actualités et on trie sur les mots du titre et du résumé.
+// Le jour où le site a une catégorie « lycée général… », ses articles sont pris d'office.
+const ACTUS_ = {
+  actuslp: { pages: ['actualites/category/lycee-pro/'], garde: (cats, t) => cats.indexOf('lycee-pro') >= 0 },
+  actuslegt: { pages: ['actualites/', 'actualites/page/2/', 'actualites/page/3/', 'actualites/page/4/'], garde: (cats, t) => cats.some(c => /general|technologique|legt/.test(c)) || (cats.indexOf('lycee-pro') < 0 && LEGT_OUI_.test(t) && !LEGT_NON_.test(t)) }
+};
+const LEGT_OUI_ = /lycéen|\bLEGT\b|STI2D|SEMIL|lycée général|(première|1 ?[èe]re|1re|seconde|2 ?n?de|terminale|bac)s? (générale?|technologique)/i;
+const LEGT_NON_ = /bacs? pro|lycée pro|\bCAP\b|collégien|prépa métiers/i;
 function texte_(h) {
   const E = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', hellip: '…', rsquo: '’', lsquo: '‘', laquo: '«', raquo: '»', ldquo: '“', rdquo: '”', ndash: '–', mdash: '—', eacute: 'é', egrave: 'è', ecirc: 'ê', agrave: 'à', ccedil: 'ç', oelig: 'œ' };
   return String(h || '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')
     .replace(/&#x([0-9a-f]+);/gi, (m, x) => String.fromCodePoint(parseInt(x, 16))).replace(/&#(\d+);/g, (m, x) => String.fromCodePoint(Number(x))).replace(/&(\w+);/g, (m, x) => E[x] || m)
     .replace(/\s+/g, ' ').replace(/ ([.,])/g, '$1').trim();
 }
-function listeLP_(html) {
+function listeJo_(html, garde) {
   const out = [];
   for (const a of html.match(/<article id="post-[\s\S]*?<\/article>/g) || []) {
     const g = (re) => (a.match(re) || [])[1] || '';
-    if (!/category-lycee-pro[\s"]/.test(a)) continue;
     const url = g(/entry-title"><a href="([^"]+)"/), dm = texte_(g(/entry-meta">([\s\S]*?)<\/div>/)).match(/(\d{1,2})\S* (\S+) (\d{4})/), m = dm ? MOIS_.indexOf(dm[2].toLowerCase()) : -1;
     if (url.indexOf(SITE_STJO) !== 0 || m < 0) continue;
-    out.push({ t: texte_(g(/rel="bookmark">([\s\S]*?)<\/a>/)), p: texte_(g(/entry-excerpt">([\s\S]*?)<\/div>/)), d: dm[3] + '-' + ('0' + (m + 1)).slice(-2) + '-' + ('0' + dm[1]).slice(-2), img: g(/(?:data-bg|src)="([^"]+\.(?:jpe?g|png|webp))"/i), url: url });
+    const titre = texte_(g(/rel="bookmark">([\s\S]*?)<\/a>/)), debut = texte_(g(/entry-excerpt">([\s\S]*?)<\/div>/));
+    if (!garde((g(/class="([^"]+)"/).match(/category-[\w-]+/g) || []).map(x => x.slice(9)), titre + ' ' + debut)) continue;
+    out.push({ t: titre, p: debut, d: dm[3] + '-' + ('0' + (m + 1)).slice(-2) + '-' + ('0' + dm[1]).slice(-2), img: g(/(?:data-bg|src)="([^"]+\.(?:jpe?g|png|webp))"/i), url: url });
   }
   return out;
 }
@@ -395,13 +405,17 @@ function corpsLP_(html) {
   const p = (html.slice(i).split(/<\/article>|<footer/)[0].match(/<(p|h[2-6])[\s>][\s\S]*?<\/\1>/g) || []).map(texte_).filter(x => x.length > 1);   // certains articles sont écrits en « titres »
   return p.join(' ').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 700);
 }
-function actusLP_() {
-  const c = CacheService.getScriptCache(), hit = c.get('actuslp'); if (hit) return JSON.parse(hit);
+function actusJo_(quoi) {
+  const c = CacheService.getScriptCache(), hit = c.get(quoi), A = ACTUS_[quoi]; if (hit) return JSON.parse(hit);
   let r;
   try {
-    const page = UrlFetchApp.fetch(PAGE_LP, { muteHttpExceptions: true });
-    if (page.getResponseCode() !== 200) throw new Error('le site du lycée a répondu ' + page.getResponseCode());
-    const news = listeLP_(page.getContentText('UTF-8')).slice(0, 6);
+    let news = [];
+    for (let i = 0; i < A.pages.length && news.length < 6; i++) {
+      const page = UrlFetchApp.fetch(SITE_STJO + A.pages[i], { muteHttpExceptions: true });
+      if (page.getResponseCode() !== 200) { if (news.length) break; throw new Error('le site du lycée a répondu ' + page.getResponseCode()); }
+      news = news.concat(listeJo_(page.getContentText('UTF-8'), A.garde).filter(n => !news.some(x => x.url === n.url)));
+    }
+    news = news.slice(0, 6);
     if (!news.length) throw new Error('aucun article trouvé');
     for (const n of news) {
       const k = 'lp_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, n.url));
@@ -414,9 +428,9 @@ function actusLP_() {
       n.p = n.p.replace(/https?:\/\/\S+\s*/g, '');
       delete n.url;
     }
-    r = { ok: true, news: news }; c.put('actuslp', JSON.stringify(r), 3600);
+    r = { ok: true, news: news }; c.put(quoi, JSON.stringify(r), 3600);
   } catch (err) {
-    r = { ok: false, error: String(err && err.message || err) }; c.put('actuslp', JSON.stringify(r), 600);   // on n'insiste pas : nouvel essai dans 10 min
+    r = { ok: false, error: String(err && err.message || err) }; c.put(quoi, JSON.stringify(r), 600);   // on n'insiste pas : nouvel essai dans 10 min
   }
   return r;
 }
@@ -553,5 +567,5 @@ function out_(o) {
 function autoriser() {
   Logger.log(read_().rows.length + ' diapos lues dans « ' + sheet_().getName() + ' ».');
   DriveApp.getRootFolder();
-  const a = actusLP_(); Logger.log(a.ok ? a.news.length + ' articles du lycée pro lus.' : 'Actus du lycée pro : ' + a.error);   // demande aussi l'accès à Internet
+  for (const q of ['actuslp', 'actuslegt']) { const a = actusJo_(q); Logger.log(q + ' : ' + (a.ok ? a.news.length + ' articles lus.' : a.error)); }   // demande aussi l'accès à Internet
 }

@@ -23,7 +23,7 @@
   Colonnes reconnues dans la feuille (l'ordre n'a pas d'importance, le nom suffit) :
     Type     Image | Vidéo | YouTube | Page web | Genially | Annonce | Anniversaires | Météo
              Compte à rebours (Lien = opt:le=AAAAMMJJhhmm;decor=noel, Titre, Texte = message d'arrivée)
-             Actualités (franceinfo) | Actus LP (articles « Lycée Pro » du site du lycée) | Radar (pluie en Bretagne) | Thème (pas une diapo : Texte = auto, aucun, noel, halloween, nouvelan,
+             Actualités (franceinfo) | Actus LP (articles « Lycée Pro » du site du lycée) | Actus LEGT | Radar (pluie en Bretagne) | Thème (pas une diapo : Texte = auto, aucun, noel, halloween, nouvelan,
              chandeleur, valentin, paques, patrick, rentree, finannee)
     Lien     adresse de l'image / vidéo / page (liens Google Drive et YouTube acceptés)
     Durée    en secondes (vide = 15 s ; pour une vidéo, vide = jusqu'à la fin)
@@ -366,7 +366,7 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-16g';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-16h';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Hall de cet écran : LP = hall Mexique (par défaut), ?secteur=legt = hall Japon, ?secteur=college = hall Canada,
   // ?secteur=self = les selfs. Chaque écran affiche ses diapos et celles « Établissement ».
@@ -507,6 +507,7 @@
     if (n.includes('radar')) return 'radar';
     if (n.includes('meteo')) return 'meteo';
     if (n.includes('actus lp')) return 'stjo';
+    if (n.includes('actus legt')) return 'stjog';
     if (n.includes('actu')) return 'actu';
     if (n.includes('annonce') || n.includes('texte') || n.includes('message')) return 'text';
     if (n.includes('image') || n.includes('photo') || n.includes('affiche')) return 'image';
@@ -742,28 +743,34 @@
   // Lecture de plus de 6 h (coupure) : on passe à la diapo de secours
   const fiNews = () => !fi || Date.now() - fi.fetched > 6 * 36e5 ? [] : fi.news;
   // ---------- Actus du lycée pro (articles « Lycée Pro » du site st-joseph-lorient.org, transmis par le script de la feuille) ----------
-  let jo = null, joTry = 0;
-  try { jo = JSON.parse(localStorage.getItem('hm-jo1') || 'null'); } catch {}
-  async function loadJo() {
-    joTry = Date.now();
-    try {
-      if (!API_URL) throw new Error('script non réglé');
-      const j = JSON.parse(await fetchText(API_URL + (API_URL.includes('?') ? '&' : '?') + 'action=actuslp'));
-      if (!j.ok || !Array.isArray(j.news) || !j.news.length) throw new Error(j.error || 'script pas à jour');
-      const C = ['#e6007e', '#0069b4', '#5f8a0a', '#c27800'];
-      jo = { fetched: Date.now(), news: j.news.map((n, i) => ({ t: n.t, p: fiCut(n.p || '', 330), d: Date.parse(n.d + 'T12:00:00Z'), c: C[i % 4], img: /^https:\/\/www\.st-joseph-lorient\.org\//.test(n.img) ? n.img : '' })) };
-      log(`actus du lycée pro : ${jo.news.length} articles`);
-      try { localStorage.setItem('hm-jo1', JSON.stringify(jo)); } catch {}
-    } catch (e) { log('actus du lycée pro indisponibles (' + e.message + ')'); }
+  // Même chose pour le lycée général et technologique. Une source = une action du script, une copie gardée sur l'écran.
+  function joSource(action, key, nom, title) {
+    let jo = null, last = 0;
+    try { jo = JSON.parse(localStorage.getItem(key) || 'null'); } catch {}
+    async function load() {
+      last = Date.now();
+      try {
+        if (!API_URL) throw new Error('script non réglé');
+        const j = JSON.parse(await fetchText(API_URL + (API_URL.includes('?') ? '&' : '?') + 'action=' + action));
+        if (!j.ok || !Array.isArray(j.news) || !j.news.length) throw new Error(j.error || 'script pas à jour');
+        const C = ['#e6007e', '#0069b4', '#5f8a0a', '#c27800'];
+        const esp = (x) => String(x || '').replace(/ ([:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');   // pas de « » » seul en début de ligne
+        jo = { fetched: Date.now(), news: j.news.map((n, i) => ({ t: esp(n.t), p: esp(fiCut(n.p || '', 330)), d: Date.parse(n.d + 'T12:00:00Z'), c: C[i % 4], img: /^https:\/\/www\.st-joseph-lorient\.org\//.test(n.img) ? n.img : '' })) };
+        log(`actus ${nom} : ${jo.news.length} articles`);
+        try { localStorage.setItem(key, JSON.stringify(jo)); } catch {}
+      } catch (e) { log(`actus ${nom} indisponibles (${e.message})`); }
+    }
+    // Relu toutes les 30 min, seulement si la diapo est au programme. Copie gardée 7 jours en cas de panne.
+    // Articles de moins de 60 jours ; s'il y en a peu (vacances), les 4 derniers de moins de 120 jours.
+    const news = () => {
+      if (Date.now() - last > (jo && Date.now() - jo.fetched < 36e5 ? 30 : 5) * 60_000) load();
+      return !jo || Date.now() - jo.fetched > 7 * 864e5 ? [] : jo.news.filter((n, i) => Date.now() - n.d < (i < 4 ? 120 : 60) * 864e5);
+    };
+    return { news, rub: (n) => [joDay(n.d, 'short'), n.c], title, logo: '', foot: (x) => `${joDay(x.d, 'long')} · st-joseph-lorient.org`, pass: 0 };
   }
-  // Relu toutes les 30 min, seulement si la diapo est au programme. Articles de moins de 60 jours ; copie gardée 7 jours en cas de panne.
-  const joNews = () => {
-    if (Date.now() - joTry > (jo && Date.now() - jo.fetched < 36e5 ? 30 : 5) * 60_000) loadJo();
-    return !jo || Date.now() - jo.fetched > 7 * 864e5 ? [] : jo.news.filter(n => Date.now() - n.d < 60 * 864e5);
-  };
   const joDay = (d, month) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month, timeZone: 'UTC' }).format(d);
   const NEWS_FI = { news: () => fiNews(), rub: (n) => fiRub(n), title: "Dans l'actualité", logo: `<img src="${FI_LOGO}" alt="franceinfo">`, foot: (x) => `${fiAge(x.d)} · Source : franceinfo.fr`, pass: 0 };
-  const NEWS_JO = { news: () => joNews(), rub: (n) => [joDay(n.d, 'short'), n.c], title: 'Au lycée pro', logo: '', foot: (x) => `${joDay(x.d, 'long')} · st-joseph-lorient.org`, pass: 0 };
+  const JO = { stjo: joSource('actuslp', 'hm-jo1', 'du lycée pro', 'Au lycée pro'), stjog: joSource('actuslegt', 'hm-jo-legt', 'du LEGT', 'Au lycée général et technologique') };
   function buildFi(L, s, N = NEWS_FI) {
     const fiRub = N.rub, dur = s.dur || DEF_DUR, st = (n) => `--c:${fiRub(n)[1]}`;
     // rubriques en alternance : la 1re info de chaque rubrique, puis la 2e, etc. (dans l'ordre de franceinfo)
@@ -1003,7 +1010,7 @@
     else if (!list.length) list.push({ type: 'meteo', dur: 30, auto: true });   // pas de Genially de secours : la météo
     if (withAuto && ANNIV_SLIDE && !program.some(s => s.type === 'anniv') && birthdaysToday().list.length)
       list.push({ type: 'anniv', dur: ANNIV_DUR, auto: true });
-    return list.filter(s => (s.type !== 'anniv' || birthdaysToday().list.length) && (s.type !== 'meteo' || meteoOk()) && (s.type !== 'actu' || fiNews().some(n => n.p) || actuNews().length) && (s.type !== 'stjo' || joNews().some(n => n.p)) && (s.type !== 'rebours' || reboursOk(s)) && (s.type !== 'youtube' || ytOk(s)) && (s.type !== 'radar' || rainLikely()));
+    return list.filter(s => (s.type !== 'anniv' || birthdaysToday().list.length) && (s.type !== 'meteo' || meteoOk()) && (s.type !== 'actu' || fiNews().some(n => n.p) || actuNews().length) && (!JO[s.type] || JO[s.type].news().some(n => n.p)) && (s.type !== 'rebours' || reboursOk(s)) && (s.type !== 'youtube' || ytOk(s)) && (s.type !== 'radar' || rainLikely()));
   }
 
   // Décor animé des anniversaires
@@ -1217,9 +1224,9 @@
       const B = L.querySelector('.body'), tick = () => { const x = reboursHTML(s); if (x !== L.crLast) { B.innerHTML = x; L.crLast = x; } };
       tick(); const iv = setInterval(() => L.isConnected || !L.crSeen ? (L.crSeen = L.crSeen || L.isConnected, tick()) : clearInterval(iv), 500);
       ready = Promise.resolve();
-    } else if (s.type === 'stjo') {
-      if (!joNews().some(n => n.p)) return null;
-      ready = buildFi(L, s, NEWS_JO);
+    } else if (JO[s.type]) {
+      if (!JO[s.type].news().some(n => n.p)) return null;
+      ready = buildFi(L, s, JO[s.type]);
     } else if (s.type === 'actu' && fiNews().some(n => n.p)) {
       ready = buildFi(L, s);
     } else if (s.type === 'actu') {
