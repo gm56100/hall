@@ -275,6 +275,19 @@
   .fi h2 { margin:0 0 2.6vh; font-size:calc(5.2vh * var(--fs, 1)); line-height:1.17; font-weight:800; }
   .fi p { margin:0; font-size:calc(3.5vh * var(--fs, 1)); line-height:1.38; font-weight:500; }
   .fi time { padding-top:3vh; font-size:2.3vh; font-weight:600; opacity:.88; }
+  .pself .cols { position:absolute; left:2vw; right:2vw; top:17.5vh; bottom:3vh; display:grid; grid-template-columns:1fr 1fr 1.15fr; gap:1.2vw; }
+  .pself section { border-radius:4vh; background:var(--g); box-shadow:var(--gs); display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden; padding:2vh 1.1vw 2.2vh; }
+  .pself h3 { margin:0 0 1.4vh; font-size:3.8vh; line-height:1.15; font-weight:800; text-align:center; text-shadow:0 .2vh 1.2vh rgba(0,0,0,.45); flex:none; }
+  .pself .sl { flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column; gap:calc(1.1vh * var(--fs, 1)); }
+  .pself .s { display:flex; align-items:stretch; border-radius:2vh; background:rgba(8,16,36,.34); overflow:hidden; flex:none; }
+  .pself .s > b { flex:none; width:calc(6.4vw * var(--fs, 1)); display:flex; align-items:center; justify-content:center; background:var(--c); font-size:calc(3vh * var(--fs, 1)); font-weight:800; }
+  .pself .s > div { flex:1; min-width:0; display:flex; flex-wrap:wrap; gap:calc(.7vh * var(--fs, 1)); padding:calc(.8vh * var(--fs, 1)); align-items:center; }
+  .pself .s span { padding:0 calc(.6vw * var(--fs, 1)); border-radius:1.2vh; background:#fff; color:#101a2e; font-size:calc(2.7vh * var(--fs, 1)); line-height:1.5; font-weight:700; max-width:100%; box-sizing:border-box; }
+  .pself h1 small { font-size:.6em; font-weight:600; opacity:.85; margin-left:.5vw; }
+  .pself .s span.lg { font-size:calc(2vh * var(--fs, 1)); line-height:1.25; padding:calc(.5vh * var(--fs, 1)) calc(.6vw * var(--fs, 1)); }
+  .pself .s small { font-size:.68em; font-weight:600; }
+  .pself .s.past { opacity:.42; } .pself .s { position:relative; } .pself .s.next::after { content:""; position:absolute; inset:0; border:.45vh solid #fff; border-radius:inherit; }
+  .pself .tabs .day { opacity:1; }
   .fi .band { position:absolute; left:2vw; right:2vw; bottom:3vh; height:10vh; border-radius:5vh; overflow:hidden; display:flex; align-items:center; background:var(--g); box-shadow:var(--gs); }
   .fi .band > b { position:relative; z-index:1; flex:none; height:7.6vh; margin-left:1.2vh; padding:0 1.8vw; display:flex; align-items:center; border-radius:3.8vh; background:#fff; color:#101a2e; font-size:3vh; font-weight:800; box-shadow:0 .5vh 2vh rgba(0,0,0,.3); }
   .fi .win { flex:1; min-width:0; height:100%; margin:0 2.4vh 0 -2vw; padding-left:3.2vw; overflow:hidden; display:flex; align-items:center; }
@@ -366,7 +379,7 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-16h';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-16i';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Hall de cet écran : LP = hall Mexique (par défaut), ?secteur=legt = hall Japon, ?secteur=college = hall Canada,
   // ?secteur=self = les selfs. Chaque écran affiche ses diapos et celles « Établissement ».
@@ -506,6 +519,7 @@
     if (n.includes('theme')) return 'theme';
     if (n.includes('radar')) return 'radar';
     if (n.includes('meteo')) return 'meteo';
+    if (n.includes('passage self')) return 'pself';
     if (n.includes('actus lp')) return 'stjo';
     if (n.includes('actus legt')) return 'stjog';
     if (n.includes('actu')) return 'actu';
@@ -795,6 +809,38 @@
   }
   function fitFi(L) { for (const a of L.querySelectorAll('article')) { const x = a.querySelector('.tx'); for (let k = 1; k > .6 && x.scrollHeight > x.clientHeight + 2; ) { k -= .04; a.style.setProperty('--fs', k.toFixed(2)); } } }
 
+  // ---------- Passage self : répartition lue dans le PDF de la vie scolaire (page de gestion), rangée dans la colonne Texte ----------
+  const hm = (h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+  function selfDay(s) {   // aujourd'hui jusqu'à 15 min après le dernier passage, puis le prochain jour connu (4 jours au plus)
+    let j; try { j = JSON.parse(s.text); } catch { return null; }
+    const p = paris(), t = isoToday(), now = Number(p.hh) * 60 + Number(p.mm);
+    for (const k of Object.keys(j || {}).sort()) {
+      const d = Object.fromEntries(['T', 'S', 'L'].map(c => [c, (j[k][c] || []).map(([h, cl]) => [h, cl.flatMap(selfParts).filter(selfHere)]).filter(x => x[1].length)]));   // seulement les classes de ce hall
+      const all = ['T', 'S', 'L'].flatMap(c => d[c]), n = Math.round((Date.parse(k) - Date.parse(t)) / 864e5);
+      if (n < 0 || n > 4 || !all.length) continue;
+      if (n === 0 && now > Math.max(...all.map(x => hm(x[0]))) + 15) continue;
+      return { k, n, now: n ? -1 : now, d };
+    }
+    return null;
+  }
+  const SELF_C = (t) => t <= 720 ? '#5f9a1c' : t <= 735 ? '#e08a00' : t <= 755 ? '#e0409f' : '#1593dc';   // mêmes couleurs que le tableau de la vie scolaire
+  // Première lettre du code : P = lycée pro, L = LEGT, S = supérieur (jamais affiché). Un groupe non reconnu reste visible dans les deux halls.
+  const selfSect = (c) => /^P[\dTCF]/.test(c) || /\bCAP\b|3PM/.test(c) ? 'LP' : /^L[\dT]|g[ée]n[ée]ral|LEGT|STI2D/i.test(c) ? 'LEGT' : /^S[A-Z]{2,}\d?$/.test(c) ? 'SUP' : /coll[ée]g/i.test(c) ? 'COLLEGE' : '';
+  const SELF_VU = { LP: ['LP', ''], LEGT: ['LEGT', ''] }[SECTEUR];   // autres écrans (selfs…) : tout le monde
+  const selfHere = (c) => { const s = selfSect(c); return s !== 'SUP' && (!SELF_VU || SELF_VU.includes(s)); };
+  const selfParts = (c) => { const p = c.replace(/[\[\]]/g, '').split(/\s*\+\s*/); return p.length > 1 && p.every(x => /^[A-Z][A-Z0-9]+$/.test(x)) ? p : [c]; };   // « [SFED1 + SFED2] + … » : une étiquette par classe
+  function buildSelf(L, { k, n, now, d }) {
+    const day = new Date(k + 'T12:00:00Z').toLocaleDateString('fr-FR', { timeZone:'UTC', weekday:'long', day:'numeric', month:'long' });
+    const times = [...new Set(['T', 'S', 'L'].flatMap(c => (d[c] || []).map(x => hm(x[0]))))].sort((a, b) => a - b), next = now < 0 || now < times[0] - 60 ? -1 : times.find(t => t >= now - 4) ?? -1;
+    const chip = (x) => { const m = x.match(/^([A-Z][A-Z0-9]{2,})\s*\((.+)\)$/); return `<span${!m && x.length > 14 ? ' class="lg"' : ''}>${m ? `${esc(m[1])} <small>${esc(m[2])}</small>` : esc(x)}</span>`; };
+    const who = { LP: 'lycée pro', LEGT: 'lycée général et technologique' }[SECTEUR];
+    L.classList.add('fi', 'pself');
+    L.innerHTML = `<div class="bg on" style="--c:#0069b4"></div><div class="hd"><h1>Passage au self${who ? ` <small>${who}</small>` : ''}</h1><div class="rt"><div class="tabs"><span class="on" style="--c:${n ? '#c27800' : '#e6007e'}">${n === 0 ? "Aujourd'hui" : n === 1 ? 'Demain' : 'Prochain jour'}</span><span class="day">${day}</span></div></div></div>
+      <div class="cols" style="grid-template-columns:${['T', 'S', 'L'].filter(c => d[c].length).map(c => Math.max(...d[c].map(x => x[1].length)) > 4 ? '1.35fr' : '1fr').join(' ')}">${[['T', '🍕 Trattoria'], ['S', '🥪 Sandwicherie'], ['L', '🍽️ Self lycées']].filter(([c]) => d[c].length).map(([c, nm]) => `<section><h3>${nm}</h3><div class="sl">${(d[c] || []).map(([h, cl]) => { const t = hm(h);
+        return `<div class="s${now > t + 15 ? ' past' : t === next ? ' next' : ''}" style="--c:${SELF_C(t)}"><b>${h}</b><div>${cl.map(chip).join('')}</div></div>`; }).join('')}</div></section>`).join('')}</div>`;
+  }
+  function fitSelf(L) { const c = L.querySelector('.cols'), b = [...L.querySelectorAll('.sl')]; for (let k = 1.6; k > .5; k -= .03) { c.style.setProperty('--fs', k.toFixed(2)); if (b.every(x => x.scrollHeight <= x.clientHeight + 1 && x.scrollWidth <= x.clientWidth + 1)) break; } }
+
   // ---------- Actualités de secours (Wikipédia : textes libres CC BY-SA, source citée à l'écran) ----------
   let actu = null;
   try { actu = JSON.parse(localStorage.getItem('hm-actu') || 'null'); } catch {}
@@ -1010,7 +1056,7 @@
     else if (!list.length) list.push({ type: 'meteo', dur: 30, auto: true });   // pas de Genially de secours : la météo
     if (withAuto && ANNIV_SLIDE && !program.some(s => s.type === 'anniv') && birthdaysToday().list.length)
       list.push({ type: 'anniv', dur: ANNIV_DUR, auto: true });
-    return list.filter(s => (s.type !== 'anniv' || birthdaysToday().list.length) && (s.type !== 'meteo' || meteoOk()) && (s.type !== 'actu' || fiNews().some(n => n.p) || actuNews().length) && (!JO[s.type] || JO[s.type].news().some(n => n.p)) && (s.type !== 'rebours' || reboursOk(s)) && (s.type !== 'youtube' || ytOk(s)) && (s.type !== 'radar' || rainLikely()));
+    return list.filter(s => (s.type !== 'anniv' || birthdaysToday().list.length) && (s.type !== 'meteo' || meteoOk()) && (s.type !== 'actu' || fiNews().some(n => n.p) || actuNews().length) && (!JO[s.type] || JO[s.type].news().some(n => n.p)) && (s.type !== 'pself' || selfDay(s)) && (s.type !== 'rebours' || reboursOk(s)) && (s.type !== 'youtube' || ytOk(s)) && (s.type !== 'radar' || rainLikely()));
   }
 
   // Décor animé des anniversaires
@@ -1224,6 +1270,9 @@
       const B = L.querySelector('.body'), tick = () => { const x = reboursHTML(s); if (x !== L.crLast) { B.innerHTML = x; L.crLast = x; } };
       tick(); const iv = setInterval(() => L.isConnected || !L.crSeen ? (L.crSeen = L.crSeen || L.isConnected, tick()) : clearInterval(iv), 500);
       ready = Promise.resolve();
+    } else if (s.type === 'pself') {
+      const j = selfDay(s); if (!j) return null;
+      buildSelf(L, j);
     } else if (JO[s.type]) {
       if (!JO[s.type].news().some(n => n.p)) return null;
       ready = buildFi(L, s, JO[s.type]);
@@ -1311,7 +1360,7 @@
     document.body.classList.toggle('urgent-on', !!s.urgent);
     if (L.classList.contains('annonce')) fitText(L);
     if (L.classList.contains('actu')) fitActu(L);
-    if (L.classList.contains('fi')) { fitFi(L); L.fiStart(); }
+    if (L.classList.contains('pself')) fitSelf(L); else if (L.classList.contains('fi')) { fitFi(L); L.fiStart(); }
     L.style.zIndex = ++zTop;   // premier plan (sans déplacer l'iframe, ce qui la rechargerait)
     setTimeout(() => { L.classList.add('on'); if (L.video) L.video.play().catch(() => {}); }, old ? 500 : 0);
     log(`diapo ${idx + 1} : ${s.type}${s.title ? ' – ' + s.title : ''}${L.quality ? ' – qualité ' + L.quality : ''}${L.live && L.ingest ? ` – retard ${Math.round(ytLag(L))} s` : ''}`);
