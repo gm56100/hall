@@ -247,7 +247,27 @@
   .cr.d-noel .flk { color:#fff; } .cr.d-noel .sapin { position:absolute; bottom:1vh; font-size:24vh; line-height:1; z-index:0; } .cr.d-noel .sapin.g { left:1vw; } .cr.d-noel .sapin.r { right:1vw; }
   .cr.d-soleil { background:linear-gradient(180deg,#ffd76a 0%,#ffb36b 45%,#59c3dd 46%,#2a9fc4 100%); }
 
-  /* Diapo actualités (Wikipédia) */
+  /* Diapo actualités franceinfo : une info à la fois (photo, titre, résumé) et les autres titres en bandeau */
+  .fi { background:linear-gradient(160deg,#e9eff8,#fff 65%); color:var(--ink); }
+  .fi .stripe { height:1.4vh; background:linear-gradient(90deg,var(--magenta) 0 25%,var(--jaune) 25% 50%,var(--vert) 50% 75%,var(--bleu) 75%); }
+  .fi h1 { position:absolute; left:var(--title-x, 4vw); top:2.5vh; height:12vh; margin:0; display:flex; align-items:center; font-size:7vh; font-weight:800; }
+  :is(.sec-LEGT,.sec-COLLEGE) .fi:not(.etab) h1 { color:var(--acc-t); }
+  .fi .dots { position:absolute; right:2vw; top:7.6vh; display:flex; gap:.7vw; }
+  .fi .dots i { width:1.9vh; height:1.9vh; border-radius:1vh; background:#c5cedc; } .fi .dots i.on { width:5.8vh; background:var(--acc, var(--bleu)); }
+  .fi article { position:absolute; left:2vw; right:2vw; top:17.5vh; height:68vh; background:#fff; border-radius:2.6vh; overflow:hidden; box-shadow:0 .6vh 2.8vh rgba(0,40,90,.16); display:flex; opacity:0; transition:opacity .9s; }
+  .fi article.on { opacity:1; }
+  .fi .ph { width:48vw; flex:none; background:var(--c) center/cover; }
+  .fi .tx { flex:1; min-width:0; padding:4vh 2.6vw 3.2vh; display:flex; flex-direction:column; border-left:.6vw solid var(--c); overflow:hidden; }
+  .fi .tag { align-self:flex-start; flex:none; background:var(--c); color:var(--t); font-weight:800; font-size:2.6vh; line-height:4.8vh; padding:0 1.3vw; border-radius:2.4vh; }
+  .fi h2 { margin:2.3vh 0 2vh; font-size:calc(4.5vh * var(--fs, 1)); line-height:1.16; font-weight:800; }
+  .fi p { margin:0; font-size:calc(3.05vh * var(--fs, 1)); line-height:1.38; color:#34344a; }
+  .fi time { margin-top:auto; padding-top:1.5vh; font-size:2.2vh; color:var(--muted); font-weight:600; }
+  .fi .band { position:absolute; left:0; right:0; bottom:0; height:10.8vh; background:#0f1b2d; color:#fff; overflow:hidden; display:flex; align-items:center; }
+  .fi .run { display:flex; white-space:nowrap; will-change:transform; animation:fiRun var(--d, 75s) linear infinite; }
+  .fi .run span { display:flex; align-items:center; font-size:3.4vh; font-weight:600; padding-right:4vw; }
+  .fi .run i { font-style:normal; font-weight:800; font-size:2.5vh; line-height:4.6vh; padding:0 1.2vw; border-radius:2.3vh; margin-right:1.1vw; background:var(--c); color:var(--t); }
+  @keyframes fiRun { to { transform:translateX(-50%); } }
+  /* Diapo actualités de secours (Wikipédia) */
   .actu { --fs:1; background:linear-gradient(160deg,#eef2f8 0%,#fff 60%); color:var(--ink); display:flex; flex-direction:column; }
   .actu .stripe { height:1.4vh; flex:none; background:linear-gradient(90deg,var(--magenta) 0 25%,var(--jaune) 25% 50%,var(--vert) 50% 75%,var(--bleu) 75%); }
   .actu .body { flex:1; min-height:0; display:flex; flex-direction:column; padding:4.5vh 4vw 2vh; gap:3vh; overflow:hidden; }
@@ -331,7 +351,7 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-15d';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-16a';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Hall de cet écran : LP = hall Mexique (par défaut), ?secteur=legt = hall Japon, ?secteur=college = hall Canada,
   // ?secteur=self = les selfs. Chaque écran affiche ses diapos et celles « Établissement ».
@@ -672,7 +692,58 @@
     return `<h1>${esc(s.title || 'Compte à rebours')}</h1><div class="tiles">${v.map(([n, l]) => `<div class="tile"><b>${n}</b><span>${l}${n > 1 ? 's' : ''}</span></div>`).join('')}</div><div class="when">${esc(when)}</div>`;
   }
 
-  // ---------- Actualités (Wikipédia : textes libres CC BY-SA, source citée à l'écran) ----------
+  // ---------- Actualités franceinfo (flux RSS lus directement, source citée à l'écran) ----------
+  const FI = [['culture', 'Culture', '#e6007e', '#fff'], ['sciences', 'Sciences', '#0069b4', '#fff'], ['sports', 'Sport', '#95c11f', '#1d1d2b'],
+    ['internet', 'Numérique', '#0b7a75', '#fff'], ['decouverte', 'Découverte', '#f9b000', '#1d1d2b'], ['monde', 'Monde', '#5b3fa0', '#fff']];
+  // Écran vu par des mineurs : ni politique des partis, ni faits divers, ni sujets durs (mots cherchés dans le titre et le résumé)
+  const FI_NON = new RegExp('(?<![\\p{L}\\d])(RN|LFI|PS|LR|AfD|Le Pen|Bardella|Mélenchon|Zemmour|extrême[ -](droite|gauche)|procès|viol(s|ée?s?|eurs?|ences?|ente?s?)?|agress\\p{L}*|harc[eè]l\\p{L}*|meurtr\\p{L}*|assassin\\p{L}*|tu(e|ent|ée?s?|er|erie|eurs?)|explosions?|djihad\\p{L}*|massacres?|blessée?s?|mort(e|s|es|el|els|elle|elles)?|m0rts?|décès|décéd\\p{L}*|deuil|obsèques|cadavres?|suicid\\p{L}*|pédo\\p{L}*|sex\\p{L}*|porno\\p{L}*|prostitu\\p{L}*|terroris\\p{L}*|attentats?|attaques?|missiles?|bombard\\p{L}*|guerres?|otages?|cancers?|drogues?|cocaïne|cannabis|alcool|enfer|nazi\\p{L}*|antisémit\\p{L}*|racis\\p{L}*|Météo France)(?![\\p{L}\\d])', 'iu');
+  let fi = null, fiPass = 0;
+  try { fi = JSON.parse(localStorage.getItem('hm-fi') || 'null'); } catch {}
+  const fiCut = (t, n = 270) => { if (t.length <= n) return t; const c = t.slice(0, n), p = Math.max(c.lastIndexOf('. '), c.lastIndexOf('? '), c.lastIndexOf('! '));
+    return p > 110 ? c.slice(0, p + 1) : c.slice(0, c.lastIndexOf(' ')).replace(/[ ,;:]+$/, '') + '…'; };
+  const fiAge = (d) => { const h = (Date.now() - d) / 36e5; return h < 1 ? "il y a moins d'une heure" : h < 24 ? `il y a ${Math.floor(h)} h` : h < 48 ? 'hier' : `il y a ${Math.floor(h / 24)} jours`; };
+  async function loadFi() {
+    const res = await Promise.allSettled(FI.map(async ([f], k) => {
+      const r = await fetch(`https://www.franceinfo.fr/${f}.rss`); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const doc = new DOMParser().parseFromString(await r.text(), 'text/xml'), out = [];
+      for (const it of doc.getElementsByTagName('item')) {
+        const g = (n) => (it.getElementsByTagName(n)[0]?.textContent || '').replace(/\s+/g, ' ').replace(/ ([:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').trim();
+        const t = g('title').replace(/^([A-ZÀ-Ý]{4,}( [A-ZÀ-Ý]+)*)\. /, ''), p = g('description').replace(/<[^>]+>/g, ''), d = Date.parse(g('pubDate'));
+        let path = ''; try { path = new URL(g('link')).pathname; } catch { continue; }
+        const img = it.getElementsByTagName('enclosure')[0]?.getAttribute('url') || '';
+        if (!path.startsWith(`/${f}/`) || !t || t.length > 125 || !d || FI_NON.test(t + ' ' + p)) continue;
+        out.push({ k, path, t, p: fiCut(p), d, img: /^https:\/\/www\.franceinfo\.fr\//.test(img) ? img : '' });
+        if (out.length >= 4) break;
+      }
+      return out;
+    }));
+    const by = res.map(x => x.status === 'fulfilled' ? x.value : []), news = [];
+    for (let i = 0; i < 4; i++) for (const a of by) if (a[i] && !news.some(n => n.path === a[i].path)) news.push(a[i]);   // une info de chaque rubrique, à tour de rôle
+    if (!news.length) { log('franceinfo indisponible' + (res[0].reason ? ' (' + res[0].reason.message + ')' : '')); return; }
+    fi = { fetched: Date.now(), news }; log(`franceinfo : ${news.length} titres retenus`);
+    try { localStorage.setItem('hm-fi', JSON.stringify(fi)); } catch {}
+  }
+  // Lecture de plus de 6 h (coupure) : on passe à la diapo de secours ; infos de plus de 3 jours : écartées
+  const fiNews = () => !fi || Date.now() - fi.fetched > 6 * 36e5 ? [] : fi.news.filter(n => Date.now() - n.d < 3 * 864e5);
+  function buildFi(L, s) {
+    const all = fiNews(), dur = s.dur || DEF_DUR, big = all.filter(n => n.p.length > 60 && n.img), st = (n) => `--c:${FI[n.k][2]};--t:${FI[n.k][3]}`;
+    const n = Math.min(4, big.length, Math.max(1, Math.floor(dur / 8)));                     // au moins 8 s par info
+    const une = Array.from({ length: n }, (_, i) => big[(fiPass + i) % big.length]); fiPass = (fiPass + n) % big.length;   // d'autres infos au passage suivant
+    const rest = all.filter(x => !une.includes(x)).slice(0, 8), tick = rest.map(x => `<span style="${st(x)}"><i>${FI[x.k][1]}</i>${esc(x.t)}</span>`).join('');
+    L.classList.add('fi');
+    L.innerHTML = `<div class="stripe"></div><h1>Dans l'actualité</h1>${n > 1 ? `<div class="dots">${'<i></i>'.repeat(n)}</div>` : ''}
+      ${une.map(x => `<article style="${st(x)}"><div class="ph"></div><div class="tx"><span class="tag">${FI[x.k][1]}</span><h2>${esc(x.t)}</h2><p>${esc(x.p)}</p><time>${fiAge(x.d)} · Source : franceinfo.fr</time></div></article>`).join('')}
+      <div class="band"><div class="run" style="--d:${Math.max(30, Math.round(rest.reduce((a, x) => a + x.t.length + 14, 0) / 9))}s">${tick}${tick}</div></div>`;
+    const A = [...L.querySelectorAll('article')], D = [...L.querySelectorAll('.dots i')];
+    L.fiGo = (k) => { A.forEach((a, i) => a.classList.toggle('on', i === k)); D.forEach((a, i) => a.classList.toggle('on', i === k)); };
+    L.fiStart = () => { let k = 0; const iv = setInterval(() => { if (!L.isConnected || ++k >= n) clearInterval(iv); else L.fiGo(k); }, dur * 1000 / n); };
+    L.fiGo(0);
+    const ph = une.map((x, i) => new Promise(res => { const im = new Image(); im.onload = () => { A[i].querySelector('.ph').style.backgroundImage = `url("${im.src}")`; res(); }; im.onerror = res; im.src = x.img; }));
+    return Promise.race([Promise.all(ph), new Promise(res => setTimeout(res, 4000))]);       // photo en panne : fond de la couleur de la rubrique
+  }
+  function fitFi(L) { for (const a of L.querySelectorAll('article')) { const x = a.querySelector('.tx'); for (let k = 1; k > .6 && x.scrollHeight > x.clientHeight + 2; ) { k -= .04; a.style.setProperty('--fs', k.toFixed(2)); } } }
+
+  // ---------- Actualités de secours (Wikipédia : textes libres CC BY-SA, source citée à l'écran) ----------
   let actu = null;
   try { actu = JSON.parse(localStorage.getItem('hm-actu') || 'null'); } catch {}
   const isoToday = () => { const p = paris(); return `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`; };
@@ -699,8 +770,8 @@
     actu = next; try { localStorage.setItem('hm-actu', JSON.stringify(actu)); } catch {}
   }
   // Seulement les nouvelles de moins de 10 jours ; la diapo est sautée si la lecture date de plus de 24 h (coupure)
-  const actuNews = () => !actu || Date.now() - actu.fetched > 24 * 3_600_000 ? [] : actu.news.filter(n => Date.now() - Date.parse(n.date) < 10 * 864e5).slice(0, 5);
-  const actuPast = () => actu?.day === isoToday() ? actu.past : [];
+  const actuNews = () => !actu || Date.now() - actu.fetched > 24 * 3_600_000 ? [] : actu.news.filter(n => !FI_NON.test(n.t) && Date.now() - Date.parse(n.date) < 10 * 864e5).slice(0, 5);
+  const actuPast = () => actu?.day === isoToday() ? actu.past.filter(x => !FI_NON.test(x.t)) : [];
 
   // ---------- Météo (Open-Meteo, gratuit, sans clé) ----------
   const METEO_LAT = Number(P.get('lat') || 47.75), METEO_LON = Number(P.get('lon') || -3.37);
@@ -887,7 +958,7 @@
     else if (!list.length) list.push({ type: 'meteo', dur: 30, auto: true });   // pas de Genially de secours : la météo
     if (withAuto && ANNIV_SLIDE && !program.some(s => s.type === 'anniv') && birthdaysToday().list.length)
       list.push({ type: 'anniv', dur: ANNIV_DUR, auto: true });
-    return list.filter(s => (s.type !== 'anniv' || birthdaysToday().list.length) && (s.type !== 'meteo' || meteoOk()) && (s.type !== 'actu' || actuNews().length) && (s.type !== 'rebours' || reboursOk(s)) && (s.type !== 'youtube' || ytOk(s)) && (s.type !== 'radar' || rainLikely()));
+    return list.filter(s => (s.type !== 'anniv' || birthdaysToday().list.length) && (s.type !== 'meteo' || meteoOk()) && (s.type !== 'actu' || fiNews().some(n => n.p.length > 60 && n.img) || actuNews().length) && (s.type !== 'rebours' || reboursOk(s)) && (s.type !== 'youtube' || ytOk(s)) && (s.type !== 'radar' || rainLikely()));
   }
 
   // Décor animé des anniversaires
@@ -1057,6 +1128,8 @@
       const B = L.querySelector('.body'), tick = () => { const x = reboursHTML(s); if (x !== L.crLast) { B.innerHTML = x; L.crLast = x; } };
       tick(); const iv = setInterval(() => L.isConnected || !L.crSeen ? (L.crSeen = L.crSeen || L.isConnected, tick()) : clearInterval(iv), 500);
       ready = Promise.resolve();
+    } else if (s.type === 'actu' && fiNews().some(n => n.p.length > 60 && n.img)) {
+      ready = buildFi(L, s);
     } else if (s.type === 'actu') {
       const news = actuNews(), past = actuPast(); if (!news.length) return null;
       const dm = (iso) => { const d = new Date(iso + 'T12:00:00Z'); return `<b>${d.getUTCDate()}</b>${new Intl.DateTimeFormat('fr-FR', { month:'short', timeZone:'UTC' }).format(d)}`; };
@@ -1139,6 +1212,7 @@
     document.body.classList.toggle('urgent-on', !!s.urgent);
     if (L.classList.contains('annonce')) fitText(L);
     if (L.classList.contains('actu')) fitActu(L);
+    if (L.classList.contains('fi')) { fitFi(L); L.fiStart(); }
     L.style.zIndex = ++zTop;   // premier plan (sans déplacer l'iframe, ce qui la rechargerait)
     setTimeout(() => { L.classList.add('on'); if (L.video) L.video.play().catch(() => {}); }, old ? 500 : 0);
     log(`diapo ${idx + 1} : ${s.type}${s.title ? ' – ' + s.title : ''}${L.quality ? ' – qualité ' + L.quality : ''}${L.live && L.ingest ? ` – retard ${Math.round(ytLag(L))} s` : ''}`);
@@ -1210,9 +1284,9 @@
   // ---------- Démarrage ----------
   (async () => {
     keepAwake();
-    await Promise.all([loadLogo(), loadProgram(), loadAnniv(), loadMeteo(), loadActu(), loadViesco()]);
+    await Promise.all([loadLogo(), loadProgram(), loadAnniv(), loadMeteo(), loadActu(), loadFi(), loadViesco()]);
     setInterval(loadMeteo, 30 * 60_000);
-    setInterval(loadActu, 30 * 60_000);
+    setInterval(loadActu, 30 * 60_000); setInterval(loadFi, 15 * 60_000);
     show(await prepareNext());
     setInterval(loadProgram, PROG_REFRESH_MS);
     setInterval(loadAnniv, ANNIV_REFRESH_MS);
