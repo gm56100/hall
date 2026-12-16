@@ -366,7 +366,7 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-16e';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-16f';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Hall de cet écran : LP = hall Mexique (par défaut), ?secteur=legt = hall Japon, ?secteur=college = hall Canada,
   // ?secteur=self = les selfs. Chaque écran affiche ses diapos et celles « Établissement ».
@@ -1063,6 +1063,45 @@
     const k = YT_W / (innerWidth * (devicePixelRatio || 1)); if (Math.abs(k - 1) < 0.02) return;
     f.style.width = f.style.height = k * 100 + '%'; f.style.transformOrigin = '0 0'; f.style.transform = `scale(${1 / k})`;
   }
+  // Vidéos déposées dans le Drive : téléchargées une fois, gardées par l'écran (pas de coupure si le Wi-Fi faiblit)
+  const vids = new Map(), VID_CACHE = 'hm-video', vidUrl = (id) => `${location.origin}/hm-video/${id}`;   // simple étiquette pour la copie gardée
+  // Google interdit à un autre site de lire un fichier Drive : c'est le script de la feuille qui transmet la vidéo, par morceaux
+  async function fetchVideo(id) {
+    const parts = [];
+    for (let i = 0, n = 1; i < n; i++) {
+      let j; for (let k = 0; ; k++) {
+        try { j = await (await fetch(`${API_URL}?action=video&id=${id}&part=${i}`, { cache: 'no-store' })).json(); break; }
+        catch (x) { if (k >= 2) throw new Error('vidéo Drive : pas de réponse du script'); await new Promise(r => setTimeout(r, 3000)); }
+      }
+      if (!j.ok || !j.data || !j.parts) throw new Error('vidéo Drive non transmise (' + (j.error || 'script pas à jour') + ')');
+      n = j.parts; parts.push(Uint8Array.from(atob(j.data), c => c.charCodeAt(0)));
+    }
+    return new Blob(parts, { type: 'video/mp4' });
+  }
+  const driveKo = (id) => { const e = vids.get(id); return !!(e && e.ko && Date.now() - e.ko < 10 * 60_000); };
+  function driveVideo(id) {
+    const old = vids.get(id); if (old && !old.ko) return old.p;
+    const e = {}; vids.set(id, e);
+    e.p = (async () => {
+      const c = await caches.open(VID_CACHE).catch(() => null);
+      let r = c && await c.match(vidUrl(id)).catch(() => null);
+      if (!r) {
+        if (!API_URL) throw new Error('vidéo Drive : script non réglé');
+        r = new Response(await fetchVideo(id), { headers: { 'content-type': 'video/mp4' } });
+        if (c) await c.put(vidUrl(id), r.clone()).catch(() => {});
+      }
+      const b = await r.blob(); e.url = URL.createObjectURL(new Blob([b], { type: 'video/mp4' }));
+      log(`vidéo Drive prête (${(b.size / 1048576).toFixed(1)} Mo)`); return e.url;
+    })();
+    e.p.catch((x) => { e.ko = Date.now(); log(`${x.message} : lecteur de Drive en secours`); });
+    return e.p;
+  }
+  // Prépare les vidéos du programme en avance, et oublie celles qui n'y sont plus
+  function syncVideos(list) {
+    const ids = new Set(list.filter(s => s.type === 'video').map(s => driveId(s.url)).filter(Boolean));
+    ids.forEach(id => { if (!driveKo(id)) driveVideo(id); });
+    for (const [id, e] of vids) if (!ids.has(id) && !(currentS && driveId(currentS.url || '') === id)) { if (e.url) URL.revokeObjectURL(e.url); vids.delete(id); caches.open(VID_CACHE).then(c => c.delete(vidUrl(id))).catch(() => {}); }
+  }
   function build(s) {
     if (s.type === 'youtube' && keep.has(s.url)) { const K = keep.get(s.url); K.wanted = true; ytCmd(K, 'playVideo'); ytCatchUp(K); K.ready = Promise.resolve(); return K; }
     const L = document.createElement('div'); L.className = 'layer' + (s.sector === 'ETAB' ? ' etab' : '');
@@ -1078,7 +1117,12 @@
       img.src = src; L.append(blur, img);
     } else if (s.type === 'video') {
       const id = driveId(s.url); const M = framed(L, s);
-      if (id) {                                           // vidéo Drive : lecteur intégré de Drive
+      if (id && !driveKo(id)) {                           // vidéo Drive : téléchargée par l'écran, puis lue par son propre lecteur (démarre seule)
+        const v = document.createElement('video'); v.muted = !SOUND; v.playsInline = true; v.preload = 'auto';
+        M.append(v); L.video = v;
+        ready = Promise.race([driveVideo(id), new Promise((_, rej) => setTimeout(() => rej(new Error('vidéo en cours de téléchargement')), 10_000))])
+          .then(u => { const p = onLoad(v, 'canplay'); v.src = u; return p; });
+      } else if (id) {                                    // secours : lecteur intégré de Drive
         const f = document.createElement('iframe'); f.allow = 'autoplay; fullscreen';
         f.src = `https://drive.google.com/file/d/${id}/preview`; M.append(f); ready = onLoad(f);
       } else {
@@ -1199,7 +1243,7 @@
   // ---------- Enchaînement ----------
   let idx = -1, current = null, currentS = null, timer = null, zTop = 1, sinceVS = 99;
   async function prepareNext() {
-    const list = playlist();
+    const list = playlist(); if (list.length) syncVideos(list);
     for (const [url, K] of keep) if (!list.some(s => s.type === 'youtube' && s.url === url) && K !== current) {
       K.querySelectorAll('iframe').forEach(f => f.src = 'about:blank'); K.remove(); keep.delete(url);
     }
@@ -1225,7 +1269,7 @@
       next.L = build(next.s);
     }
     if (next.s.type === 'youtube' && !ytOk(next.s)) { prepareNext().then(show); return; }   // refusée par YouTube pendant sa préparation
-    const { s, L } = next;
+    const { s, L } = next; placeTitle();
     // Fondu par le noir : l'ancienne diapo s'efface, puis la nouvelle apparaît (pas de textes superposés)
     const old = current === L ? null : current; current = L; currentS = s; L.wanted = false;
     if (old && old.keep) setTimeout(() => ytPause(old), 800);
@@ -1264,6 +1308,7 @@
     document.documentElement.style.setProperty('--title-x', E.classList.contains('tl') ? (r.right + innerHeight * 0.03) + 'px' : '4vw');
   }
   addEventListener('resize', placeTitle);
+  if (window.ResizeObserver) new ResizeObserver(placeTitle).observe($('encart'));   // le logo arrive après coup : le titre se décale aussitôt
   function tickEncart() { placeTitle(); const p = paris(); $('encart-t').textContent = `${p.hh}:${p.mm}`; $('encart-d').textContent = longDate(); }
   tickEncart(); setInterval(tickEncart, 5000);
   applyTheme(); setInterval(applyTheme, 10 * 60_000);   // thème du jour (change tout seul à minuit)

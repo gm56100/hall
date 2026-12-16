@@ -30,7 +30,9 @@ const CODE_VIESCO_COLLEGE = '';       // hall Canada (collège). Vide = pas de l
 const BLOCAGE_ESSAIS = 20;
 const BLOCAGE_MIN = 15;
 const MAX_PROPOSITIONS_HEURE = 40;
+const MAX_PPT_HEURE = 10;
 const MAX_IMAGES_HEURE = 80;
+const MAX_VIDEOS_HEURE = 10;
 // Journal des changements : onglet créé tout seul (date, action, écran, accès utilisé). Jamais de nom d'élève.
 const ONGLET_JOURNAL = 'Journal';
 
@@ -75,21 +77,21 @@ function hallsOf_(v) {
 function sectorOf_(v) { const h = hallsOf_(v); return h.length === HALLS_.length ? ETAB : h.join(', '); }
 function hallOf_(v) { return oneHall_(norm_(v)); }
 // Rôle donné par le code : 'all' (tous les écrans), 'LEGT', 'COLLEGE', 'SELF', ou '' (pas administrateur)
-function role_(code) {
+// Un même code peut servir à plusieurs écrans : c'est alors l'adresse utilisée (asked) qui choisit l'écran.
+function pick_(code, asked, list) {
+  if (!code) return '';
+  const m = list.filter(x => x[1] && code === x[1]).map(x => x[0]);
+  const a = asked ? hallOf_(asked) : '';
+  return m.includes(a) ? a : (m[0] || '');
+}
+function role_(code, asked) {
   if (!code) return '';
   if (CODE_ADMIN && code === CODE_ADMIN) return 'all';
-  if (CODE_ADMIN_LEGT && code === CODE_ADMIN_LEGT) return 'LEGT';
-  if (CODE_ADMIN_COLLEGE && code === CODE_ADMIN_COLLEGE) return 'COLLEGE';
-  if (CODE_ADMIN_SELF && code === CODE_ADMIN_SELF) return 'SELF';
-  return '';
+  return pick_(code, asked, [['LEGT', CODE_ADMIN_LEGT], ['COLLEGE', CODE_ADMIN_COLLEGE], ['SELF', CODE_ADMIN_SELF]]);
 }
-// Écran donné par un code vie scolaire
-function vsHall_(code) {
-  if (!code) return '';
-  if (CODE_VIESCO && code === CODE_VIESCO) return 'LP';
-  if (CODE_VIESCO_LEGT && code === CODE_VIESCO_LEGT) return 'LEGT';
-  if (CODE_VIESCO_COLLEGE && code === CODE_VIESCO_COLLEGE) return 'COLLEGE';
-  return '';
+// Écran donné par un code vie scolaire (même règle si un code sert à plusieurs écrans)
+function vsHall_(code, asked) {
+  return pick_(code, asked, [['LP', CODE_VIESCO], ['LEGT', CODE_VIESCO_LEGT], ['COLLEGE', CODE_VIESCO_COLLEGE]]);
 }
 function hallFor_(role, asked) { return role === 'all' ? hallOf_(asked) : role; }
 function visible_(sector, hall) { return sector === ETAB || hallsOf_(sector).includes(hall); }
@@ -104,7 +106,9 @@ function doGet(e) {
   }
   // ?action=viesco&secteur=LEGT : la liste des élèves attendus à la vie scolaire (affichée dans le hall)
   if (e && e.parameter && e.parameter.action === 'viesco') return out_(Object.assign({ ok: true }, getVS_(hallOf_(e.parameter.secteur))));
-  return out_({ ok: true, app: 'hall-mexique', version: 7, securite: true, secteurs: true, creneaux: true, multi: true, halls: ['LP', 'LEGT', 'COLLEGE', 'SELF'] });
+  // ?action=video&id=…&part=0 : une vidéo déposée, transmise à l'écran par morceaux (il la lit tout seul, sans le lecteur de Drive)
+  if (e && e.parameter && e.parameter.action === 'video') return out_(video_(String(e.parameter.id || ''), Number(e.parameter.part) || 0));
+  return out_({ ok: true, app: 'hall-mexique', version: 8, video: true, securite: true, secteurs: true, creneaux: true, multi: true, halls: ['LP', 'LEGT', 'COLLEGE', 'SELF'] });
 }
 
 function doPost(e) {
@@ -112,8 +116,8 @@ function doPost(e) {
     const q = JSON.parse(e.postData.contents || '{}');
     // Trop de mauvais codes récemment : on ne vérifie plus aucun code pendant un moment
     if (q.code && locked_()) return out_({ ok: false, error: 'Trop d\'essais de code incorrects : accès bloqué ' + BLOCAGE_MIN + ' minutes.' });
-    const role = role_(q.code), admin = !!role, hall = hallFor_(role, q.secteur);
-    const needs = ['login', 'list', 'save', 'viesco'].includes(q.action) || (CODE_COLLEGUES && ['propose', 'upload'].includes(q.action));
+    const role = role_(q.code, q.secteur), admin = !!role, hall = hallFor_(role, q.secteur);
+    const needs = ['login', 'list', 'save', 'viesco'].includes(q.action) || (CODE_COLLEGUES && ['propose', 'upload', 'ppt'].includes(q.action));
     const okCode = admin || !!vsHall_(q.code) || (CODE_COLLEGUES && q.code === CODE_COLLEGUES);
     if (needs && q.code && !okCode) fail_();
     if (q.action === 'login') return out_({ ok: admin, role, secteur: hall, error: admin ? '' : 'Code administrateur incorrect.' });
@@ -133,12 +137,19 @@ function doPost(e) {
     }
     if (q.action === 'upload') {
       if (!admin && CODE_COLLEGUES && q.code !== CODE_COLLEGUES) return out_({ ok: false, error: 'Code incorrect.' });
-      if (!admin && !quota_('uploads', MAX_IMAGES_HEURE)) return out_({ ok: false, error: 'Trop d\'images déposées en peu de temps : réessaie dans une heure.' });
-      const r = upload_(q); if (r.ok) journal_('Image déposée', '', admin ? accessName_(role) : 'formulaire collègues', String(q.name || '').slice(0, 80)); return out_(r);
+      const vid = isMp4_(q.data);
+      if (vid && !admin && !quota_('videos', MAX_VIDEOS_HEURE)) return out_({ ok: false, error: 'Trop de vidéos déposées en peu de temps : réessaie dans une heure.' });
+      if (!vid && !admin && !quota_('uploads', MAX_IMAGES_HEURE)) return out_({ ok: false, error: 'Trop d\'images déposées en peu de temps : réessaie dans une heure.' });
+      const r = upload_(q); if (r.ok) journal_(vid ? 'Vidéo déposée' : 'Image déposée', '', admin ? accessName_(role) : 'formulaire collègues', String(q.name || '').slice(0, 80)); return out_(r);
+    }
+    if (q.action === 'ppt') {
+      if (!admin && CODE_COLLEGUES && q.code !== CODE_COLLEGUES) return out_({ ok: false, error: 'Code incorrect.' });
+      if (!admin && !quota_('ppt', MAX_PPT_HEURE)) return out_({ ok: false, error: 'Trop de PowerPoint déposés en peu de temps : réessaie dans une heure.' });
+      const r = ppt_(q); if (r.ok) journal_('PowerPoint converti', '', admin ? accessName_(role) : 'formulaire collègues', String(q.name || '').slice(0, 80)); return out_(r);
     }
     if (q.action === 'needcode') return out_({ ok: true, colleagues: !!CODE_COLLEGUES, multi: true });
     if (q.action === 'viesco') {
-      const vh = admin ? hall : vsHall_(q.code);
+      const vh = admin ? hall : vsHall_(q.code, q.secteur);
       if (vh === 'SELF') return out_({ ok: false, error: 'Pas de vie scolaire aux selfs.' });
       if (!vh) return out_({ ok: false, error: 'Code incorrect.' });
       if (q.op) journal_('Vie scolaire', vh, admin ? accessName_(role) : 'code vie scolaire', ({ add: 'un nom ajouté', remove: 'un nom retiré', clear: 'liste vidée' })[q.op] || q.op);   // jamais le nom de l'élève
@@ -330,11 +341,51 @@ function propose_(it) {
 }
 
 // ---------- Images : rangées dans un dossier Drive partagé « lecture avec le lien » ----------
-function upload_(q) {
+// PowerPoint -> PDF. Demande le service « Drive API » (éditeur › Services › + › Drive API › Ajouter).
+// Le fichier est converti dans une présentation Google provisoire, mise à la corbeille juste après.
+function ppt_(q) {
+  if (typeof Drive === 'undefined') return { ok: false, error: 'Conversion PowerPoint pas encore activée (service « Drive API » à ajouter au script).' };
   const bytes = Utilities.base64Decode(String(q.data || ''));
-  if (bytes.length > 15 * 1024 * 1024) return { ok: false, error: 'Image trop lourde (15 Mo max).' };
-  const mime = imageMime_(bytes);   // on regarde le contenu du fichier, pas seulement son nom
-  if (!mime) return { ok: false, error: 'Seules les images (JPEG, PNG, GIF, WebP) sont acceptées.' };
+  if (bytes.length > 20 * 1024 * 1024) return { ok: false, error: 'PowerPoint trop lourd (20 Mo max).' };
+  const x = (i) => (bytes[i] + 256) % 256;
+  const pptx = x(0) === 0x50 && x(1) === 0x4B, ppt = x(0) === 0xD0 && x(1) === 0xCF;   // on regarde le contenu, pas le nom
+  if (!pptx && !ppt) return { ok: false, error: 'Ce fichier n\'est pas un PowerPoint.' };
+  const name = 'Conversion ' + String(q.name || 'PowerPoint').replace(/[\\\/]/g, '_').slice(0, 80), gs = 'application/vnd.google-apps.presentation';
+  const blob = Utilities.newBlob(bytes, pptx ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'application/vnd.ms-powerpoint', name);
+  let id = '';
+  try {
+    id = (Drive.Files.create ? Drive.Files.create({ name: name, mimeType: gs }, blob) : Drive.Files.insert({ title: name, mimeType: gs }, blob, { convert: true })).id;
+    return { ok: true, pdf: Utilities.base64Encode(DriveApp.getFileById(id).getAs('application/pdf').getBytes()) };
+  } catch (err) {
+    return { ok: false, error: 'Google n\'a pas pu convertir ce PowerPoint (protégé ou trop lourd ?).' };
+  } finally {
+    if (id) try { DriveApp.getFileById(id).setTrashed(true); } catch (err) {}
+  }
+}
+// Vidéo MP4 : on regarde le début du fichier (« ftyp »), pas son nom
+function isMp4_(data) {
+  const b = Utilities.base64Decode(String(data || '').slice(0, 64));
+  return b.length >= 8 && b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70;
+}
+// Seulement les vidéos MP4 rangées dans le dossier des diapos : jamais un autre fichier du Drive
+function video_(id, part) {
+  const TAILLE = 4 * 1024 * 1024;
+  let f;
+  try { f = DriveApp.getFileById(id); } catch (err) { return { ok: false, error: 'vidéo introuvable' }; }
+  let dedans = false;
+  for (const p = f.getParents(); p.hasNext();) if (p.next().getName() === DOSSIER_IMAGES) dedans = true;
+  if (!dedans || f.isTrashed() || f.getMimeType() !== 'video/mp4') return { ok: false, error: 'vidéo introuvable' };
+  const bytes = f.getBlob().getBytes(), parts = Math.max(1, Math.ceil(bytes.length / TAILLE));
+  if (part < 0 || part >= parts) return { ok: false, error: 'morceau inconnu' };
+  return { ok: true, parts: parts, data: Utilities.base64Encode(bytes.slice(part * TAILLE, (part + 1) * TAILLE)) };
+}
+function upload_(q) {
+  const data = String(q.data || ''), vid = isMp4_(data), poids = data.length * 3 / 4;
+  if (vid && poids > 21 * 1024 * 1024) return { ok: false, error: 'Vidéo trop lourde (20 Mo max).' };
+  if (!vid && poids > 15 * 1024 * 1024) return { ok: false, error: 'Image trop lourde (15 Mo max).' };
+  const bytes = Utilities.base64Decode(data);
+  const mime = vid ? 'video/mp4' : imageMime_(bytes);   // on regarde le contenu du fichier, pas seulement son nom
+  if (!mime) return { ok: false, error: 'Seules les images (JPEG, PNG, GIF, WebP) et les vidéos MP4 sont acceptées.' };
   q.mime = mime;
   const it = DriveApp.getFoldersByName(DOSSIER_IMAGES);
   const folder = it.hasNext() ? it.next() : DriveApp.createFolder(DOSSIER_IMAGES);
@@ -343,7 +394,7 @@ function upload_(q) {
   try {
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   } catch (err) {
-    return { ok: false, error: "L'image est enregistrée dans ton Drive, mais Google refuse de la partager « avec le lien » (règle de l'établissement ?). La TV ne pourra pas l'afficher." };
+    if (!vid) return { ok: false, error: "Le fichier est enregistré dans ton Drive, mais Google refuse de le partager « avec le lien » (règle de l'établissement ?). La TV ne pourra pas l'afficher." };
   }
   return { ok: true, url: 'https://drive.google.com/file/d/' + file.getId() + '/view', id: file.getId(), folder: folder.getUrl() };
 }
