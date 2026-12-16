@@ -366,7 +366,7 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-16d';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-16e';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Hall de cet écran : LP = hall Mexique (par défaut), ?secteur=legt = hall Japon, ?secteur=college = hall Canada,
   // ?secteur=self = les selfs. Chaque écran affiche ses diapos et celles « Établissement ».
@@ -744,8 +744,8 @@
     const dur = s.dur || DEF_DUR, st = (n) => `--c:${fiRub(n)[1]}`;
     // rubriques en alternance : la 1re info de chaque rubrique, puis la 2e, etc. (dans l'ordre de franceinfo)
     const seen = {}, all = fiNews().map((x, i) => { const g = fiRub(x)[0]; seen[g] = (seen[g] || 0) + 1; return { x, i, r: seen[g] }; }).sort((a, b) => a.r - b.r || a.i - b.i).map(o => o.x), big = all.filter(n => n.p);
-    const n = Math.min(4, big.length, Math.max(1, Math.floor(dur / 5)));                     // au moins 5 s par info : 3 infos en 15 s, 4 à partir de 20 s
-    const une = [], used = new Set();                                                       // d'autres infos au passage suivant, 4 rubriques différentes si possible
+    const n = Math.min(2, big.length, Math.max(1, Math.floor(dur / 7)));                     // 2 infos par passage, au moins 7 s chacune
+    const une = [], used = new Set();                                                       // d'autres infos au passage suivant, 2 rubriques différentes si possible
     for (const strict of [true, false]) for (let i = 0; i < big.length && une.length < n; i++) { const x = big[(fiPass + i) % big.length]; if (une.includes(x) || (strict && used.has(fiRub(x)[0]))) continue; une.push(x); used.add(fiRub(x)[0]); }
     fiPass = (fiPass + n) % big.length;
     const at = all.indexOf(une[n - 1]) + 1, rest = [...all.slice(at), ...all.slice(0, at)].filter(x => !une.includes(x)).slice(0, 8), tick = rest.map(x => `<span style="${st(x)}"><i>${fiRub(x)[0]}</i>${esc(x.t)}</span>`).join('');
@@ -753,7 +753,7 @@
     L.innerHTML = `${une.map(x => `<div class="bg" style="${st(x)}"></div>`).join('')}
       <div class="hd"><h1>Dans l'actualité</h1><div class="rt"><img src="${FI_LOGO}" alt="franceinfo"><div class="tabs">${une.map(x => `<span style="${st(x)}">${fiRub(x)[0]}</span>`).join('')}</div></div></div><div class="glass"></div>
       ${une.map(x => `<article style="${st(x)}"><div class="side"></div><div class="tx"><h2>${esc(x.t)}</h2><p>${esc(x.p)}</p><time>${fiAge(x.d)} · Source : franceinfo.fr</time></div></article>`).join('')}
-      ${rest.length ? `<div class="band"><b>En bref</b><div class="win"><div class="run" style="--d:${Math.round(rest.reduce((a, x) => a + x.t.length + 14, 0) / (dur < 25 ? 17 : 11))}s">${tick}${tick}</div></div></div>` : ''}`;
+      ${rest.length ? `<div class="band"><b>En bref</b><div class="win"><div class="run" style="--d:${Math.round(rest.reduce((a, x) => a + x.t.length + 14, 0) / 10)}s">${tick}${tick}</div></div></div>` : ''}`;
     const A = [...L.querySelectorAll('article')], D = [...L.querySelectorAll('.tabs span')], B = [...L.querySelectorAll('.bg')];
     L.fiGo = (k) => { A.forEach((a, i) => a.classList.toggle('on', i === k)); [D, B].forEach(l => l.forEach((a, i) => a.classList.toggle('on', i === k))); };
     L.fiStart = () => { let k = 0; const iv = setInterval(() => { if (!L.isConnected || ++k >= n) clearInterval(iv); else L.fiGo(k); }, dur * 1000 / n); };
