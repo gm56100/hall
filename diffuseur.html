@@ -247,25 +247,40 @@
   .cr.d-noel .flk { color:#fff; } .cr.d-noel .sapin { position:absolute; bottom:1vh; font-size:24vh; line-height:1; z-index:0; } .cr.d-noel .sapin.g { left:1vw; } .cr.d-noel .sapin.r { right:1vw; }
   .cr.d-soleil { background:linear-gradient(180deg,#ffd76a 0%,#ffb36b 45%,#59c3dd 46%,#2a9fc4 100%); }
 
-  /* Diapo actualités franceinfo : une info à la fois (photo, titre, résumé) et les autres titres en bandeau */
-  .fi { background:linear-gradient(160deg,#e9eff8,#fff 65%); color:var(--ink); }
-  .fi .stripe { height:1.4vh; background:linear-gradient(90deg,var(--magenta) 0 25%,var(--jaune) 25% 50%,var(--vert) 50% 75%,var(--bleu) 75%); }
-  .fi h1 { position:absolute; left:var(--title-x, 4vw); top:2.5vh; height:12vh; margin:0; display:flex; align-items:center; font-size:7vh; font-weight:800; }
-  :is(.sec-LEGT,.sec-COLLEGE) .fi:not(.etab) h1 { color:var(--acc-t); }
-  .fi .dots { position:absolute; right:2vw; top:7.6vh; display:flex; gap:.7vw; }
-  .fi .dots i { width:1.9vh; height:1.9vh; border-radius:1vh; background:#c5cedc; } .fi .dots i.on { width:5.8vh; background:var(--acc, var(--bleu)); }
-  .fi article { position:absolute; left:2vw; right:2vw; top:17.5vh; height:68vh; background:#fff; border-radius:2.6vh; overflow:hidden; box-shadow:0 .6vh 2.8vh rgba(0,40,90,.16); display:flex; opacity:0; transition:opacity .9s; }
-  .fi article.on { opacity:1; }
-  .fi .ph { width:48vw; flex:none; background:var(--c) center/cover; }
-  .fi .tx { flex:1; min-width:0; padding:4vh 2.6vw 3.2vh; display:flex; flex-direction:column; border-left:.6vw solid var(--c); overflow:hidden; }
-  .fi .tag { align-self:flex-start; flex:none; background:var(--c); color:var(--t); font-weight:800; font-size:2.6vh; line-height:4.8vh; padding:0 1.3vw; border-radius:2.4vh; }
-  .fi h2 { margin:2.3vh 0 2vh; font-size:calc(4.5vh * var(--fs, 1)); line-height:1.16; font-weight:800; }
-  .fi p { margin:0; font-size:calc(3.05vh * var(--fs, 1)); line-height:1.38; color:#34344a; }
-  .fi time { margin-top:auto; padding-top:1.5vh; font-size:2.2vh; color:var(--muted); font-weight:600; }
-  .fi .band { position:absolute; left:0; right:0; bottom:0; height:10.8vh; background:#0f1b2d; color:#fff; overflow:hidden; display:flex; align-items:center; }
+  /* Diapo actualités franceinfo, style « verre liquide » : la photo de l'info, floutée, remplit l'écran ; panneaux translucides par-dessus.
+     Pas de backdrop-filter (trop lourd pour la clé) : le fond est déjà flou, dessiné en petit puis agrandi */
+  .fi { --g:linear-gradient(135deg,rgba(255,255,255,.30),rgba(255,255,255,.10) 38%,rgba(255,255,255,.06) 62%,rgba(255,255,255,.20));
+    --gs:inset 0 .22vh .1vh rgba(255,255,255,.65), inset .16vh 0 .1vh rgba(255,255,255,.25), inset 0 -.2vh .1vh rgba(255,255,255,.22), inset 0 0 5vh rgba(255,255,255,.08), 0 2vh 6vh rgba(0,0,0,.35);
+    background:#101a2e; color:#fff; }
+  .fi .bg { position:absolute; left:0; top:0; width:12.5vw; height:12.5vh; transform:scale(8.4) translate(-.3vw,-.3vh); transform-origin:0 0; overflow:hidden; opacity:0; transition:opacity 1.2s; background:radial-gradient(circle at 20% 15%,var(--c),transparent 65%),radial-gradient(circle at 85% 80%,var(--c),transparent 60%),#16233f; }
+  .fi .bg.on { opacity:1; }
+  .fi .bg i { position:absolute; inset:-1vh; background:center/cover; filter:blur(.7vh) saturate(1.7) brightness(.62); }
+  .fi .bg::after { content:""; position:absolute; inset:0; background:linear-gradient(160deg,rgba(10,18,40,.28),rgba(10,18,40,.5)); }
+  .fi .hd { position:absolute; left:var(--title-x, 4vw); right:2vw; top:2.2vh; height:13vh; display:flex; align-items:center; justify-content:space-between; gap:2vw; }
+  .fi .rt { display:flex; flex-direction:column; align-items:flex-end; gap:1.5vh; min-width:0; } .fi .rt img { height:4.4vh; display:block; margin-right:1vw; }
+  .fi h1 { margin:0; font-size:5.6vh; line-height:1.05; font-weight:800; white-space:nowrap; text-shadow:0 .3vh 1.6vh rgba(0,0,0,.4); }
+  .fi .tabs { display:flex; padding:.6vh; border-radius:5vh; background:var(--g); box-shadow:var(--gs); min-width:0; }
+  .fi .tabs span { padding:0 1.35vw; font-size:2.6vh; line-height:5.4vh; font-weight:700; border-radius:3vh; white-space:nowrap; opacity:.8; transition:background .6s, opacity .6s; }
+  .fi .tabs span.on { opacity:1; background:var(--c); box-shadow:inset 0 .2vh .1vh rgba(255,255,255,.55), inset 0 -.2vh .4vh rgba(0,0,0,.2), 0 .5vh 1.8vh rgba(0,0,0,.3); }
+  /* la plaque de verre reste en place ; le contenu s'efface vite, puis le suivant arrive (pas de textes superposés) */
+  .fi .glass, .fi article { position:absolute; left:2vw; right:2vw; top:17.5vh; height:66vh; border-radius:5vh; overflow:hidden; }
+  .fi .glass { background:var(--g); box-shadow:var(--gs); }
+  .fi article { display:flex; opacity:0; transform:translateY(2vh); transition:opacity .25s, transform 0s .25s; }
+  .fi article.on { opacity:1; transform:none; transition:opacity .6s .28s, transform .8s .28s cubic-bezier(.2,.8,.3,1); }
+  .fi .glass::before { content:""; position:absolute; left:-10%; top:-70%; width:75%; height:110%; border-radius:50%; background:radial-gradient(closest-side,rgba(255,255,255,.20),transparent); pointer-events:none; }
+  /* sans photo, le texte prend toute la largeur */
+  .fi .side { display:none; width:45vw; flex:none; align-items:center; padding-left:2vw; position:relative; } .fi .side.img { display:flex; }
+  .fi .side img { width:100%; aspect-ratio:16/9; object-fit:cover; display:block; border-radius:3.4vh; box-shadow:0 1.4vh 4vh rgba(0,0,0,.4); }
+  .fi .tx { position:relative; flex:1; min-width:0; padding:4vh 2.8vw; display:flex; flex-direction:column; justify-content:center; overflow:hidden; text-shadow:0 .2vh 1.2vh rgba(0,0,0,.45); }
+  .fi h2 { margin:0 0 2.6vh; font-size:calc(5.2vh * var(--fs, 1)); line-height:1.17; font-weight:800; }
+  .fi p { margin:0; font-size:calc(3.5vh * var(--fs, 1)); line-height:1.38; font-weight:500; }
+  .fi time { padding-top:3vh; font-size:2.3vh; font-weight:600; opacity:.88; }
+  .fi .band { position:absolute; left:2vw; right:2vw; bottom:3vh; height:10vh; border-radius:5vh; overflow:hidden; display:flex; align-items:center; background:var(--g); box-shadow:var(--gs); }
+  .fi .band > b { position:relative; z-index:1; flex:none; height:7.6vh; margin-left:1.2vh; padding:0 1.8vw; display:flex; align-items:center; border-radius:3.8vh; background:#fff; color:#101a2e; font-size:3vh; font-weight:800; box-shadow:0 .5vh 2vh rgba(0,0,0,.3); }
+  .fi .win { flex:1; min-width:0; height:100%; margin:0 2.4vh 0 -2vw; padding-left:3.2vw; overflow:hidden; display:flex; align-items:center; }
   .fi .run { display:flex; white-space:nowrap; will-change:transform; animation:fiRun var(--d, 75s) linear infinite; }
-  .fi .run span { display:flex; align-items:center; font-size:3.4vh; font-weight:600; padding-right:4vw; }
-  .fi .run i { font-style:normal; font-weight:800; font-size:2.5vh; line-height:4.6vh; padding:0 1.2vw; border-radius:2.3vh; margin-right:1.1vw; background:var(--c); color:var(--t); }
+  .fi .run span { display:flex; align-items:center; font-size:3.3vh; font-weight:600; padding-right:3.4vw; }
+  .fi .run i { font-style:normal; font-weight:800; font-size:2.4vh; line-height:4.8vh; padding:0 1.1vw; border-radius:2.4vh; margin-right:1vw; background:var(--c); box-shadow:inset 0 .18vh .1vh rgba(255,255,255,.5); }
   @keyframes fiRun { to { transform:translateX(-50%); } }
   /* Diapo actualités de secours (Wikipédia) */
   .actu { --fs:1; background:linear-gradient(160deg,#eef2f8 0%,#fff 60%); color:var(--ink); display:flex; flex-direction:column; }
@@ -351,7 +366,7 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-16a';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-16c';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Hall de cet écran : LP = hall Mexique (par défaut), ?secteur=legt = hall Japon, ?secteur=college = hall Canada,
   // ?secteur=self = les selfs. Chaque écran affiche ses diapos et celles « Établissement ».
@@ -693,53 +708,59 @@
   }
 
   // ---------- Actualités franceinfo (flux RSS lus directement, source citée à l'écran) ----------
-  const FI = [['culture', 'Culture', '#e6007e', '#fff'], ['sciences', 'Sciences', '#0069b4', '#fff'], ['sports', 'Sport', '#95c11f', '#1d1d2b'],
-    ['internet', 'Numérique', '#0b7a75', '#fff'], ['decouverte', 'Découverte', '#f9b000', '#1d1d2b'], ['monde', 'Monde', '#5b3fa0', '#fff']];
-  // Écran vu par des mineurs : ni politique des partis, ni faits divers, ni sujets durs (mots cherchés dans le titre et le résumé)
-  const FI_NON = new RegExp('(?<![\\p{L}\\d])(RN|LFI|PS|LR|AfD|Le Pen|Bardella|Mélenchon|Zemmour|extrême[ -](droite|gauche)|procès|viol(s|ée?s?|eurs?|ences?|ente?s?)?|agress\\p{L}*|harc[eè]l\\p{L}*|meurtr\\p{L}*|assassin\\p{L}*|tu(e|ent|ée?s?|er|erie|eurs?)|explosions?|djihad\\p{L}*|massacres?|blessée?s?|mort(e|s|es|el|els|elle|elles)?|m0rts?|décès|décéd\\p{L}*|deuil|obsèques|cadavres?|suicid\\p{L}*|pédo\\p{L}*|sex\\p{L}*|porno\\p{L}*|prostitu\\p{L}*|terroris\\p{L}*|attentats?|attaques?|missiles?|bombard\\p{L}*|guerres?|otages?|cancers?|drogues?|cocaïne|cannabis|alcool|enfer|nazi\\p{L}*|antisémit\\p{L}*|racis\\p{L}*|Météo France)(?![\\p{L}\\d])', 'iu');
+  // « À la une » de franceinfo, dans son ordre ; la rubrique vient de l'adresse de l'article
+  const FI = { societe: ['Société', '#e6007e'], politique: ['Politique', '#3d63a8'], elections: ['Politique', '#3d63a8'], monde: ['Monde', '#7350cc'],
+    'faits-divers': ['Faits divers', '#a33a2a'], economie: ['Économie', '#0069b4'], sports: ['Sport', '#5f8a0a'], culture: ['Culture', '#e6007e'],
+    sciences: ['Sciences', '#0069b4'], sante: ['Santé', '#0b7a75'], internet: ['Numérique', '#0b7a75'], decouverte: ['Découverte', '#c27800'],
+    environnement: ['Environnement', '#5f8a0a'], meteo: ['Météo', '#c27800'] };
+  const FI_LOGO = 'data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjUwIDQxIiBmaWxsPSJub25lIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgogIDxwYXRoIGQ9Ik0yNDUuMzg0IDIyLjY5MjNDMjQ3LjgyNyAyMi42OTIzIDI0OS44MDggMjAuNzEyMSAyNDkuODA4IDE4LjI2OTNDMjQ5LjgwOCAxNS44MjY1IDI0Ny44MjcgMTMuODQ2MiAyNDUuMzg0IDEzLjg0NjJDMjQyLjk0MiAxMy44NDYyIDI0MC45NjEgMTUuODI2NSAyNDAuOTYxIDE4LjI2OTNDMjQwLjk2MSAyMC43MTIxIDI0Mi45NDIgMjIuNjkyMyAyNDUuMzg0IDIyLjY5MjNaIiBmaWxsPSIjRkZDMzAwIi8+CiAgPHBhdGggZD0iTTI0NS4zODQgMzkuNDIzM0MyNDcuODI3IDM5LjQyMzMgMjQ5LjgwOCAzNy40NDMgMjQ5LjgwOCAzNS4wMDAyQzI0OS44MDggMzIuNTU3NCAyNDcuODI3IDMwLjU3NzEgMjQ1LjM4NCAzMC41NzcxQzI0Mi45NDIgMzAuNTc3MSAyNDAuOTYxIDMyLjU1NzQgMjQwLjk2MSAzNS4wMDAyQzI0MC45NjEgMzcuNDQzIDI0Mi45NDIgMzkuNDIzMyAyNDUuMzg0IDM5LjQyMzNaIiBmaWxsPSIjRkZDMzAwIi8+CiAgPHBhdGggZD0iTTE5LjgwNzggOC40NjE3N0MxOS4yMzA5IDguMjY5NDcgMTguNDYxNyA4LjI2OTQ3IDE3Ljg4NDggOC4yNjk0N0MxNi41Mzg2IDguMDc3MTYgMTUuMTkyNSA4LjY1NDA4IDE0LjIzMDkgOS42MTU2MkMxMy40NjE3IDEwLjc2OTUgMTMuMDc3MSAxMi4xMTU2IDEzLjI2OTQgMTMuNDYxOFYxNC4yMzFIMjAuNzY5NFYxOS44MDc5SDEzLjI2OTRWMzguODQ2NEg2LjczMDkyVjE5LjgwNzlIMC4zODQ3NjZWMTQuMjMxSDYuNzMwOTJWMTMuMjY5NUM2LjczMDkyIDkuNDIzMzEgNy42OTI0NiA2LjkyMzMxIDkuNDIzMjMgNS4xOTI1NEMxMS41Mzg2IDMuMjY5NDcgMTQuMjMwOSAyLjExNTYyIDE3LjExNTUgMi4zMDc5M0MxOC40NjE3IDIuMzA3OTMgMTkuNjE1NSAyLjUwMDI0IDIwLjk2MTcgMi42OTI1NEwxOS44MDc4IDguNDYxNzdaIiBmaWxsPSIjZmZmIi8+CiAgPHBhdGggZD0iTTM4Ljg0NjEgMjAuMTkyN0MzOC4wNzY5IDIwLjAwMDMgMzcuMzA3NyAyMC4wMDAzIDM2LjUzODUgMjAuMDAwM0MzNC4wMzg1IDIwLjAwMDMgMzEuOTIzMSAyMS4zNDY1IDMwLjU3NjkgMjMuNDYxOVYzOC44NDY1SDI0LjAzODVWMTQuMjMxMUgzMC4zODQ2VjE2LjczMTFDMzIuMTE1NCAxNC44MDggMzQuODA3NyAxMy42NTQyIDM3LjUgMTMuODQ2NUMzOC4yNjkyIDEzLjg0NjUgMzkuMDM4NSAxMy44NDY1IDM5LjgwNzcgMTQuMDM4OEwzOC44NDYxIDIwLjE5MjdaIiBmaWxsPSIjZmZmIi8+CiAgPHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik01OS4wMzggMzguODQ2Mkg2NS4zODQyVjE0LjQyMzFINTkuMDM4VjE2LjM0NjJDNTcuMTE0OSAxNC42MTU0IDU0LjYxNDkgMTMuODQ2MiA1MS45MjI2IDEzLjg0NjJINTEuNzMwM0M0NC45OTk2IDE0LjAzODUgMzkuODA3MyAxOS44MDc3IDM5Ljk5OTYgMjYuNTM4NUMzOS45OTk2IDI5LjgwNzcgNDAuOTYxMSAzMi44ODQ3IDQzLjA3NjUgMzUuMTkyM0M0NS4zODQyIDM3Ljg4NDcgNDguODQ1NyAzOS40MjMxIDUyLjMwNzIgMzkuNDIzMUM1NC44MDcyIDM5LjQyMzEgNTcuMTE0OSAzOC40NjE2IDU5LjAzOCAzNi45MjMxVjM4Ljg0NjJaTTUyLjg4NCAxOS44MDc3QzU1LjE5MTcgMTkuODA3NyA1Ny40OTk0IDIwLjk2MTYgNTguODQ1NSAyMi44ODQ2SDU5LjAzNzhWMzAuMTkyM0M1Ny42OTE3IDMyLjExNTQgNTUuMzg0IDMzLjI2OTIgNTMuMDc2MyAzMy4yNjkySDUyLjY5MTdDNDkuMDM3OCAzMy4wNzY5IDQ2LjM0NTUgMzAgNDYuNTM3OCAyNi41Mzg1VjI2LjM0NjJDNDYuNTM3OCAyMi42OTIzIDQ5LjQyMjUgMTkuODA3NyA1Mi44ODQgMTkuODA3N1oiIGZpbGw9IiNmZmYiLz4KICA8cGF0aCBkPSJNNzAuOTYxOSAzOC44NDY2VjE0LjIzMTJINzcuMzA4MVYxNi4xNTQzQzc5LjIzMTEgMTQuNjE1OCA4MS43MzExIDEzLjY1NDMgODQuMjMxMSAxMy42NTQzQzg3LjUwMDQgMTMuNjU0MyA5MC41NzczIDE1LjAwMDUgOTIuNjkyNyAxNy42OTI4Qzk0LjYxNTggMjAuMTkyOCA5NS4zODUgMjMuMjY5NyA5NS4xOTI3IDI2LjM0NjZWMzguODQ2Nkg4OC42NTQyVjI1Ljc2OTdDODguODQ2NSAyNC4wMzg5IDg4LjI2OTYgMjIuNTAwNSA4Ny4xMTU4IDIxLjE1NDNDODYuMTU0MiAyMC4xOTI4IDg0LjgwODEgMTkuODA4MSA4My40NjE5IDE5LjgwODFDODEuMTU0MiAxOS44MDgxIDc4Ljg0NjUgMjAuOTYyIDc3LjUwMDQgMjIuODg1MVYzOC44NDY2SDcwLjk2MTlaIiBmaWxsPSIjZmZmIi8+CiAgPHBhdGggZD0iTTEyMi41IDMzLjg0NjJDMTIwIDM3LjUgMTE1Ljc2OSAzOS40MjMxIDExMS4zNDYgMzkuNDIzMUMxMDQuMjMgMzkuNjE1NCA5OC4yNjg4IDM0LjIzMDggOTguMDc2NSAyNy4xMTU0Qzk3Ljg4NDIgMjAgMTAzLjI2OSAxNC4wMzg1IDExMC4zODQgMTMuODQ2MkMxMTAuNzY5IDEzLjg0NjIgMTEwLjk2MSAxMy44NDYyIDExMS4zNDYgMTMuODQ2MkMxMTUuMzg0IDEzLjg0NjIgMTE5LjIzIDE1LjU3NyAxMjEuNzMgMTguODQ2MkwxMTcuMTE1IDIyLjg4NDdDMTE1Ljc2OSAyMS4xNTM5IDExMy42NTMgMjAgMTExLjUzOCAyMEMxMDcuODg0IDIwIDEwNSAyMi44ODQ3IDEwNSAyNi41Mzg1VjI2LjczMDhDMTA0LjgwNyAzMC4zODQ3IDEwNy42OTIgMzMuMjY5MyAxMTEuMzQ2IDMzLjQ2MTZDMTExLjUzOCAzMy40NjE2IDExMS43MyAzMy40NjE2IDExMS45MjMgMzMuNDYxNkMxMTQuMjMgMzMuNDYxNiAxMTYuMzQ2IDMyLjExNTQgMTE3LjY5MiAzMC4xOTIzTDEyMi41IDMzLjg0NjJaIiBmaWxsPSIjZmZmIi8+CiAgPHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0xMzYuMzQ2IDM5LjQyMzVDMTQwLjE5MiAzOS40MjM1IDE0My44NDYgMzcuODg1MSAxNDYuMzQ2IDM1LjAwMDVMMTQyLjUgMzAuOTYyQzE0MC45NjIgMzIuNjkyOCAxMzguNjU0IDMzLjg0NjYgMTM2LjM0NiAzMy44NDY2QzEzMy4wNzcgMzQuMDM4OSAxMzAuMTkyIDMxLjM0NjYgMTI5LjgwOCAyOC4wNzc0SDE0Ni43MzFDMTQ2LjkyMyAyNy41MDA1IDE0Ni45MjMgMjYuNzMxMiAxNDYuOTIzIDI2LjE1NDNWMjYuMTU0M0MxNDYuOTIzIDE5LjQyMzUgMTQyLjExNiAxMy42NTQzIDEzNS4zODUgMTMuNjU0M0MxMjguMDc3IDEzLjY1NDMgMTIzLjQ2MiAxOS42MTU4IDEyMy40NjIgMjYuNTM4OVYyNy42OTI4QzEyMy44NDYgMzQuNjE1OCAxMjkuNjE2IDM5LjgwODEgMTM2LjM0NiAzOS40MjM1Wk0xMzUuMzg1IDE5LjIzMTJDMTM3LjY5MiAxOS4yMzEyIDEzOS44MDggMjAuOTYyIDE0MC4xOTIgMjMuNDYySDEzMC4xOTJDMTMwLjU3NyAyMC45NjIgMTMyLjg4NSAxOS4yMzEyIDEzNS4zODUgMTkuMjMxMloiIGZpbGw9IiNmZmYiLz4KICA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGNsaXAtcnVsZT0iZXZlbm9kZCIgZD0iTTE1Ny44ODQgNS43Njk0NEMxNTguMDc3IDMuNDYxNzUgMTU2LjE1NCAxLjUzODY3IDE1My44NDYgMS41Mzg2N0MxNTEuNTM4IDEuMzQ2MzYgMTQ5LjYxNSAzLjI2OTQ0IDE0OS42MTUgNS41NzcxM0MxNDkuNjE1IDcuODg0ODIgMTUxLjM0NiA5LjgwNzkgMTUzLjY1NCA5LjgwNzlDMTU1Ljk2MSAxMC4wMDAyIDE1Ny44ODQgOC4wNzcxMyAxNTcuODg0IDUuNzY5NDRaTTE1MC41NzcgMzguODQ2NEgxNTcuMTE1VjE0LjIzMUgxNTAuNTc3VjM4Ljg0NjRaIiBmaWxsPSIjZmZmIi8+CiAgPHBhdGggZD0iTTE2Mi42OTIgMzguODQ2NlYxNC4yMzEySDE2OS4wMzhWMTYuMTU0M0MxNzAuOTYxIDE0LjYxNTggMTczLjQ2MSAxMy42NTQzIDE3NS45NjEgMTMuNjU0M0MxNzkuMjMgMTMuNjU0MyAxODIuMzA3IDE1LjAwMDUgMTg0LjQyMyAxNy42OTI4QzE4Ni4zNDYgMjAuMTkyOCAxODcuMTE1IDIzLjI2OTcgMTg2LjkyMyAyNi4zNDY2VjM4Ljg0NjZIMTgwLjM4NFYyNS43Njk3QzE4MC41NzcgMjQuMDM4OSAxODAgMjIuNTAwNSAxNzguODQ2IDIxLjE1NDNDMTc3Ljg4NCAyMC4xOTI4IDE3Ni41MzggMTkuODA4MSAxNzUuMTkyIDE5LjgwODFDMTcyLjg4NCAxOS44MDgxIDE3MC43NjkgMjAuOTYyIDE2OS4yMyAyMi44ODUxVjM4Ljg0NjZIMTYyLjY5MloiIGZpbGw9IiNmZmYiLz4KICA8cGF0aCBkPSJNMjA4LjA3NyA4LjQ2MTc3QzIwNy41IDguMjY5NDcgMjA2LjczMSA4LjI2OTQ3IDIwNi4xNTQgOC4yNjk0N0MyMDQuODA4IDguMDc3MTYgMjAzLjQ2MiA4LjY1NDA4IDIwMi41IDkuNjE1NjJDMjAxLjczMSAxMC43Njk1IDIwMS4zNDYgMTIuMTE1NiAyMDEuNTM4IDEzLjQ2MThWMTQuMjMxSDIwOS4wMzhWMTkuODA3OUgyMDEuMzQ2VjM4Ljg0NjRIMTk0LjgwOFYxOS44MDc5SDE4OC40NjJWMTQuMjMxSDE5NC44MDhWMTMuMjY5NUMxOTQuODA4IDkuNDIzMzEgMTk1Ljc2OSA2LjkyMzMxIDE5Ny41IDUuMTkyNTRDMTk5LjYxNSAzLjI2OTQ3IDIwMi4zMDggMi4xMTU2MiAyMDUuMTkyIDIuMzA3OTNDMjA2LjUzOCAyLjMwNzkzIDIwNy42OTIgMi41MDAyNCAyMDkuMDM4IDIuNjkyNTRMMjA4LjA3NyA4LjQ2MTc3WiIgZmlsbD0iI2ZmZiIvPgogIDxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBkPSJNMjM1LjE5MiAyNi45MjMxQzIzNS4zODUgMTkuODA3NyAyMjkuODA4IDE0LjAzODUgMjIyLjY5MiAxMy44NDYySDIyMi4zMDhDMjE1LjM4NSAxNC4wMzg1IDIwOS42MTUgMTkuNjE1NCAyMDkuNjE1IDI2LjczMDhDMjA5LjYxNSAzMy42NTM5IDIxNS4xOTIgMzkuMjMwOCAyMjIuMTE1IDM5LjQyMzFDMjI5LjIzMSAzOS42MTU0IDIzNSAzNC4wMzg1IDIzNS4xOTIgMjYuOTIzMVpNMjI5LjIzMSAyNi45MjMxQzIyOS4wMzkgMzAuMzg0NyAyMjYuMTU0IDMzLjI2OTMgMjIyLjY5MiAzMy4yNjkzQzIyMi41OTYgMzMuMjY5MyAyMjIuNTQ4IDMzLjI2OTMgMjIyLjUyNCAzMy4yOTMzQzIyMi41IDMzLjMxNzQgMjIyLjUgMzMuMzY1NCAyMjIuNSAzMy40NjE2QzIxOC44NDYgMzMuMjY5MyAyMTYuMTU0IDMwLjE5MjQgMjE2LjM0NiAyNi43MzA4VjI1Ljk2MTZDMjE2LjUzOSAyMi4zMDc3IDIxOS40MjMgMTkuNjE1NCAyMjMuMDc3IDE5LjgwNzdDMjI2LjczMSAyMCAyMjkuNDIzIDIyLjg4NDcgMjI5LjIzMSAyNi41Mzg1VjI2LjkyMzFaIiBmaWxsPSIjZmZmIi8+Cjwvc3ZnPgo=';   // logo officiel, pour citer la source
+  const fiRub = (n) => FI[n.k] || ['Actu', '#0069b4'];
+  // Tri minimal, écran vu par des mineurs : pas de rubrique Faits divers ni de violences graves. Le reste passe, politique comprise.
+  const FI_NON = /(?<![\p{L}\d])(viol(s|ée?s?|eurs?)?|agress\p{L}*|meurtr\p{L}*|assassin\p{L}*|féminicides?|cadavres?|suicid\p{L}*|pédo\p{L}*|inceste\p{L}*|porno\p{L}*|prostitu\p{L}*|sexuel\p{L}*|tortur\p{L}*|décapit\p{L}*|tueries?|massacres?)(?![\p{L}\d])/iu;
+  const fiOk = (k, t) => k !== 'faits-divers' && !FI_NON.test(t);
   let fi = null, fiPass = 0;
-  try { fi = JSON.parse(localStorage.getItem('hm-fi') || 'null'); } catch {}
+  try { fi = JSON.parse(localStorage.getItem('hm-fi4') || 'null'); } catch {}
   const fiCut = (t, n = 270) => { if (t.length <= n) return t; const c = t.slice(0, n), p = Math.max(c.lastIndexOf('. '), c.lastIndexOf('? '), c.lastIndexOf('! '));
     return p > 110 ? c.slice(0, p + 1) : c.slice(0, c.lastIndexOf(' ')).replace(/[ ,;:]+$/, '') + '…'; };
   const fiAge = (d) => { const h = (Date.now() - d) / 36e5; return h < 1 ? "il y a moins d'une heure" : h < 24 ? `il y a ${Math.floor(h)} h` : h < 48 ? 'hier' : `il y a ${Math.floor(h / 24)} jours`; };
   async function loadFi() {
-    const res = await Promise.allSettled(FI.map(async ([f], k) => {
-      const r = await fetch(`https://www.franceinfo.fr/${f}.rss`); if (!r.ok) throw new Error('HTTP ' + r.status);
-      const doc = new DOMParser().parseFromString(await r.text(), 'text/xml'), out = [];
+    try {
+      const r = await fetch('https://www.franceinfo.fr/titres.rss'); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const doc = new DOMParser().parseFromString(await r.text(), 'text/xml'), news = [];
       for (const it of doc.getElementsByTagName('item')) {
         const g = (n) => (it.getElementsByTagName(n)[0]?.textContent || '').replace(/\s+/g, ' ').replace(/ ([:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').trim();
-        const t = g('title').replace(/^([A-ZÀ-Ý]{4,}( [A-ZÀ-Ý]+)*)\. /, ''), p = g('description').replace(/<[^>]+>/g, ''), d = Date.parse(g('pubDate'));
+        const t = g('title'), p = g('description').replace(/<[^>]+>/g, ''), d = Date.parse(g('pubDate')) || Date.now(), img = it.getElementsByTagName('enclosure')[0]?.getAttribute('url') || '';
         let path = ''; try { path = new URL(g('link')).pathname; } catch { continue; }
-        const img = it.getElementsByTagName('enclosure')[0]?.getAttribute('url') || '';
-        if (!path.startsWith(`/${f}/`) || !t || t.length > 125 || !d || FI_NON.test(t + ' ' + p)) continue;
-        out.push({ k, path, t, p: fiCut(p), d, img: /^https:\/\/www\.franceinfo\.fr\//.test(img) ? img : '' });
-        if (out.length >= 4) break;
+        if (t && fiOk(path.split('/')[1], t + ' ' + p) && !news.some(n => n.path === path)) news.push({ k: path.split('/')[1], path, t, p: fiCut(p), d, img: /^https:\/\/www\.franceinfo\.fr\//.test(img) ? img : '' });
       }
-      return out;
-    }));
-    const by = res.map(x => x.status === 'fulfilled' ? x.value : []), news = [];
-    for (let i = 0; i < 4; i++) for (const a of by) if (a[i] && !news.some(n => n.path === a[i].path)) news.push(a[i]);   // une info de chaque rubrique, à tour de rôle
-    if (!news.length) { log('franceinfo indisponible' + (res[0].reason ? ' (' + res[0].reason.message + ')' : '')); return; }
-    fi = { fetched: Date.now(), news }; log(`franceinfo : ${news.length} titres retenus`);
-    try { localStorage.setItem('hm-fi', JSON.stringify(fi)); } catch {}
+      if (!news.length) throw new Error('flux vide');
+      fi = { fetched: Date.now(), news }; log(`franceinfo : ${news.length} titres`);
+      try { localStorage.setItem('hm-fi4', JSON.stringify(fi)); } catch {}
+    } catch (e) { log('franceinfo indisponible (' + e.message + ')'); }
   }
-  // Lecture de plus de 6 h (coupure) : on passe à la diapo de secours ; infos de plus de 3 jours : écartées
-  const fiNews = () => !fi || Date.now() - fi.fetched > 6 * 36e5 ? [] : fi.news.filter(n => Date.now() - n.d < 3 * 864e5);
+  // Lecture de plus de 6 h (coupure) : on passe à la diapo de secours
+  const fiNews = () => !fi || Date.now() - fi.fetched > 6 * 36e5 ? [] : fi.news;
   function buildFi(L, s) {
-    const all = fiNews(), dur = s.dur || DEF_DUR, big = all.filter(n => n.p.length > 60 && n.img), st = (n) => `--c:${FI[n.k][2]};--t:${FI[n.k][3]}`;
+    const dur = s.dur || DEF_DUR, st = (n) => `--c:${fiRub(n)[1]}`;
+    // rubriques en alternance : la 1re info de chaque rubrique, puis la 2e, etc. (dans l'ordre de franceinfo)
+    const seen = {}, all = fiNews().map((x, i) => { const g = fiRub(x)[0]; seen[g] = (seen[g] || 0) + 1; return { x, i, r: seen[g] }; }).sort((a, b) => a.r - b.r || a.i - b.i).map(o => o.x), big = all.filter(n => n.p);
     const n = Math.min(4, big.length, Math.max(1, Math.floor(dur / 8)));                     // au moins 8 s par info
-    const une = Array.from({ length: n }, (_, i) => big[(fiPass + i) % big.length]); fiPass = (fiPass + n) % big.length;   // d'autres infos au passage suivant
-    const rest = all.filter(x => !une.includes(x)).slice(0, 8), tick = rest.map(x => `<span style="${st(x)}"><i>${FI[x.k][1]}</i>${esc(x.t)}</span>`).join('');
+    const une = [], used = new Set();                                                       // d'autres infos au passage suivant, 4 rubriques différentes si possible
+    for (const strict of [true, false]) for (let i = 0; i < big.length && une.length < n; i++) { const x = big[(fiPass + i) % big.length]; if (une.includes(x) || (strict && used.has(fiRub(x)[0]))) continue; une.push(x); used.add(fiRub(x)[0]); }
+    fiPass = (fiPass + n) % big.length;
+    const at = all.indexOf(une[n - 1]) + 1, rest = [...all.slice(at), ...all.slice(0, at)].filter(x => !une.includes(x)).slice(0, 8), tick = rest.map(x => `<span style="${st(x)}"><i>${fiRub(x)[0]}</i>${esc(x.t)}</span>`).join('');
     L.classList.add('fi');
-    L.innerHTML = `<div class="stripe"></div><h1>Dans l'actualité</h1>${n > 1 ? `<div class="dots">${'<i></i>'.repeat(n)}</div>` : ''}
-      ${une.map(x => `<article style="${st(x)}"><div class="ph"></div><div class="tx"><span class="tag">${FI[x.k][1]}</span><h2>${esc(x.t)}</h2><p>${esc(x.p)}</p><time>${fiAge(x.d)} · Source : franceinfo.fr</time></div></article>`).join('')}
-      <div class="band"><div class="run" style="--d:${Math.max(30, Math.round(rest.reduce((a, x) => a + x.t.length + 14, 0) / 9))}s">${tick}${tick}</div></div>`;
-    const A = [...L.querySelectorAll('article')], D = [...L.querySelectorAll('.dots i')];
-    L.fiGo = (k) => { A.forEach((a, i) => a.classList.toggle('on', i === k)); D.forEach((a, i) => a.classList.toggle('on', i === k)); };
+    L.innerHTML = `${une.map(x => `<div class="bg" style="${st(x)}"></div>`).join('')}
+      <div class="hd"><h1>Dans l'actualité</h1><div class="rt"><img src="${FI_LOGO}" alt="franceinfo"><div class="tabs">${une.map(x => `<span style="${st(x)}">${fiRub(x)[0]}</span>`).join('')}</div></div></div><div class="glass"></div>
+      ${une.map(x => `<article style="${st(x)}"><div class="side"></div><div class="tx"><h2>${esc(x.t)}</h2><p>${esc(x.p)}</p><time>${fiAge(x.d)} · Source : franceinfo.fr</time></div></article>`).join('')}
+      ${rest.length ? `<div class="band"><b>En bref</b><div class="win"><div class="run" style="--d:${Math.max(30, Math.round(rest.reduce((a, x) => a + x.t.length + 14, 0) / 9))}s">${tick}${tick}</div></div></div>` : ''}`;
+    const A = [...L.querySelectorAll('article')], D = [...L.querySelectorAll('.tabs span')], B = [...L.querySelectorAll('.bg')];
+    L.fiGo = (k) => { A.forEach((a, i) => a.classList.toggle('on', i === k)); [D, B].forEach(l => l.forEach((a, i) => a.classList.toggle('on', i === k))); };
     L.fiStart = () => { let k = 0; const iv = setInterval(() => { if (!L.isConnected || ++k >= n) clearInterval(iv); else L.fiGo(k); }, dur * 1000 / n); };
     L.fiGo(0);
-    const ph = une.map((x, i) => new Promise(res => { const im = new Image(); im.onload = () => { A[i].querySelector('.ph').style.backgroundImage = `url("${im.src}")`; res(); }; im.onerror = res; im.src = x.img; }));
-    return Promise.race([Promise.all(ph), new Promise(res => setTimeout(res, 4000))]);       // photo en panne : fond de la couleur de la rubrique
+    // photo absente ou en panne : le texte prend toute la place
+    const ph = une.map((x, i) => !x.img ? null : new Promise(res => { const im = new Image(); im.onload = () => { const S = A[i].querySelector('.side'); const bg = document.createElement('i'); bg.style.backgroundImage = `url("${im.src}")`; B[i].append(bg); S.append(im); S.classList.add('img'); res(); }; im.onerror = res; im.src = x.img; }));
+    return Promise.race([Promise.all(ph), new Promise(res => setTimeout(res, 4000))]);
   }
   function fitFi(L) { for (const a of L.querySelectorAll('article')) { const x = a.querySelector('.tx'); for (let k = 1; k > .6 && x.scrollHeight > x.clientHeight + 2; ) { k -= .04; a.style.setProperty('--fs', k.toFixed(2)); } } }
 
@@ -771,7 +792,7 @@
   }
   // Seulement les nouvelles de moins de 10 jours ; la diapo est sautée si la lecture date de plus de 24 h (coupure)
   const actuNews = () => !actu || Date.now() - actu.fetched > 24 * 3_600_000 ? [] : actu.news.filter(n => !FI_NON.test(n.t) && Date.now() - Date.parse(n.date) < 10 * 864e5).slice(0, 5);
-  const actuPast = () => actu?.day === isoToday() ? actu.past.filter(x => !FI_NON.test(x.t)) : [];
+  const actuPast = () => actu?.day === isoToday() ? actu.past.filter(x => !FI_NON.test(x.t) && !/ tue /.test(x.t)) : [];
 
   // ---------- Météo (Open-Meteo, gratuit, sans clé) ----------
   const METEO_LAT = Number(P.get('lat') || 47.75), METEO_LON = Number(P.get('lon') || -3.37);
@@ -917,7 +938,7 @@
   }
   const SVG = {
     garland: (n) => {   // guirlande lumineuse en haut de l'écran, ampoules aux couleurs de l'école
-      const W = innerWidth, H = innerHeight * .08, seg = W / n, cols = ['#e6007e', '#f9b000', '#95c11f', '#0069b4'], top = H * .12, sag = H * .45;
+      const W = innerWidth, H = innerHeight * .08, seg = W / n, cols = ['#e6007e', '#f9b000', '#95c11f'], top = H * .12, sag = H * .45;
       let path = `M0 ${top}`, bulbs = '';
       for (let i = 0; i < n; i++) {
         path += ` Q${(i + .5) * seg} ${top + sag * 2} ${(i + 1) * seg} ${top}`;
@@ -958,7 +979,7 @@
     else if (!list.length) list.push({ type: 'meteo', dur: 30, auto: true });   // pas de Genially de secours : la météo
     if (withAuto && ANNIV_SLIDE && !program.some(s => s.type === 'anniv') && birthdaysToday().list.length)
       list.push({ type: 'anniv', dur: ANNIV_DUR, auto: true });
-    return list.filter(s => (s.type !== 'anniv' || birthdaysToday().list.length) && (s.type !== 'meteo' || meteoOk()) && (s.type !== 'actu' || fiNews().some(n => n.p.length > 60 && n.img) || actuNews().length) && (s.type !== 'rebours' || reboursOk(s)) && (s.type !== 'youtube' || ytOk(s)) && (s.type !== 'radar' || rainLikely()));
+    return list.filter(s => (s.type !== 'anniv' || birthdaysToday().list.length) && (s.type !== 'meteo' || meteoOk()) && (s.type !== 'actu' || fiNews().some(n => n.p) || actuNews().length) && (s.type !== 'rebours' || reboursOk(s)) && (s.type !== 'youtube' || ytOk(s)) && (s.type !== 'radar' || rainLikely()));
   }
 
   // Décor animé des anniversaires
@@ -1128,7 +1149,7 @@
       const B = L.querySelector('.body'), tick = () => { const x = reboursHTML(s); if (x !== L.crLast) { B.innerHTML = x; L.crLast = x; } };
       tick(); const iv = setInterval(() => L.isConnected || !L.crSeen ? (L.crSeen = L.crSeen || L.isConnected, tick()) : clearInterval(iv), 500);
       ready = Promise.resolve();
-    } else if (s.type === 'actu' && fiNews().some(n => n.p.length > 60 && n.img)) {
+    } else if (s.type === 'actu' && fiNews().some(n => n.p)) {
       ready = buildFi(L, s);
     } else if (s.type === 'actu') {
       const news = actuNews(), past = actuPast(); if (!news.length) return null;
