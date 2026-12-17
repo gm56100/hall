@@ -227,6 +227,23 @@
     header h1 small { display:none; }
   }
   .btn.sm{padding:6px 10px;font-size:13px;white-space:nowrap}
+  /* Médiathèque */
+  .mbox { background:#fff; border-radius:18px; width:min(1100px,100%); padding:22px 24px; }
+  .mbox h2 { margin:0; flex:1; }
+  .mhead { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .mfil { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; align-items:center; }
+  .mfil select, .mfil input { border:1px solid #cfd2dc; border-radius:10px; padding:8px 10px; font:inherit; background:#fff; }
+  .mfil input { flex:1; min-width:160px; }
+  .mgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; margin-top:16px; }
+  .mcard { border:1px solid var(--line); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; background:#fff; }
+  .mcard .mth { aspect-ratio:16/9; background:#eef1f6 center/cover no-repeat; display:flex; align-items:center; justify-content:center; font-size:34px; color:#fff; }
+  .mcard .mth.text { background:linear-gradient(135deg,#0069b4,#0f1b2d); font-size:15px; font-weight:800; padding:10px; text-align:center; line-height:1.2; }
+  .mcard .mi { padding:10px 12px; flex:1; display:flex; flex-direction:column; gap:5px; font-size:13px; }
+  .mcard .mi b { font-size:14px; line-height:1.25; }
+  .mcard .ma { display:flex; gap:6px; padding:0 12px 12px; align-items:center; }
+  .mcard .ma .btn { flex:1; }
+  .badge.th { background:#fde7f3; color:#b0005f; }
+  .narrowbox { background:#fff; border-radius:18px; width:min(520px,100%); padding:22px 24px; }
 </style>
 </head>
 <body>
@@ -266,7 +283,8 @@
     return /legt|general|japon/.test(n) ? 'LEGT' : /college|canada/.test(n) ? 'COLLEGE' : /self|cantine|restau/.test(n) ? 'SELF' : 'LP'; };
   // Le code décide du hall (le code LEGT ne voit que le hall Japon) ; ?secteur=legt choisit le hall au départ
   let HALL = hallOf(P.get('secteur') || (MODE === 'admin' && localStorage.getItem('hm-hall')) || '');
-  let ROLE = '', SECTORS = false, SLOTS = false, MULTI = false;   // MULTI : une diapo peut viser plusieurs écrans (script v7)
+  let ROLE = '', SECTORS = false, SLOTS = false, MULTI = false, MEDIA = false;   // MEDIA : le script a la médiathèque (v11)
+  const COM = P.get('com') === '1';   // page communication : …/hall/communication/ (même page, code communication)   // MULTI : une diapo peut viser plusieurs écrans (script v7)
     // SLOTS : le script gère les créneaux (jours / heures)   // ROLE : 'all' ou 'LEGT' ; SECTORS : le script gère les secteurs
   // Écrans visés : « LP » seul, « LP, COLLEGE » pour plusieurs, « Établissement » pour les quatre
   const HALL_KEYS = ['LP', 'LEGT', 'COLLEGE', 'SELF'], SHORT = { LP:'Mexique', LEGT:'Japon', COLLEGE:'Canada', SELF:'Selfs' };
@@ -278,7 +296,7 @@
   const short = (page) => new URL(SLUG[HALL] + '/' + (page ? page + '/' : ''), location.href);
   const screenUrl = () => short('').href;
   function setHall() {
-    document.getElementById('hname').textContent = MODE === 'propose' && !P.get('secteur') ? 'Écrans SJLS' : HALLS[HALL];
+    document.getElementById('hname').textContent = MODE === 'propose' && !P.get('secteur') ? 'Écrans SJLS' : (COM ? 'Communication · ' : '') + HALLS[HALL];
     document.getElementById('hScreen').href = screenUrl();
     document.title = document.getElementById('hname').textContent + (MODE === 'admin' ? ' – Diapos' : ' – Proposer une diapo');
     const sel = document.getElementById('hHall');
@@ -734,8 +752,8 @@
   function viewLogin(msg) {
     document.getElementById('hsub').textContent = DEMO ? 'démo' : '';
     $app.replaceChildren(h(`<form class="card narrow" style="max-width:420px">
-      <h2>Gestion des diapos</h2>
-      <p class="muted">${DEMO ? 'Démo : tape n\'importe quel code.' : 'Ton code administrateur (celui écrit en haut du script).'}</p>
+      <h2>${COM ? 'Communication' : 'Gestion des diapos'}</h2>
+      <p class="muted">${DEMO ? 'Démo : tape n\'importe quel code.' : COM ? 'Le code de la communication : il ouvre les quatre écrans et la médiathèque.' : 'Ton code administrateur (celui écrit en haut du script).'}</p>
       <label class="f" for="c">Code</label>
       <input class="t" id="c" type="password" autocomplete="current-password" autofocus>
       <div class="err">${esc(msg || '')}</div>
@@ -746,7 +764,7 @@
       </div></form>`));
     $app.querySelector('form').onsubmit = (e) => { e.preventDefault(); busy(e.submitter || $app.querySelector('.primary'), async () => {
       CODE = $('c').value.trim();
-      try { const j = await api('login'); localStorage.setItem('hm-code', CODE); if (j.secteur) HALL = j.secteur; viewAdmin(); }
+      try { const j = await api('login'); localStorage.setItem('hm-code', CODE); if (j.secteur && !COM) HALL = j.secteur; viewAdmin(); }
       catch (err) { viewLogin(err.message); }
     }); };
     if ($('reset')) $('reset').onclick = () => viewSetup();
@@ -773,13 +791,15 @@
       const asked = HALL, j = await api('list');
       ROLE = j.role || 'all'; SECTORS = !!j.secteur; SLOTS = !!j.creneaux; MULTI = !!j.multi; if (j.secteur) HALL = j.secteur;
       if ((!SECTORS && HALL !== 'LP') || (ROLE === 'all' && SECTORS && j.secteur !== asked)) { const nm = HALLS[asked]; HALL = 'LP'; setHall(); return viewError(`Le script Google n'est pas encore à jour : il ne connaît pas l'écran « ${nm} ». Colle la nouvelle version du script et redéploie-le (nouvelle version du même déploiement), puis réessaie.`); }
-      if (ROLE === 'all') localStorage.setItem('hm-hall', HALL);
+      if (ROLE === 'all' && !COM) localStorage.setItem('hm-hall', HALL);
       load(j.rows); hash = j.hash; setHall();
+      if (!MEDIA) MEDIA = DEMO || await api('media', { op:'list' }).then(m => { mediaItems = m.items || []; return true; }, () => false);
     }
     catch (err) { return err.message.includes('Code') ? viewLogin(err.message) : viewError(err.message); }
     $app.replaceChildren(h(`<div>
       <div class="tools">
         <div class="chips" id="chips"></div>
+        ${MEDIA ? '<button class="btn" id="media">📚 Médiathèque</button>' : ''}
         <button class="btn red" id="urg">🚨 Annonce urgente</button>
         <button class="btn primary" id="add">＋ Nouvelle diapo</button>
       </div>
@@ -792,7 +812,7 @@
         <p class="muted" style="margin:4px 0 10px">Le même lien pour tous les écrans. Ils choisissent l'écran, les dates, les jours et heures ; la diapo arrive ici « À valider », tu n'as plus qu'à cliquer ✅ Valider.</p>
         <div style="display:flex;gap:8px"><input class="t" id="plink" readonly><button class="btn" id="pcopy">📋 Copier</button></div>
         ${VS_CODE[HALL] ? `<b style="display:block;margin-top:18px">Lien pour la vie scolaire</b>
-        <p class="muted" style="margin:4px 0 10px">Une page toute simple : la liste « Merci de passer à la vie scolaire » du ${HALLS[HALL].replace('Hall', 'hall')}, rien d'autre. Code : celui de <code>${VS_CODE[HALL]}</code> dans le script.</p>
+        <p class="muted" style="margin:4px 0 10px">Une page toute simple : la liste « Merci de passer à la vie scolaire » du ${HALLS[HALL].replace('Hall', 'hall')}${HALL === 'COLLEGE' ? '' : ' et le dépôt des PDF du passage self'}, rien d'autre. Code : celui de <code>${VS_CODE[HALL]}</code> dans le script.</p>
         <div style="display:flex;gap:8px"><input class="t" id="vlink" readonly><button class="btn" id="vcopy">📋 Copier</button></div>` : ''}
       </div>
     </div>`));
@@ -804,6 +824,7 @@
     $('pcopy').onclick = async () => { await navigator.clipboard.writeText($('plink').value); toast('Lien copié ✓'); };
     $('add').onclick = () => editor(null);
     $('urg').onclick = () => editor(null, { k:'Annonce', urgent:true, title:'', text:'' });
+    if ($('media')) $('media').onclick = () => mediaView();
     render();
   }
   function viewError(msg) {
@@ -865,6 +886,7 @@
         <label class="switch" title="Diffuser ou non"><input type="checkbox" ${it.active ? 'checked' : ''}><span></span></label>
         <button class="ibtn" data-a="edit" title="Modifier">✏️</button>
         <button class="ibtn" data-a="dup" title="Dupliquer">⧉</button>
+        ${MEDIA && MEDIA_TYPES.includes(it.k) ? '<button class="ibtn" data-a="arch" title="Ranger dans la médiathèque">📚</button>' : ''}
         <button class="ibtn" data-a="del" title="Supprimer">🗑️</button>
       </div></div>`);
     el.querySelector('.switch input').onchange = (e) => { it.active = e.target.checked; render(); if (it.urgent && it.k === 'Annonce') save(); };
@@ -873,8 +895,9 @@
       const a = b.dataset.a;
       if (a === 'edit') editor(it);
       if (a === 'ok') { it.active = true; render(); save(); }
+      if (a === 'arch') archive(it);
       if (a === 'dup') { const c = Object.assign({}, it, { _id: ++uid, row: null, active:false, title: it.title ? it.title + ' (copie)' : '' }); items.splice(i + 1, 0, c); render(); }
-      if (a === 'del' && confirm(`Supprimer « ${title || it.k} » ?\n(Rien n'est effacé tant que tu n'as pas cliqué « Enregistrer ».${SLOTS && it.k === 'Image' && /drive\.google/.test(it.url || '') ? "\nSi l'image a été déposée par l'appli et ne sert à aucune autre diapo, elle partira dans la corbeille du Drive (récupérable 30 jours)." : ''})`)) { items.splice(i, 1); render(); }
+      if (a === 'del' && confirm(`Supprimer « ${title || it.k} » ?\n${MEDIA && MEDIA_TYPES.includes(it.k) ? 'Pour la réutiliser plus tard, range-la d\'abord dans la médiathèque (bouton 📚).\n' : ''}(Rien n'est effacé tant que tu n'as pas cliqué « Enregistrer ».${SLOTS && it.k === 'Image' && /drive\.google/.test(it.url || '') ? "\nSi l'image a été déposée par l'appli et ne sert à aucune autre diapo, elle partira dans la corbeille du Drive (récupérable 30 jours)." : ''})`)) { items.splice(i, 1); render(); }
       if (a === 'up' || a === 'down') move(i, a === 'up' ? -1 : 1);
     });
     el.querySelector('.info').ondblclick = () => editor(it);
@@ -918,6 +941,137 @@
     }
   }
 
+  // ---------- Médiathèque : anciennes diapos rangées par secteur et par thème ----------
+  const MEDIA_TYPES = ['Image', 'Vidéo', 'YouTube', 'Page web', 'Genially', 'Annonce'];
+  const THEMES = ['Pastorale', 'Orientation', 'Vie scolaire', 'International', 'Culture et sorties', 'Sport', 'Santé et prévention', 'Événements et portes ouvertes', 'Examens', 'Vie de l\'établissement', 'Autre'];
+  let mediaItems = null, mfSector = '', mfTheme = '', mfText = '';
+  const themesAll = () => [...new Set(THEMES.concat((mediaItems || []).map(m => m.theme).filter(Boolean)))];
+  const sectorLabel = (v) => v === ETAB ? 'Tout l\'établissement' : hallsOf(v).map(k => SHORT[k]).join(' + ');
+  const canEditMedia = (m) => ROLE === 'all' || hallsOf(m.sector).includes(ROLE);
+  async function mediaApi(data) {
+    if (!DEMO) return api('media', data);
+    let db = JSON.parse(sessionStorage.getItem('hm-demo-media') || 'null') || [
+      { id:'d1', at:'2026-10-02T08:00:00Z', type:'Annonce', title:'Messe de rentrée', text:'Jeudi 9 octobre à 10 h, chapelle : tous les élèves sont invités.', url:'', dur:15, sector:'Établissement', theme:'Pastorale', by:'code communication' },
+      { id:'d2', at:'2026-11-14T08:00:00Z', type:'Image', title:'Forum des métiers', text:'', url:'https://compressed-images.genially.com/img/5ee21c32735be00f29bade05/3bf4000d-f788-43be-baca-50b01b1fd984.png/format=webp', dur:15, sector:'LP', theme:'Orientation', by:'code admin général' },
+      { id:'d3', at:'2026-09-10T08:00:00Z', type:'Annonce', title:'Carnet de liaison', text:'Le carnet doit toujours être dans ton sac 🎒', url:'', dur:12, sector:'LEGT', theme:'Vie scolaire', by:'code admin hall Japon' },
+      { id:'d4', at:'2026-12-01T08:00:00Z', type:'YouTube', title:'Erasmus+ à Mons', text:'', url:'https://www.youtube.com/watch?v=G51dD-A-ccc', dur:60, sector:'LP, LEGT', theme:'International', by:'code communication' },
+    ];
+    if (data.op === 'add') db.unshift(Object.assign({ id:'d' + Date.now(), at: new Date().toISOString(), by: COM ? 'code communication' : 'code admin général', theme: data.theme || 'Autre' }, data.item, { type: String(data.item.type).replace(/ urgente$/, '') }));
+    if (data.op === 'remove') db = db.filter(m => m.id !== data.id);
+    if (data.op === 'update') db = db.map(m => m.id === data.id ? Object.assign({}, m, data.theme ? { theme: data.theme } : {}, data.title != null ? { title: data.title } : {}) : m);
+    sessionStorage.setItem('hm-demo-media', JSON.stringify(db));
+    await new Promise(r => setTimeout(r, 250));
+    return { ok:true, items: db };
+  }
+  function themeField(cur) {
+    const all = themesAll();
+    return `<select class="t" id="mTheme">${all.map(t => `<option${t === cur ? ' selected' : ''}>${esc(t)}</option>`).join('')}<option value="__new">＋ Nouveau thème…</option></select>
+      <input class="t" id="mThemeNew" placeholder="Nom du nouveau thème" maxlength="40" hidden style="margin-top:8px">`;
+  }
+  function wireTheme(root) {
+    const sel = root.querySelector('#mTheme'), inp = root.querySelector('#mThemeNew');
+    sel.onchange = () => { inp.hidden = sel.value !== '__new'; if (!inp.hidden) inp.focus(); };
+    return () => sel.value === '__new' ? inp.value.replace(/\s+/g, ' ').trim() : sel.value;
+  }
+  // Ranger une diapo de la liste dans la médiathèque (tout de suite, sans « Enregistrer »)
+  function archive(it) {
+    const root = document.getElementById('modalRoot');
+    root.innerHTML = `<div class="modal"><form class="narrowbox" autocomplete="off">
+      <h2 style="margin:0 0 4px">📚 Ranger dans la médiathèque</h2>
+      <p class="muted" style="margin:0 0 14px">Une copie est gardée pour être réutilisée plus tard, sur n'importe quel écran. La diapo reste aussi dans ta liste : supprime-la ensuite si elle ne sert plus.</p>
+      <label class="f" for="mTitle">Titre <span class="muted">(pour la retrouver)</span></label>
+      <input class="t" id="mTitle" maxlength="200" value="${esc(it.title || plainText(it.text || '').slice(0, 80))}">
+      <label class="f" for="mTheme" style="margin-top:12px">Thème</label>${themeField(it.theme || '')}
+      <p class="muted" style="margin:12px 0 0">Secteur : <b>${esc(sectorLabel(it.sector || HALL))}</b></p>
+      <div class="err" id="mErr"></div>
+      <div class="foot" style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button type="button" class="btn ghost" id="mCancel">Annuler</button><button class="btn primary">📚 Ranger</button></div>
+    </form></div>`;
+    const getTheme = wireTheme(root), close = () => root.innerHTML = '';
+    root.querySelector('#mCancel').onclick = close;
+    root.querySelector('.modal').onmousedown = (e) => { if (e.target.classList.contains('modal')) close(); };
+    root.querySelector('form').onsubmit = (e) => { e.preventDefault(); busy(e.submitter || root.querySelector('.primary'), async () => {
+      const theme = getTheme(); if (!theme) return root.querySelector('#mErr').textContent = 'Donne un nom au thème.';
+      const title = root.querySelector('#mTitle').value.trim();
+      try {
+        const j = await mediaApi({ op:'add', theme, item:{ type: it.k, title, text: it.text || '', url: it.url || '', dur: it.dur === '' || it.dur == null ? '' : Number(it.dur), sector: it.sector || HALL } });
+        mediaItems = j.items; close(); toast(`Rangée dans la médiathèque · ${theme} ✓`);
+      } catch (err) { root.querySelector('#mErr').textContent = err.message; }
+    }); };
+  }
+  function mediaThumb(m) {
+    const k = typeKey(m.type, m.url), tb = thumbOf({ k, url: m.url });
+    if (k === 'Annonce') return `<div class="mth text">${esc((m.title || plainText(m.text)).slice(0, 70))}</div>`;
+    return `<div class="mth" ${tb ? `style="background-image:url('${esc(tb).replace(/'/g, '%27')}')"` : ''}>${tb ? '' : (T[k] || {}).ico || '❔'}</div>`;
+  }
+  async function mediaView() {
+    const root = document.getElementById('modalRoot');
+    const close = () => { root.innerHTML = ''; removeEventListener('keydown', onKey); };
+    const onKey = (e) => { if (e.key === 'Escape' && !root.querySelector('.narrowbox')) close(); };
+    addEventListener('keydown', onKey);
+    root.innerHTML = `<div class="modal"><div class="mbox">
+      <div class="mhead"><h2>📚 Médiathèque</h2><button class="btn ghost" id="mClose">Fermer</button></div>
+      <p class="muted" style="margin:4px 0 0">Les anciennes diapos rangées avec le bouton 📚, par secteur et par thème. « Réutiliser » en fait une nouvelle diapo pour ${HALL === 'SELF' ? 'les selfs' : 'le ' + HALLS[HALL].replace('Hall', 'hall')} : choisis les dates, puis « Enregistrer ».</p>
+      <div class="mfil">
+        <select id="mfS"><option value="">Tous les secteurs</option>${HALL_KEYS.map(k => `<option value="${k}">${SHORT[k]} (${{ LP:'LP', LEGT:'LEGT', COLLEGE:'collège', SELF:'selfs' }[k]})</option>`).join('')}<option value="ETAB">Tout l'établissement</option></select>
+        <select id="mfT"></select>
+        <input id="mfQ" type="search" placeholder="🔎 Chercher un mot…">
+      </div>
+      <div class="chips" id="mChips" style="margin-top:12px"></div>
+      <div class="mgrid" id="mGrid"><div class="empty"><span class="spin"></span> Lecture de la médiathèque…</div></div>
+    </div></div>`;
+    root.querySelector('#mClose').onclick = close;
+    root.querySelector('.modal').onmousedown = (e) => { if (e.target.classList.contains('modal')) close(); };
+    const $s = root.querySelector('#mfS'), $t = root.querySelector('#mfT'), $q = root.querySelector('#mfQ');
+    $s.value = mfSector; $q.value = mfText;
+    $s.onchange = () => { mfSector = $s.value; draw(); }; $t.onchange = () => { mfTheme = $t.value; draw(); }; $q.oninput = () => { mfText = $q.value; draw(); };
+    const draw = () => {
+      const all = mediaItems || [];
+      const inSector = all.filter(m => !mfSector || (mfSector === 'ETAB' ? m.sector === ETAB : hallsOf(m.sector).includes(mfSector)));
+      const counts = {}; inSector.forEach(m => counts[m.theme] = (counts[m.theme] || 0) + 1);
+      const th = themesAll().filter(t => counts[t]);
+      if (mfTheme && !th.includes(mfTheme)) mfTheme = '';
+      $t.innerHTML = `<option value="">Tous les thèmes</option>` + th.map(t => `<option${t === mfTheme ? ' selected' : ''}>${esc(t)}</option>`).join('');
+      const chips = root.querySelector('#mChips');
+      chips.innerHTML = [['', 'Tous', inSector.length]].concat(th.map(t => [t, t, counts[t]])).map(([v, l, n]) => `<button class="chip${v === mfTheme ? ' on' : ''}" data-t="${esc(v)}">${esc(l)}<b>${n}</b></button>`).join('');
+      chips.querySelectorAll('.chip').forEach(b => b.onclick = () => { mfTheme = b.dataset.t; draw(); });
+      const q = norm(mfText), list = inSector.filter(m => (!mfTheme || m.theme === mfTheme) && (!q || norm(m.title + ' ' + plainText(m.text || '') + ' ' + m.theme).includes(q)));
+      const G = root.querySelector('#mGrid');
+      if (!list.length) { G.innerHTML = `<div class="empty" style="grid-column:1/-1">${all.length ? 'Rien avec ces filtres.' : 'La médiathèque est vide. Range une diapo avec le bouton 📚 de la liste.'}</div>`; return; }
+      G.innerHTML = list.map(m => `<div class="mcard">${mediaThumb(m)}
+        <div class="mi"><b>${esc(m.title || plainText(m.text || '').slice(0, 60) || (host(m.url) || m.type))}</b>
+          <span><span class="badge th">${esc(m.theme)}</span> <span class="badge etab">${esc(sectorLabel(m.sector))}</span></span>
+          <span class="muted">${(T[typeKey(m.type, m.url)] || {}).ico || ''} ${esc(typeKey(m.type, m.url))}${m.at ? ' · rangée le ' + new Date(m.at).toLocaleDateString('fr-FR') : ''}</span></div>
+        <div class="ma"><button class="btn primary sm" data-r="${esc(m.id)}">➕ Réutiliser</button>${canEditMedia(m) ? `<button class="ibtn" data-e="${esc(m.id)}" title="Changer le thème ou le titre">✏️</button><button class="ibtn" data-x="${esc(m.id)}" title="Retirer de la médiathèque">🗑️</button>` : ''}</div></div>`).join('');
+      const find = (id) => all.find(m => m.id === id);
+      G.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
+        const m = find(b.dataset.r), k = typeKey(m.type, m.url); close();
+        editor(null, { k, title: m.title || '', text: m.text || '', url: m.url || '', dur: m.dur || '', active: true, sector: HALL });
+      });
+      G.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => {
+        const m = find(b.dataset.x);
+        if (!confirm(`Retirer « ${m.title || m.type} » de la médiathèque ?\nLes diapos déjà en place sur les écrans ne changent pas.`)) return;
+        try { mediaItems = (await mediaApi({ op:'remove', id: m.id })).items; draw(); toast('Retirée de la médiathèque ✓'); } catch (err) { toast(err.message, true); }
+      });
+      G.querySelectorAll('[data-e]').forEach(b => b.onclick = () => {
+        const m = find(b.dataset.e), box = h(`<div class="modal" style="z-index:50"><form class="narrowbox"><h2 style="margin:0 0 12px">✏️ ${esc(m.title || m.type)}</h2>
+          <label class="f" for="mTitle">Titre</label><input class="t" id="mTitle" maxlength="200" value="${esc(m.title)}">
+          <label class="f" for="mTheme" style="margin-top:12px">Thème</label>${themeField(m.theme)}<div class="err" id="mErr"></div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button type="button" class="btn ghost" id="mC">Annuler</button><button class="btn primary">Valider</button></div></form></div>`);
+        root.append(box);
+        const getTheme = wireTheme(box);
+        box.querySelector('#mC').onclick = () => box.remove();
+        box.querySelector('form').onsubmit = (e) => { e.preventDefault(); busy(e.submitter || box.querySelector('.primary'), async () => {
+          const theme = getTheme(); if (!theme) return box.querySelector('#mErr').textContent = 'Donne un nom au thème.';
+          try { mediaItems = (await mediaApi({ op:'update', id: m.id, theme, title: box.querySelector('#mTitle').value.trim() })).items; box.remove(); draw(); }
+          catch (err) { box.querySelector('#mErr').textContent = err.message; }
+        }); };
+      });
+    };
+    if (mediaItems && !DEMO) draw();
+    try { mediaItems = (await mediaApi({ op:'list' })).items; draw(); }
+    catch (err) { root.querySelector('#mGrid').innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(err.message)}</div>`; }
+  }
+
   // ---------- Fenêtre d'édition (gestion) et formulaire (collègues) ----------
   function fieldsHTML(d, propose) {
     const t = T[d.k];
@@ -927,7 +1081,7 @@
     const urlHint = { 'Image':'Ou dépose un fichier juste en dessous (image, PDF ou PowerPoint) : il est rangé dans le Drive et partagé tout seul. Un PDF ou un PowerPoint de plusieurs pages donne une diapo par page (12 au maximum, sans les animations).', 'Vidéo':'Fichier MP4, 20 Mo maximum. Elle démarre seule à l\'écran, sans le son. Trop lourde, ou déjà en ligne ? Mets-la sur YouTube (« Non répertorié » suffit) et choisis le type YouTube. Si on reconnaît des élèves, vérifie leur autorisation de droit à l\'image.', 'YouTube':'Une vidéo, un direct (ex. France Info) ou une liste de lecture, dont les vidéos s\'enchaînent. La pub est réduite au minimum.', 'Page web':'Certaines pages refusent de s\'afficher dans un autre site : vérifie l\'aperçu.', 'Genially':'Bouton « Partager » du Genially, puis « Lien ».' }[d.k];
     return `
       <div class="types">${typeBtns}</div>
-      ${t.auto ? `<p class="hint" style="margin-top:14px">${d.k === 'Passage self' ? 'Dépose tous les PDF ici, une seule fois : chaque hall n\'affiche que ses classes (P = lycée pro au Hall Mexique, L = LEGT au Hall Japon). Le supérieur (S) et les lieux sans classe ce jour-là ne sont pas montrés. La diapo montre toute seule le bon jour : celui d\'aujourd\'hui, puis le prochain jour connu 15 minutes après le dernier passage. Les effectifs, stages et absences ne sont pas affichés. Garde une seule diapo : chaque semaine, rouvre-la et dépose les nouveaux PDF. Sans PDF pour les jours qui viennent, elle est sautée.' : d.k === 'Météo' ? 'La météo de Lorient (maintenant + 5 jours) est générée toute seule, avec un décor animé selon le temps (pluie, neige, nuages, soleil, orage, brouillard).' : d.k === 'Actualités' ? 'Les titres, chapôs et photos viennent de franceinfo.fr et se mettent à jour tout seuls : une info à la fois en grand, les autres en bandeau. Ce sont les titres « À la une », dans l\'ordre de franceinfo. Seuls les faits divers et les violences graves sont écartés, par un tri automatique qui peut se tromper. Durée conseillée : 15 à 20 secondes (2 infos par passage, d\'autres au passage suivant).' : d.k === 'Actus LEGT' ? 'Les derniers articles du <a href="https://www.st-joseph-lorient.org/actualites/" target="_blank" rel="noopener">site de Saint-Jo</a> qui parlent du lycée général et technologique : titre, photo et début du texte, mis à jour tout seuls. Le site n\'a pas de catégorie pour le LEGT : le tri se fait sur les mots du titre et du résumé (lycéens, STI2D, LEGT, 1ère générale…), il peut donc se tromper ou oublier un article. Durée conseillée : 15 à 20 secondes.' : d.k === 'Actus LP' ? 'Les derniers articles classés « Lycée Pro » sur <a href="https://www.st-joseph-lorient.org/actualites/category/lycee-pro/" target="_blank" rel="noopener">le site de Saint-Jo</a> : titre, photo et début du texte, mis à jour tout seuls. Durée conseillée : 15 à 20 secondes (2 articles par passage, d\'autres au passage suivant).' : d.k === 'Compte à rebours' ? 'Affiche les jours, heures, minutes et secondes restants. Quand l\'heure arrive, ton message s\'affiche pendant 2 jours, puis la diapo ne passe plus.' : d.k === 'Radar' ? 'La carte de la pluie sur la Bretagne (radar des 80 dernières minutes, en animation) est générée toute seule. Elle ne passe pas quand il ne pleut pas et que rien n\'est prévu ce jour-là.' : d.k === 'Vie scolaire' ? 'La liste des élèves est tenue par la vie scolaire sur <a href="vie-scolaire.html" target="_blank">sa page</a>. La diapo passe toutes les 2 diapos, seulement quand la liste n\'est pas vide (elle se vide chaque nuit). Ici, tu peux changer le titre, la durée, ou la désactiver.' : 'Les anniversaires du jour (et du week-end le vendredi) sont générés tout seuls, seulement les jours où il y en a. Désactive cette diapo pour ne plus les afficher.'}</p>` : ''}
+      ${t.auto ? `<p class="hint" style="margin-top:14px">${d.k === 'Passage self' ? 'Dépose tous les PDF ici, une seule fois : chaque hall n\'affiche que ses classes (P = lycée pro au Hall Mexique, L = LEGT au Hall Japon). Le supérieur (S) et les lieux sans classe ce jour-là ne sont pas montrés. La diapo montre toute seule le bon jour : celui d\'aujourd\'hui, puis le prochain jour connu 15 minutes après le dernier passage. Les effectifs, stages et absences ne sont pas affichés. Garde une seule diapo : chaque semaine, rouvre-la et dépose les nouveaux PDF. La vie scolaire peut aussi les déposer elle-même sur sa page, avec son code. Sans PDF pour les jours qui viennent, elle est sautée.' : d.k === 'Météo' ? 'La météo de Lorient (maintenant + 5 jours) est générée toute seule, avec un décor animé selon le temps (pluie, neige, nuages, soleil, orage, brouillard).' : d.k === 'Actualités' ? 'Les titres, chapôs et photos viennent de franceinfo.fr et se mettent à jour tout seuls : une info à la fois en grand, les autres en bandeau. Ce sont les titres « À la une », dans l\'ordre de franceinfo. Seuls les faits divers et les violences graves sont écartés, par un tri automatique qui peut se tromper. Durée conseillée : 15 à 20 secondes (2 infos par passage, d\'autres au passage suivant).' : d.k === 'Actus LEGT' ? 'Les derniers articles du <a href="https://www.st-joseph-lorient.org/actualites/" target="_blank" rel="noopener">site de Saint-Jo</a> qui parlent du lycée général et technologique : titre, photo et début du texte, mis à jour tout seuls. Le site n\'a pas de catégorie pour le LEGT : le tri se fait sur les mots du titre et du résumé (lycéens, STI2D, LEGT, 1ère générale…), il peut donc se tromper ou oublier un article. Durée conseillée : 15 à 20 secondes.' : d.k === 'Actus LP' ? 'Les derniers articles classés « Lycée Pro » sur <a href="https://www.st-joseph-lorient.org/actualites/category/lycee-pro/" target="_blank" rel="noopener">le site de Saint-Jo</a> : titre, photo et début du texte, mis à jour tout seuls. Durée conseillée : 15 à 20 secondes (2 articles par passage, d\'autres au passage suivant).' : d.k === 'Compte à rebours' ? 'Affiche les jours, heures, minutes et secondes restants. Quand l\'heure arrive, ton message s\'affiche pendant 2 jours, puis la diapo ne passe plus.' : d.k === 'Radar' ? 'La carte de la pluie sur la Bretagne (radar des 80 dernières minutes, en animation) est générée toute seule. Elle ne passe pas quand il ne pleut pas et que rien n\'est prévu ce jour-là.' : d.k === 'Vie scolaire' ? 'La liste des élèves est tenue par la vie scolaire sur <a href="vie-scolaire.html" target="_blank">sa page</a>. La diapo passe toutes les 2 diapos, seulement quand la liste n\'est pas vide (elle se vide chaque nuit). Ici, tu peux changer le titre, la durée, ou la désactiver.' : 'Les anniversaires du jour (et du week-end le vendredi) sont générés tout seuls, seulement les jours où il y en a. Désactive cette diapo pour ne plus les afficher.'}</p>` : ''}
       ${!t.auto || !propose ? `<label class="f" for="fTitle">${titleLabel}</label><div class="temo"><input class="t" id="fTitle" value="${esc(d.title || (d.k === 'Compte à rebours' && !optOf(d).le ? 'Vacances de Noël dans' : ''))}" maxlength="120">${t.text ? '<button type="button" id="tEmo" title="Ajouter un emoji au titre">😀</button>' : ''}</div>` : ''}
       ${t.text ? `<label class="f">Texte <span class="muted">(sélectionne un mot puis choisis la mise en forme)</span></label>
         <div class="rte"><div class="tb">
