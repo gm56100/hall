@@ -41,7 +41,7 @@
     &annivduree=15      durée de cette diapo, en secondes
     &duree=15           durée par défaut d'une diapo
     &son=1              laisse le son des vidéos (par défaut : muet)
-    &full=6             rechargement complet de la page toutes les X heures
+    &full=1             rechargement complet de la page toutes les X heures
     &debug=1            affiche l'état en bas à droite
     &theme=noel         force un thème (pour tester) ; &theme= sans valeur = aucun
 -->
@@ -379,7 +379,7 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-16i';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-18a';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Hall de cet écran : LP = hall Mexique (par défaut), ?secteur=legt = hall Japon, ?secteur=college = hall Canada,
   // ?secteur=self = les selfs. Chaque écran affiche ses diapos et celles « Établissement ».
@@ -404,7 +404,7 @@
   const ANNIV_DUR  = Number(P.get('annivduree') || 15);
   const DEF_DUR    = Number(P.get('duree') || 15);
   const SOUND      = P.get('son') === '1';
-  const FULL_H     = Number(P.get('full') ?? 6);
+  const FULL_H     = Number(P.get('full') ?? 1);
   const DEBUG      = P.get('debug') === '1';
   // Diapo de secours quand aucune diapo du programme n'est active (?secours=lien Genially ; sinon la météo)
   const FALLBACK_URL = P.get('secours') || '';   // vide : la météo quand aucune diapo n'est active
