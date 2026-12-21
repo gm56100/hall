@@ -244,6 +244,69 @@
   .mcard .ma .btn { flex:1; }
   .badge.th { background:#fde7f3; color:#b0005f; }
   .narrowbox { background:#fff; border-radius:18px; width:min(520px,100%); padding:22px 24px; }
+  /* ---------- Espace Communication (?com=1) : médiathèque | écrans | planning ---------- */
+  body.com { height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden; }
+  body.com header { position:static; flex:none; } body.com header .in { max-width:none; padding:8px 16px; }
+  body.com main { flex:1; min-height:0; max-width:none; width:100%; margin:0; padding:0; overflow:auto; }
+  body.com main:has(.c3) { overflow:hidden; }
+  body.com #hHall, body.com #hScreen, body.com #hsub:empty { display:none; }
+  .cst { font-size:13px; padding:6px 12px; border-radius:999px; background:rgba(255,255,255,.12); white-space:nowrap; } .cst.ok { background:#1f7a37; } .cst.ko { background:#b3261e; }
+  .c3 { display:grid; grid-template-columns:280px 206px minmax(0,1fr); height:100%; }
+  .c3 > section { display:flex; flex-direction:column; min-height:0; min-width:0; background:#fff; border-right:1px solid #d9dbe3; }
+  .cbar { background:#23262e; color:#fff; min-height:42px; padding:0 10px 0 14px; display:flex; align-items:center; gap:8px; font-weight:700; font-size:13px; letter-spacing:.4px; text-transform:uppercase; flex:none; }
+  .cbar > span { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cbar button { border:0; background:none; color:#fff; height:30px; min-width:30px; border-radius:8px; cursor:pointer; font-size:16px; padding:0 8px; } .cbar button:hover { background:rgba(255,255,255,.2); }
+  .cscroll { flex:1; overflow:auto; min-height:0; }
+  .cnew { margin:12px 12px 8px; justify-content:center; font-size:15px; padding:12px; }
+  .cfind { display:flex; gap:6px; padding:0 12px 8px; } .cfind input, .cfind select { font:inherit; font-size:13px; border:1px solid #cfd2dc; border-radius:9px; padding:7px 9px; background:#fff; min-width:0; } .cfind input { flex:1; } .cfind select { width:88px; }
+  .fold { display:flex; align-items:center; gap:8px; width:100%; border:0; background:none; text-align:left; padding:8px 14px; cursor:pointer; font-weight:600; font-size:14px; } .fold:hover { background:#f2f5fa; } .fold i { font-style:normal; color:#99a; font-size:10px; width:10px; } .fold span { flex:1; } .fold b { color:var(--muted); font-weight:600; font-size:12px; }
+  .med { display:grid; grid-template-columns:64px 1fr auto; gap:9px; align-items:center; padding:5px 8px 5px 30px; cursor:grab; } .med:hover { background:#f0f6fc; }
+  .med .mth, .pl .mth { width:64px; aspect-ratio:16/9; border-radius:6px; background:#1c2433 center/cover no-repeat; color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; overflow:hidden; }
+  .med .mth.text, .pl .mth.text { font-size:7px; font-weight:800; line-height:1.15; text-align:center; padding:3px; background:linear-gradient(135deg,#0069b4,#0f1b2d); }
+  .med div.tx { min-width:0; font-size:13px; line-height:1.25; } .med .tx b { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-weight:600; } .med .tx small { color:var(--muted); }
+  .med .mb { display:flex; } .med .mb button { width:30px; height:30px; border:0; background:none; border-radius:8px; cursor:pointer; font-size:15px; } .med .mb button:hover { background:#dbe8f5; } .med .mb .go { color:var(--bleu); font-weight:800; font-size:20px; }
+  .cvide { margin:14px; padding:18px 14px; border:2px dashed #c3c7d3; border-radius:12px; text-align:center; color:var(--muted); font-size:13px; }
+  .ec { display:flex; align-items:center; gap:10px; width:100%; border:0; border-left:4px solid transparent; background:none; text-align:left; padding:10px 12px; cursor:pointer; font-weight:600; font-size:14px; line-height:1.2; } .ec small { display:block; font-weight:400; color:var(--muted); font-size:12px; margin-top:2px; }
+  .ec:hover { background:#f2f5fa; } .ec.on { background:#e5f0fa; border-left-color:var(--bleu); } .ec .tv { width:30px; height:20px; border-radius:4px; background:var(--c); box-shadow:inset 0 0 0 2px rgba(0,0,0,.18); flex:none; position:relative; } .ec .tv::after { content:""; position:absolute; left:9px; right:9px; bottom:-4px; height:3px; background:#777; }
+  .ec.over, .fold.over { background:#d3e7fa; box-shadow:inset 0 0 0 2px var(--bleu); }
+  .cdeco { padding:12px; border-top:1px solid var(--line); font-size:13px; } .cdeco select { width:100%; margin-top:6px; font:inherit; border:1px solid #cfd2dc; border-radius:9px; padding:7px; background:#fff; }
+  .cdeco .btn { width:100%; justify-content:center; margin-bottom:12px; }
+  .wh, .pl { display:grid; grid-template-columns:minmax(230px,1fr) minmax(280px,1.15fr) 118px; align-items:center; gap:0 10px; }
+  .wh { position:sticky; top:0; z-index:3; background:#fff; border-bottom:1px solid #d9dbe3; font-size:12px; color:var(--muted); padding:0 10px 0 12px; } .wh > div:first-child { padding:9px 0; }
+  .wd { display:grid; grid-template-columns:repeat(7,1fr); align-self:stretch; } .wd span { text-align:center; padding:6px 0; line-height:1.2; border-left:1px solid #eef0f4; } .wd b { display:block; color:var(--ink); font-size:14px; } .wd .auj { background:#f3e9dc; }
+  .pl { padding:0 10px 0 12px; border-bottom:1px solid #eceef3; min-height:58px; background:#fff; position:relative; } .pl:hover { background:#fafcff; } .pl.off .pi, .pl.off .wk { opacity:.5; } .pl.urg { box-shadow:inset 4px 0 #b3121b; }
+  .pl.top::before, .pl.bot::after { content:""; position:absolute; left:0; right:0; height:3px; background:var(--bleu); z-index:2; } .pl.top::before { top:-2px; } .pl.bot::after { bottom:-2px; }
+  .pi { display:grid; grid-template-columns:22px 64px 1fr; gap:9px; align-items:center; min-width:0; cursor:grab; padding:6px 0; } .pi .nb { color:var(--muted); font-size:12px; font-weight:700; text-align:center; } .pi .nb button { display:block; border:0; background:none; cursor:pointer; padding:0; width:22px; height:14px; font-size:10px; color:#8a90a2; opacity:0; } .pl:hover .nb button, .nb button:focus { opacity:1; }
+  .pi .tx { min-width:0; } .pi .tx b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:14px; } .pi .tx small { color:var(--muted); display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .wk { position:relative; display:grid; grid-template-columns:repeat(7,1fr); align-self:stretch; } .wk > i { border-left:1px solid #eef0f4; } .wk > i.auj { background:#fbf6ef; } .wk > i.over { background:#cfe5f9; }
+  .bar7 { position:absolute; top:50%; height:26px; margin-top:-13px; border-radius:7px; background:#2e9a4a; color:#fff; font-size:11.5px; font-weight:700; display:flex; align-items:center; justify-content:center; white-space:nowrap; overflow:hidden; cursor:pointer; padding:0 9px; } .bar7.fut { background:#0b6cb8; } .bar7.pau { background:#9aa0ae; } .bar7.urg { background:#b3121b; }
+  .bar7 u { position:absolute; top:0; bottom:0; width:11px; cursor:ew-resize; touch-action:none; } .bar7 u::after { content:""; position:absolute; top:7px; bottom:7px; left:4px; width:2px; background:rgba(255,255,255,.75); border-radius:2px; } .bar7 u.g { left:0; } .bar7 u.d { right:0; }
+  .wk .rien { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--muted); pointer-events:none; }
+  .pa { display:flex; align-items:center; justify-content:flex-end; } .pa .switch { margin-right:4px; transform:scale(.86); } .pa .ibtn { width:32px; height:32px; font-size:15px; }
+  .psec { width:100%; border:0; border-bottom:1px solid var(--line); text-align:left; display:flex; gap:8px; align-items:center; padding:10px 14px; font-weight:700; font-size:13px; background:#f3f4f7; } button.psec { cursor:pointer; } .psec span { flex:1; } .psec.val { background:#fff3d6; color:#6b4600; }
+  .cdrop { margin:14px; border:2px dashed #c3c7d3; border-radius:12px; padding:18px; text-align:center; color:var(--muted); font-size:14px; } .cdrop.over, .cvide.over { border-color:var(--bleu); background:#e8f3fd; color:var(--bleu); }
+  .crea { background:#fff; border-radius:18px; width:min(860px,100%); padding:22px 24px; } .crea h3 { margin:20px 0 8px; font-size:15px; }
+  .crea .drop { padding:30px 16px; font-size:16px; } .cg { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+  .cg button { border:1px solid var(--line); border-radius:12px; background:#fff; cursor:pointer; padding:0; overflow:hidden; text-align:left; font-weight:600; font-size:14px; } .cg button:hover { box-shadow:0 0 0 2px var(--bleu); } .cg .mo { display:flex; align-items:center; justify-content:center; height:78px; font-size:15px; font-weight:800; text-align:center; padding:6px; } .cg button > span { display:block; padding:8px 10px; } .cg.pt button { padding:11px 12px; }
+  .mo.f-blanc { background:#fff; color:#0069b4; box-shadow:inset 5px 0 #e6007e; } .mo.f-jaune { background:#f9b000; color:#0f1b2d; } .mo.f-magenta { background:#e6007e; color:#fff; } .mo.f-bleu { background:#0069b4; color:#fff; } .mo.f-nuit { background:#0f1b2d; color:#f9b000; } .mo.f-vert { background:#95c11f; color:#0f1b2d; } .mo.f-degrade { background:linear-gradient(135deg,#0069b4,#e6007e); color:#fff; }
+  .med .mth.mo, .pl .mth.mo { height:auto; } .med .mth.f-blanc, .pl .mth.f-blanc { background:#fff; box-shadow:inset 3px 0 #e6007e, inset 0 0 0 1px #d9dbe3; } .mth.f-jaune { background:#f9b000 !important; } .mth.f-magenta { background:#e6007e !important; } .mth.f-bleu { background:#0069b4 !important; } .mth.f-nuit { background:#0f1b2d !important; } .mth.f-vert { background:#95c11f !important; } .mth.f-degrade { background:linear-gradient(135deg,#0069b4,#e6007e) !important; } .mth.f-urg { background:#b3121b !important; color:#fff; }
+  .cedit .types { display:none; } .cedit .st { border-top:1px solid var(--line); margin-top:18px; padding-top:14px; } .cedit .st > h3 { margin:0; font-size:16px; display:flex; gap:9px; align-items:center; } .cedit .st > h3 i { font-style:normal; width:24px; height:24px; border-radius:50%; background:var(--bleu); color:#fff; font-size:13px; display:inline-flex; align-items:center; justify-content:center; } .cedit .st > label.f:first-of-type { margin-top:8px; }
+  .cedit details { margin-top:12px; } .cedit summary { cursor:pointer; font-weight:600; color:var(--bleu); } .cedit .side { position:relative; } .cedit .side > div { position:sticky; top:20px; } .cedit .foot { position:sticky; bottom:0; background:#fff; padding:12px 0 4px; border-top:1px solid var(--line); z-index:4; }
+  .aide { background:#fff; border-radius:18px; width:min(720px,100%); padding:22px 24px; } .aide table { width:100%; border-collapse:collapse; margin-top:12px; } .aide td, .aide th { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; } .aide th { font-size:13px; color:var(--muted); }
+  .toast button { margin-left:12px; border:0; border-radius:8px; padding:5px 11px; font-weight:700; cursor:pointer; background:#fff; color:#1d1d2b; }
+  body.com .toast { background:#23262e; } body.com .toast.bad { background:#b3261e; } body.com .toast { top:auto; bottom:22px; }
+  .cnav { display:none; }
+  @media (max-width:1180px) { .c3 { grid-template-columns:244px 172px minmax(0,1fr); } .wh, .pl { grid-template-columns:minmax(190px,1fr) minmax(210px,1fr) 104px; } .bar7 { font-size:10.5px; padding:0 4px; } }
+  @media (max-width:900px) {
+    .c3 { grid-template-columns:1fr; grid-template-rows:minmax(0,1fr) 58px; } .c3 > section { display:none; border:0; } .c3[data-tab="med"] > .smed, .c3[data-tab="ecr"] > .secr, .c3[data-tab="pla"] > .spla { display:flex; }
+    .cnav { display:flex; background:#23262e; } .cnav button { flex:1; border:0; background:none; color:#c5cad6; font-size:12px; font-weight:600; cursor:pointer; } .cnav button span { display:block; font-size:19px; } .cnav button.on { color:#fff; background:rgba(255,255,255,.14); }
+    .wh { grid-template-columns:1fr; } .wh > div:first-child, .wh > div:last-child { display:none; } .pl { grid-template-columns:1fr auto; padding-bottom:8px; } .pl .wk { grid-column:1/-1; grid-row:2; height:30px; } .bar7 { height:24px; margin-top:-12px; } .pi .nb button { opacity:1; height:18px; }
+    .cedit .side { display:block; } body.com .toast { bottom:70px; } body.com header .hbtn { padding:7px 9px; } body.com header h1 { font-size:15px; } .lgt { display:none; }
+  }
+  .cimp { display:flex; gap:10px; align-items:center; text-align:left; margin:12px; width:calc(100% - 24px); padding:11px 12px; border:1px solid #bcd6ee; background:#edf6fe; border-radius:11px; cursor:pointer; font-size:13px; line-height:1.3; } .cimp:hover { background:#dcedfc; } .cimp small { display:block; color:var(--muted); }
+  .med .mth, .pl .mth { cursor:zoom-in; } .pi .tx { cursor:pointer; } .bar7 { touch-action:pan-y; user-select:none; }
+  .cedit .tb:not(.plus) > :is(.sep, .tbl, .tbsel, .sq, [data-c=strikeThrough], [data-c=justifyLeft], [data-c=justifyCenter], [data-c=justifyRight], [data-c=insertOrderedList], [data-c=formatBlock], [data-c=undo], [data-c=redo], [data-c=removeFormat], [data-v="7"], [data-v="2"], [title="Texte orange"], [title="Texte violet"], [title="Texte gris"], [title="Texte blanc"]) { display:none; }
+  .cedit .tb .tbplus { color:var(--bleu); font-weight:700; font-size:13px; padding:0 9px; }
 </style>
 </head>
 <body>
@@ -282,8 +345,9 @@
   const hallOf = (v) => { const n = String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     return /legt|general|japon/.test(n) ? 'LEGT' : /college|canada/.test(n) ? 'COLLEGE' : /self|cantine|restau/.test(n) ? 'SELF' : 'LP'; };
   // Le code décide du hall (le code LEGT ne voit que le hall Japon) ; ?secteur=legt choisit le hall au départ
-  let HALL = hallOf(P.get('secteur') || (MODE === 'admin' && localStorage.getItem('hm-hall')) || '');
+  let HALL = hallOf(P.get('secteur') || (MODE === 'admin' && P.get('com') !== '1' && localStorage.getItem('hm-hall')) || '');
   let ROLE = '', SECTORS = false, SLOTS = false, MULTI = false, MEDIA = false;   // MEDIA : le script a la médiathèque (v11)
+  const UI = MODE === 'admin' && P.get('classique') !== '1';   // espace à trois colonnes ; ?classique=1 = ancienne liste
   const COM = P.get('com') === '1';   // page communication : …/hall/communication/ (même page, code communication)   // MULTI : une diapo peut viser plusieurs écrans (script v7)
     // SLOTS : le script gère les créneaux (jours / heures)   // ROLE : 'all' ou 'LEGT' ; SECTORS : le script gère les secteurs
   // Écrans visés : « LP » seul, « LP, COLLEGE » pour plusieurs, « Établissement » pour les quatre
@@ -296,13 +360,15 @@
   const short = (page) => new URL(SLUG[HALL] + '/' + (page ? page + '/' : ''), location.href);
   const screenUrl = () => short('').href;
   function setHall() {
+    if (UI && document.getElementById('cst')) return;   // l'espace Communication a son propre en-tête
     document.getElementById('hname').textContent = MODE === 'propose' && !P.get('secteur') ? 'Écrans SJLS' : (COM ? 'Communication · ' : '') + HALLS[HALL];
     document.getElementById('hScreen').href = screenUrl();
     document.title = document.getElementById('hname').textContent + (MODE === 'admin' ? ' – Diapos' : ' – Proposer une diapo');
     const sel = document.getElementById('hHall');
-    sel.hidden = !(MODE === 'admin' && ROLE === 'all' && SECTORS); sel.value = HALL;
+    sel.hidden = UI || !(MODE === 'admin' && ROLE === 'all' && SECTORS); sel.value = HALL;
   }
 
+  if (UI) document.body.classList.add('com');
   const $app = document.getElementById('app');
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
@@ -471,10 +537,14 @@
       { type:'Annonce', title:'Club échecs', text:'Le jeudi midi au CDI, ouvert à tous !', active:false, by:'M. Le Goff' },
       { type:'Annonce', title:'Portes ouvertes', text:'Samedi 14 mars, 9 h – 13 h : tout le groupe scolaire ouvre ses portes !', active:true, sector:'Établissement' },
       { type:'Annonce', title:'Bac blanc', text:'Bac blanc de français : jeudi en salle polyvalente.', active:true, sector:'LEGT' },
-    ] };
-    const sec = (r) => sectorOf(r.sector) || 'LP', mine = (r) => sec(r) === ETAB || hallsOf(sec(r)).includes(HALL);
-    const list = () => ({ ok:true, role:'all', secteur: HALL, creneaux:true, multi:true, rows: db.rows.map((r, i) => Object.assign({ start:'', end:'', text:'', url:'', by:'', dur:'', days:'', hours:'' }, r, { row:i, sector: sec(r) })).filter(mine), hash:'v' + db.v });
-    const put = () => sessionStorage.setItem('hm-demo', JSON.stringify(db));
+    ].concat(UI ? [
+      { type:'Annonce', title:'Marché de Noël', text:'Jeudi, hall du lycée, de 12 h à 14 h', url:'opt:fond=magenta;align=centre', dur:15, active:true, start: today(), end: isoUTC(Date.parse(today()) + 2 * 864e5) },
+      { type:'Annonce', title:'Permanence du CDI', text:'Ouvert sur le temps du midi', url:'opt:fond=jaune', active:true, days:'lun,mar,jeu,ven', hours:'12:00-14:00' },
+      { type:'Annonce', title:'Rentrée de janvier', text:'Reprise des cours lundi matin', url:'opt:fond=bleu', active:true, start: isoUTC(Date.parse(today()) + 4 * 864e5) },
+    ] : []) };
+    const sec = (r) => sectorOf(r.sector) || 'LP', HD = data.secteur || HALL, mine = (r) => sec(r) === ETAB || hallsOf(sec(r)).includes(HD);
+    const list = () => ({ ok:true, role: P.get('role') || 'all', secteur: HALL, creneaux:true, multi:true, rows: db.rows.map((r, i) => Object.assign({ start:'', end:'', text:'', url:'', by:'', dur:'', days:'', hours:'' }, r, { row:i, sector: sec(r) })).filter(mine), hash:'v' + db.v });
+    const put = () => { try { sessionStorage.setItem('hm-demo', JSON.stringify(db)); } catch {} };
     return new Promise((res, rej) => setTimeout(() => {
       if (action === 'login') return CODE ? res({ ok:true, role:'all', secteur: HALL }) : rej(new Error('Saisis un code (en démo, n\'importe lequel).'));
       if (action === 'needcode') return res({ ok:true, colleagues:false, multi:true });
@@ -796,6 +866,7 @@
       if (!MEDIA) MEDIA = DEMO || await api('media', { op:'list' }).then(m => { mediaItems = m.items || []; return true; }, () => false);
     }
     catch (err) { return err.message.includes('Code') ? viewLogin(err.message) : viewError(err.message); }
+    if (UI && MULTI) return comView();
     $app.replaceChildren(h(`<div>
       <div class="tools">
         <div class="chips" id="chips"></div>
@@ -959,7 +1030,7 @@
     if (data.op === 'add') db.unshift(Object.assign({ id:'d' + Date.now(), at: new Date().toISOString(), by: COM ? 'code communication' : 'code admin général', theme: data.theme || 'Autre' }, data.item, { type: String(data.item.type).replace(/ urgente$/, '') }));
     if (data.op === 'remove') db = db.filter(m => m.id !== data.id);
     if (data.op === 'update') db = db.map(m => m.id === data.id ? Object.assign({}, m, data.theme ? { theme: data.theme } : {}, data.title != null ? { title: data.title } : {}) : m);
-    sessionStorage.setItem('hm-demo-media', JSON.stringify(db));
+    try { sessionStorage.setItem('hm-demo-media', JSON.stringify(db)); } catch {}
     await new Promise(r => setTimeout(r, 250));
     return { ok:true, items: db };
   }
@@ -1368,6 +1439,452 @@
     draw();
   }
 
+  // ================= Espace de gestion : communication (?com=1) et chaque hall =================
+  // Trois colonnes comme dans Prodisplay : Médiathèque (dossiers, corbeille) | Mes écrans et groupes | Planning de la semaine.
+  // Tout s'enregistre tout seul ; retirer un média d'un écran le garde dans la médiathèque.
+  const BIN = 'Corbeille', GROUPS = { LYCEES:{ l:'Les deux lycées', s:'LP, LEGT', d:'Mexique + Japon' }, ETAB:{ l:'Tout l\'établissement', s:ETAB, d:'Les quatre écrans' } };
+  const TVC = { LP:'#e6007e', LEGT:'#0069b4', COLLEGE:'#95c11f', SELF:'#f9b000' }, SECT = { LP:'Lycée pro', LEGT:'Lycée général', COLLEGE:'Collège', SELF:'Restauration' };
+  const MODELES = [
+    { l:'Événement', fond:'degrade', extra:'taille=grand;align=centre', title:'Nom de l\'événement', text:'Date · heure · lieu', theme:'Événements et portes ouvertes' },
+    { l:'Information', fond:'blanc', title:'Titre de l\'information', text:'Ton message ici', theme:'Vie de l\'établissement' },
+    { l:'Rappel', fond:'jaune', title:'Rappel', text:'Ce qu\'il ne faut pas oublier', theme:'Vie scolaire' },
+    { l:'Félicitations', fond:'magenta', extra:'taille=grand;align=centre;anim=zoom', title:'Bravo !', text:'À qui, et pourquoi', theme:'Vie de l\'établissement' },
+    { l:'Réunion', fond:'bleu', title:'Réunion', text:'Qui · date · heure · salle', theme:'Vie de l\'établissement' },
+    { l:'Pastorale', fond:'nuit', extra:'align=centre', title:'Titre du temps fort', text:'Date · heure · chapelle', theme:'Pastorale' },
+    { l:'Orientation', fond:'vert', title:'Forum, salon, mini-stage…', text:'Date · heure · inscription', theme:'Orientation' },
+    { l:'Page blanche', fond:'blanc', title:'', text:'', theme:'Autre' },
+  ];
+  let cGroup = '', cMon = '', cOff = false, cTab = 'pla', cDrag = null, cHist = [], cLast = '', cTimer = 0, cSaving = null, cAt = 0, cOpen = null, cQ = '', cS = '', cPlus = false;
+  const addDay = (iso, n) => isoUTC(Date.parse(iso) + n * 864e5), monday = (iso) => addDay(iso, -((new Date(iso).getUTCDay() + 6) % 7));
+  const weekNo = (mon) => { const th = Date.parse(mon) + 3 * 864e5, y = new Date(th).getUTCFullYear(); return 1 + Math.floor((th - Date.UTC(y, 0, 1)) / 6048e5); };
+  const cSole = () => ROLE !== 'all';   // responsable d'un seul hall
+  const cSector = () => cGroup ? GROUPS[cGroup].s : HALL;
+  const cName = () => cGroup ? GROUPS[cGroup].l : HALLS[HALL].replace('Self', 'Selfs');
+  const cTitle = (it) => it.title || (it.k === 'Annonce' ? plainText(it.text || '').slice(0, 80) : '') || ((T[it.k] || {}).auto ? it.k : '') || host(it.url) || 'Sans titre';
+  const isFile = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+  const cSoon = (msg, label, fn) => { toast(msg); const t = document.querySelector('#toastRoot .toast'); if (t && label) { const b = h(`<button>${label}</button>`); b.onclick = () => { t.remove(); fn(); }; t.append(b); } };
+
+  // ---------- Enregistrement automatique ----------
+  function cStatus(k, msg) { const s = $('cst'); if (!s) return; s.className = 'cst ' + k; s.title = msg; s.innerHTML = (k === 'ok' ? '✓' : k === 'ko' ? '⚠️' : '⏳') + '<span class="lgt"> ' + esc(msg.replace(/^(✓|⚠️) /, '')) + '</span>'; $('cundo').disabled = !cHist.length; }
+  const cRows = () => items.map(it => ({ row: it.row ?? null, type: it.k === 'Annonce' && it.urgent ? 'Annonce urgente' : it.k, title: it.title || '', text: it.text || '', url: it.url || '', dur: it.dur === '' || it.dur == null ? '' : Number(it.dur), start: it.start || '', end: it.end || '', active: !!it.active, by: it.by || '', sector: it.sector || HALL, days: it.days || '', hours: it.hours || '' }));
+  function touch(now) {
+    const s = snap(); if (s !== cLast) { cHist.push(cLast); if (cHist.length > 20) cHist.shift(); cLast = s; }
+    comRender(); if (!dirty()) return;
+    cStatus('', 'Enregistrement…'); clearTimeout(cTimer); cTimer = setTimeout(cFlush, now ? 0 : 1200);
+  }
+  function cFlush() {
+    clearTimeout(cTimer); if (cSaving) return cSaving;
+    if (!dirty()) { cStatus('ok', '✓ Tout est enregistré'); return Promise.resolve(true); }
+    const p = cSaving = (async () => {
+      let tries = 0;
+      try {
+        while (dirty()) {
+          const sent = items.slice(), before = snap();
+          let j;
+          try { j = await api('save', { rows: cRows(), hash }); }
+          catch (err) { if (!err.conflict || ++tries > 4) throw err; await cMerge(); continue; }
+          hash = j.hash; cAt = Date.now(); cCache[HALL] = j;
+          if (j.rows.length !== sent.length) { load(j.rows); cLast = saved; comRender(); break; }
+          sent.forEach((it, i) => it.row = j.rows[i].row);      // un geste fait pendant l'envoi reste « à enregistrer »
+          saved = JSON.stringify(JSON.parse(before).map((x, i) => Object.assign(x, { row: j.rows[i].row }))); cLast = snap();
+        }
+        cStatus('ok', DEMO ? '✓ Enregistré (démo)' : '✓ Tout est enregistré'); return true;
+      } catch (err) {
+        if (err.conflict) { saved = snap(); cHist = []; cSaving = null; await cReload(); cStatus('ok', '✓ À jour'); toast('Quelqu\'un a modifié les écrans au même moment. La liste est à jour : refais ton dernier geste.', true); }
+        else { cStatus('ko', '⚠️ Non enregistré'); cSoon('Pas enregistré : ' + err.message, 'Réessayer', cFlush); document.querySelector('#toastRoot .toast')?.classList.add('bad'); }
+        return false;
+      }
+    })();
+    p.finally(() => { if (cSaving === p) cSaving = null; });
+    return p;
+  }
+  // Quelqu'un d'autre a enregistré entre-temps : on reprend sa version et on y remet nos gestes
+  const cKey = (x) => JSON.stringify([x.k, x.title || '', x.text || '', x.url || '', String(x.dur || ''), x.start || '', x.end || '', !!x.active, x.sector, x.days || '', x.hours || '', !!x.urgent]);
+  async function cMerge() {
+    const mine = items, base = JSON.parse(saved), asked = HALL, j = await api('list'); if (HALL !== asked) return;
+    const now = items; load(j.rows); hash = j.hash; const theirs = items, pair = new Map(), used = new Set(), out = []; let both = 0;
+    base.forEach(b => { const x = theirs.find(y => !used.has(y) && cKey(y) === cKey(b)); if (x) { pair.set(b, x); used.add(x); } });
+    const left = base.slice(), place = new Map();
+    for (const m of now === mine ? mine : now) {
+      const n = left.findIndex(b => m.row != null ? b.row === m.row : b.row == null && cKey(b) === cKey(m)), b = n >= 0 ? left.splice(n, 1)[0] : null, x = b && pair.get(b);
+      if (!b) { m.row = null; out.push(m); } else if (x) { m.row = x.row; place.set(x, m); out.push(m); } else if (cKey(m) !== cKey(b)) both++;
+    }
+    theirs.forEach((x, i) => { if (used.has(x)) return; const p = place.get(theirs[i - 1]); out.splice(p ? out.indexOf(p) + 1 : i ? out.length : 0, 0, x); place.set(x, x); });
+    items = out; cLast = snap(); cHist = []; comRender();
+    toast(both ? 'Un collègue a modifié le même média : sa version est gardée, vérifie-la.' : 'Un collègue a aussi modifié les écrans : ses changements et les tiens sont gardés.', !!both);
+  }
+  function cUndo() {
+    if (!cHist.length) return;
+    items = JSON.parse(cHist.pop()).map(r => Object.assign({ _id: ++uid }, r, { row:null })); cLast = snap();
+    comRender(); cStatus('', 'Enregistrement…'); clearTimeout(cTimer); cTimer = setTimeout(cFlush, 600); toast('Dernier geste annulé');
+  }
+  const cCache = {}, cIdle = () => !dirty() && !cSaving && !document.getElementById('modalRoot').children.length;
+  async function cReload() { const h0 = HALL, j = await api('list'); cCache[h0] = j; if (HALL !== h0) return; load(j.rows); hash = j.hash; cLast = saved; cAt = Date.now(); comRender(); }
+  // Les autres écrans sont lus d'avance : on passe de l'un à l'autre sans attendre
+  async function cPreload() { if (cSole()) return; for (const k of HALL_KEYS) if (!cCache[k]) try { cCache[k] = await api('list', { secteur: k }); } catch { return; } drawMedia(); }
+  addEventListener('keydown', (e) => { if (UI && $('cst') && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !document.getElementById('modalRoot').children.length && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); cUndo(); } });
+  // De retour sur la page : on relit les écrans, pour voir ce que les autres ont changé
+  addEventListener('focus', () => { if (UI && $('cst') && !DEMO && !dirty() && !cSaving && !document.getElementById('modalRoot').children.length && Date.now() - cAt > 60000) { cAt = Date.now(); const h0 = HALL; api('list').then(j => { if (HALL === h0 && !dirty() && !cSaving && j.hash !== hash && !document.getElementById('modalRoot').children.length) { load(j.rows); hash = j.hash; cLast = saved; cHist = []; comRender(); } }, () => {}); } });
+
+  async function cGo(hall, group) {           // changer d'écran ou de groupe
+    const target = group ? 'LP' : hall;
+    if (dirty() && !await cFlush()) return false;
+    cGroup = group || '';
+    if (target !== HALL) {
+      const old = HALL; HALL = target; setHall(); drawScreens(); $('cplan').innerHTML = '<div class="empty"><span class="spin"></span> Lecture de l\'écran…</div>';
+      const c = cCache[target]; cHist = [];
+      if (c) { load(c.rows); hash = c.hash; cLast = saved; cAt = Date.now(); comRender(); cTabTo('pla');
+        api('list').then(j => { cCache[target] = j; if (HALL === target && j.hash !== hash && cIdle()) { load(j.rows); hash = j.hash; cLast = saved; comRender(); } }, () => {}); return true; }
+      try { await cReload(); } catch (err) { HALL = old; setHall(); comRender(); toast(err.message, true); return false; }
+    }
+    comRender(); cTabTo('pla'); return true;
+  }
+  function cTabTo(t) { cTab = t; const c = document.querySelector('.c3'); if (!c) return; c.dataset.tab = t; c.querySelectorAll('.cnav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); }
+
+  // ---------- La page ----------
+  function comView() {
+    document.getElementById('hname').parentNode.innerHTML = `<span id="hname">${COM ? 'Communication' : cSole() ? esc(cName()) : 'Gestion des écrans'}</span> <small class="lgt">Écrans Saint Joseph</small><small id="hsub"></small>`;
+    document.title = (COM ? 'Communication' : cSole() ? cName() : 'Gestion') + ' – écrans'; $('hsub').textContent = DEMO ? 'démo : rien n\'est envoyé' : '';
+    if (!$('cst')) document.getElementById('hInstall').before(h('<span class="cst ok" id="cst" title="Tout est enregistré">✓<span class="lgt"> Tout est enregistré</span></span>'), h('<button class="hbtn" id="cundo" disabled title="Annuler le dernier geste">↶<span class="lgt"> Annuler</span></button>'), h('<button class="hbtn" id="chelp" title="Aide">?<span class="lgt"> Aide</span></button>'));
+    $('cundo').onclick = cUndo; $('chelp').onclick = comHelp;
+    cMon = cMon || monday(today()); cLast = saved; cAt = Date.now();
+    $app.replaceChildren(h(`<div class="c3" data-tab="${cTab}">
+      <section class="smed"><div class="cbar"><span>Médiathèque</span><button id="cfold" title="Nouveau dossier">📁＋</button></div>
+        <button class="btn primary cnew" id="cnew">＋ Créer un média</button>
+        <div class="cfind"><input id="cq" type="search" placeholder="Chercher…" aria-label="Chercher un média"><select id="cs" title="Filtrer par secteur"><option value="">Tous</option>${HALL_KEYS.map(k => `<option value="${k}">${SHORT[k]}</option>`).join('')}</select></div>
+        <div class="cscroll" id="cmed"></div></section>
+      <section class="secr"><div class="cbar"><span>${cSole() ? 'Mon écran' : 'Mes écrans'}</span></div><div class="cscroll"><div id="cecr"></div>${cSole() ? '' : '<div class="cbar"><span>Groupes d\'écrans</span></div>'}<div id="cgrp"></div><div class="cdeco" id="cdeco"></div></div></section>
+      <section class="spla"><div class="cbar"><span id="cpt"></span><button id="cprev" title="Semaine précédente">‹</button><button id="csem" title="Revenir à cette semaine"></button><button id="cnext" title="Semaine suivante">›</button></div><div class="cscroll" id="cplan"></div></section>
+      <nav class="cnav"><button data-t="med"><span>🗂️</span>Médiathèque</button><button data-t="ecr"><span>📺</span>Écrans</button><button data-t="pla"><span>📅</span>Planning</button></nav></div>`));
+    document.querySelectorAll('.cnav button').forEach(b => b.onclick = () => cTabTo(b.dataset.t)); cTabTo(cTab);
+    $('cnew').onclick = () => comCreate(); $('cq').value = cQ; $('cs').value = cS;
+    $('cq').oninput = () => { cQ = $('cq').value; drawMedia(); }; $('cs').onchange = () => { cS = $('cs').value; drawMedia(); };
+    $('cfold').onclick = () => { const n = (prompt('Nom du nouveau dossier') || '').replace(/\s+/g, ' ').trim().slice(0, 40); if (!n) return; const l = cFolders(); if (!l.includes(n)) localStorage.setItem('hm-com-dossiers', JSON.stringify(l.concat(n))); cOpen?.add(n); drawMedia(); };
+    const wk = (n) => () => { cMon = n ? addDay(cMon, 7 * n) : monday(today()); drawPlan(); }; $('cprev').onclick = wk(-1); $('cnext').onclick = wk(1); $('csem').onclick = wk(0);
+    // Fichiers glissés depuis l'ordinateur : sur la médiathèque = rangés ; sur le planning = rangés puis programmés
+    const zone = (el, fn) => { el.ondragover = (e) => { if (isFile(e)) { e.preventDefault(); el.style.boxShadow = 'inset 0 0 0 3px #0069b4'; } }; el.ondragleave = (e) => { if (!el.contains(e.relatedTarget)) el.style.boxShadow = ''; }; el.ondrop = (e) => { el.style.boxShadow = ''; if (isFile(e)) { e.preventDefault(); fn([...e.dataTransfer.files]); } }; };
+    zone(document.querySelector('.smed'), (f) => comImport(f, true)); zone(document.querySelector('.spla'), (f) => comImport(f));
+    comRender();
+    mediaApi({ op:'list' }).then(j => { mediaItems = j.items; drawMedia(); }, (err) => { mediaItems = mediaItems || []; drawMedia(); toast(err.message, true); });
+    cCache[HALL] = { rows: JSON.parse(saved).filter(x => x.row != null), hash }; setTimeout(cPreload, 600);
+    if (!localStorage.getItem('hm-com-vu')) comHelp();
+  }
+  function comRender() { drawScreens(); drawPlan(); drawMedia(); }
+  const cFolders = () => { try { return JSON.parse(localStorage.getItem('hm-com-dossiers')) || []; } catch { return []; } };
+
+  const cThumb = (m) => { const f = typeKey(m.type, m.url) === 'Annonce' ? (m.urgent ? 'urg' : optOf(m).fond || 'blanc') : ''; return f ? mediaThumb(m).replace('mth text', 'mth text mo f-' + f) : mediaThumb(m); };
+  function cZoom(it) {
+    const root = document.getElementById('modalRoot'), w = Math.min(innerWidth - 32, (innerHeight - 140) * 16 / 9, 1100);
+    root.innerHTML = `<div class="modal"><div style="width:${w}px"><div class="mhead" style="color:#fff;margin-bottom:10px"><h2 style="flex:1">${esc(cTitle(it))}</h2><button class="btn" id="zx">Fermer</button></div><div class="pv"></div></div></div>`;
+    preview(root.querySelector('.pv'), it); $('zx').onclick = cModal(root);
+  }
+  // ---------- Colonne 1 : médiathèque ----------
+  function drawMedia() {
+    const box = $('cmed'); if (!box) return;
+    if (!mediaItems || (DEMO && !mediaItems.length && !sessionStorage.getItem('hm-demo-media'))) { box.innerHTML = '<div class="empty"><span class="spin"></span></div>'; return; }
+    const q = norm(cQ), all = mediaItems.filter(m => (!cS || hallsOf(m.sector).includes(cS)) && (!q || norm(m.title + ' ' + plainText(m.text || '') + ' ' + m.theme).includes(q)));
+    const names = [...new Set(themesAll().concat(cFolders()))].filter(t => t !== BIN && (all.some(m => m.theme === t) || (!q && !cS && cFolders().includes(t)))).concat(BIN);
+    if (!cOpen) cOpen = new Set(mediaItems.length <= 14 ? names.filter(n => n !== BIN) : names.slice(0, 1));
+    const top = box.scrollTop;
+    box.innerHTML = (mediaItems.length ? '' : '<div class="cvide">Ta médiathèque est vide.<br><b>Glisse ici tes images, PDF, PowerPoint ou vidéos.</b></div>') + names.map(n => { const l = all.filter(m => m.theme === n), op = q ? l.length : cOpen.has(n);
+      return `<button class="fold" data-f="${esc(n)}"><i>${op ? '▼' : '▶'}</i>${n === BIN ? '🗑️' : op ? '📂' : '📁'}<span>${esc(n)}</span><b>${l.length || ''}</b></button>${op ? l.map(m => `<div class="med" draggable="true" data-m="${esc(m.id)}" title="Glisse-le sur un jour ou sur un écran">${cThumb(m)}<div class="tx"><b>${esc(cTitle({ k: typeKey(m.type, m.url), title: m.title, text: m.text, url: m.url }))}</b><small>${esc(sectorLabel(m.sector))}</small></div><div class="mb"><button class="go" data-a="go" title="Diffuser sur ${esc(cName())}">＋</button>${canEditMedia(m) ? '<button data-a="more" title="Renommer, changer de dossier, supprimer">⋯</button>' : ''}</div></div>`).join('') : ''}`; }).join('');
+    const miss = cMissing(); if (miss.length && !q && !cS) box.append(Object.assign(h(`<button class="cimp">📥 <span><b>Ranger ${miss.length > 1 ? 'les ' + miss.length + ' médias' : 'le média'} déjà sur les écrans</b><small>Une copie de chacun, classée par dossier</small></span></button>`), { onclick: () => cImportAll(miss) }));
+    box.scrollTop = top;
+    box.querySelectorAll('.fold').forEach(b => { const n = b.dataset.f;
+      b.onclick = () => { cOpen.has(n) ? cOpen.delete(n) : cOpen.add(n); drawMedia(); };
+      cTarget(b, (dr) => dr.media ? cMove(dr.media, n) : dr.it && (n === BIN ? cRemove(dr.it) : cStore(dr.it, n)));
+    });
+    box.querySelectorAll('.med').forEach(el => { const m = mediaItems.find(x => x.id === el.dataset.m);
+      el.ondragstart = (e) => { cDrag = { media: m }; e.dataTransfer.effectAllowed = 'copyMove'; e.dataTransfer.setData('text/plain', m.title || 'média'); }; el.ondragend = () => cDrag = null;
+      el.querySelector('.mth').onclick = () => cZoom({ k: typeKey(m.type, m.url), title: m.title, text: m.text, url: m.url }); el.querySelector('.mth').title = 'Voir en grand';
+      el.querySelector('.tx').ondblclick = () => cPlace(m); el.querySelector('[data-a=go]').onclick = () => cPlace(m); el.querySelector('[data-a=more]')?.addEventListener('click', () => cMediaMenu(m));
+    });
+  }
+  function cTarget(el, fn) {                      // zone où l'on peut lâcher un média (pas un fichier)
+    el.addEventListener('dragover', (e) => { if (!cDrag) return; e.preventDefault(); e.stopPropagation(); el.classList.add('over'); });
+    el.addEventListener('dragleave', () => el.classList.remove('over'));
+    el.addEventListener('drop', (e) => { if (!cDrag) return; e.preventDefault(); e.stopPropagation(); el.classList.remove('over'); const d = cDrag; cDrag = null; fn(d); });
+  }
+  const cGuess = (it) => { const n = norm((it.title || '') + ' ' + plainText(it.k === 'Annonce' ? it.text || '' : ''));
+    return ([[/\b(avent|messe|pastoral|careme|priere|celebration|aumonerie|chapelle|la salle|paques)/, 'Pastorale'], [/erasmus|international|mobilite|etranger|quebec|irlande|mons\b/, 'International'], [/portes? ouvertes?|\bjpo\b|forum|marche de noel|soiree|gala|concert/, 'Événements et portes ouvertes'], [/orientation|parcoursup|metier|salon|mini-?stage|stage|apprenti/, 'Orientation'], [/bac blanc|examen|brevet|epreuve|\bccf\b/, 'Examens'], [/sport|cross|\bas\b|tournoi|unss|foot|hand|basket/, 'Sport'], [/sante|prevention|harcel|addiction|don du sang|securite/, 'Santé et prévention'], [/theatre|cinema|musee|sortie|culture|exposition|cdi|lecture|voyage/, 'Culture et sorties'], [/carnet|retard|absence|telephone|vie scolaire|reglement|casier|self|cantine/, 'Vie scolaire']].find(x => x[0].test(n)) || [0, 'Autre'])[1]; };
+  function cMissing() {
+    const seen = new Set(), out = [];
+    for (const [k, j] of Object.entries(cCache)) for (const x of k === HALL ? items : j.rows) { const it = Object.assign({}, x, { k: x.k || typeKey(x.type, x.url), sector: sectorOf(x.sector) || k });
+      if (!MEDIA_TYPES.includes(it.k) || it.urgent || /urgen/i.test(x.type || '') || (!it.active && it.by) || /^data:/.test(it.url || '') || (it.k !== 'Annonce' && !it.url)) continue;
+      const id = it.k + '|' + (it.url || '') + (it.k === 'Annonce' ? '|' + it.title + '|' + it.text : ''); if (seen.has(id) || cKnown(it)) continue; seen.add(id); out.push(it); }
+    return out;
+  }
+  async function cImportAll(list) {
+    const root = document.getElementById('modalRoot'); let stop = false, n = 0;
+    root.innerHTML = `<div class="modal"><div class="narrowbox" style="text-align:center"><h2 id="iz">Rangement…</h2><progress id="ip" max="${list.length}" value="0" style="width:100%;height:14px;margin:12px 0"></progress><p class="muted">Garde cette page ouverte. Rien ne change sur les écrans.</p><button class="btn" id="is">Arrêter</button></div></div>`;
+    $('is').onclick = () => stop = true;
+    try { for (const it of list) { if (stop) break; $('iz').textContent = `Rangement ${n + 1} sur ${list.length}`; await cAdd(it, cGuess(it)); $('ip').value = ++n; } toast(`${n} média${n > 1 ? 's rangés' : ' rangé'} ✓ Glisse-les d'un dossier à l'autre si besoin.`); }
+    catch (err) { toast(`${n} rangés, puis : ${err.message}`, true); }
+    root.innerHTML = ''; drawMedia();
+  }
+  const cPlace = (m, more) => comEditor(null, Object.assign({ k: typeKey(m.type, m.url), title: m.title || '', text: m.text || '', url: m.url || '', dur: m.dur || '', sector: cSector(), _media: m.id }, more));
+  async function cMove(m, theme, title) {
+    if (m.theme === theme && title == null) return;
+    if (!canEditMedia(m)) return toast('Ce média appartient à un autre secteur : tu peux le diffuser, pas le déplacer.');
+    const old = m.theme, ot = m.title; m.theme = theme; if (title != null) m.title = title; drawMedia();
+    try { mediaItems = (await mediaApi(Object.assign({ op:'update', id: m.id, theme }, title != null ? { title } : {}))).items; drawMedia();
+      if (theme === BIN) cSoon('Mis à la corbeille', 'Annuler', () => { const x = mediaItems.find(y => y.id === m.id); if (x) cMove(x, old); }); else if (theme !== old) toast('Rangé dans « ' + theme + ' »'); }
+    catch (err) { m.theme = old; m.title = ot; drawMedia(); toast(err.message, true); }
+  }
+  const cKnown = (it) => (mediaItems || []).find(m => typeKey(m.type, m.url) === it.k && (m.url || '') === (it.url || '') && (it.k !== 'Annonce' || ((m.text || '') === (it.text || '') && (m.title || '') === (it.title || ''))));
+  async function cAdd(it, theme) {                // une seule copie par média ; celle de la corbeille est ressortie
+    const x = cKnown(it);
+    if (x) { if (theme !== BIN && x.theme !== theme && canEditMedia(x)) mediaItems = (await mediaApi({ op:'update', id: x.id, theme })).items; }
+    else mediaItems = (await mediaApi({ op:'add', theme, item:{ type: it.k, title: it.title || '', text: it.text || '', url: it.url || '', dur: it.dur === '' || it.dur == null ? '' : Number(it.dur), sector: it.sector || HALL } })).items;
+    drawMedia();
+  }
+  async function cStore(it, theme) {
+    if (!MEDIA_TYPES.includes(it.k)) return toast('« ' + it.k + ' » est automatique : rien à ranger.');
+    try { await cAdd(it, theme); cOpen?.add(theme); drawMedia(); toast('Copie rangée dans « ' + theme + ' »'); } catch (err) { toast(err.message, true); }
+  }
+  async function cRemove(it) {                    // retirer d'un écran : le média reste dans la médiathèque
+    const many = hallsOf(it.sector).length > 1;
+    if (many && !confirm(`« ${cTitle(it)} » passe sur plusieurs écrans (${sectorLabel(it.sector)}).\nLe retirer de tous ces écrans ?`)) return;
+    try { if (MEDIA_TYPES.includes(it.k) && !cKnown(it)) { cStatus('', 'Enregistrement…'); await cAdd(it, BIN); } }
+    catch (err) { cStatus('ko', '⚠️ Non retiré'); return toast(err.message, true); }
+    const i = items.findIndex(x => x._id === it._id); if (i < 0) return;
+    items.splice(i, 1); touch(); cSoon(MEDIA_TYPES.includes(it.k) ? 'Retiré de l\'écran, gardé dans la médiathèque' : 'Retiré de l\'écran', 'Annuler', cUndo);
+  }
+  function cMediaMenu(m) {
+    const root = document.getElementById('modalRoot'), bin = m.theme === BIN;
+    root.innerHTML = `<div class="modal"><form class="narrowbox" autocomplete="off"><h2 style="margin:0 0 12px">${esc(m.title || m.type)}</h2>
+      <label class="f" for="mTitle">Nom</label><input class="t" id="mTitle" maxlength="200" value="${esc(m.title)}"><label class="f" for="mTheme">Dossier</label>${themeField(m.theme)}<div class="err" id="mErr"></div>
+      <div style="display:flex;gap:8px;margin-top:20px;flex-wrap:wrap"><button type="button" class="btn danger" id="mDel">${bin ? 'Supprimer pour toujours' : '🗑️ Corbeille'}</button><span style="flex:1"></span><button type="button" class="btn ghost" id="mC">Annuler</button><button class="btn primary">Enregistrer</button></div></form></div>`;
+    const getTheme = wireTheme(root), close = cModal(root); $('mC').onclick = close;
+    $('mDel').onclick = async () => { if (!bin) { close(); return cMove(m, BIN); }
+      if (!confirm(`Supprimer « ${m.title || m.type} » de la médiathèque ? Il n'y aura pas de retour possible.`)) return;
+      close(); try { mediaItems = (await mediaApi({ op:'remove', id: m.id })).items; drawMedia(); toast('Supprimé'); } catch (err) { toast(err.message, true); } };
+    root.querySelector('form').onsubmit = (e) => { e.preventDefault(); const t = getTheme(); if (!t) return $('mErr').textContent = 'Donne un nom au dossier.'; const n = $('mTitle').value.trim(); close(); cOpen?.add(t); cMove(m, t, n); };
+  }
+  function cModal(root) {                         // Échap ou clic à côté = fermer
+    const onKey = (e) => { if (e.key === 'Escape') close(); }, close = () => { root.innerHTML = ''; removeEventListener('keydown', onKey); };
+    addEventListener('keydown', onKey); root.querySelector('.modal').onmousedown = (e) => { if (e.target.classList.contains('modal')) close(); };
+    return close;
+  }
+
+  // ---------- Colonne 2 : écrans et groupes ----------
+  function drawScreens() {
+    if (!$('cecr')) return;
+    $('cecr').innerHTML = (cSole() ? [HALL] : HALL_KEYS).map(k => `<button class="ec${!cGroup && k === HALL ? ' on' : ''}" data-h="${k}"><span class="tv" style="--c:${TVC[k]}"></span><span>${k === 'SELF' ? 'Selfs' : HALLS[k]}<small>${SECT[k]}</small></span></button>`).join('');
+    $('cgrp').innerHTML = cSole() ? '' : Object.entries(GROUPS).map(([k, g]) => `<button class="ec${cGroup === k ? ' on' : ''}" data-g="${k}"><span class="tv" style="--c:${k === 'ETAB' ? 'linear-gradient(90deg,#e6007e 25%,#f9b000 0 50%,#95c11f 0 75%,#0069b4 0)' : 'linear-gradient(90deg,#e6007e 50%,#0069b4 0)'}"></span><span>${g.l}<small>${g.d}</small></span></button>`).join('');
+    document.querySelectorAll('.ec').forEach(b => { const go = () => cGo(b.dataset.h, b.dataset.g); b.onclick = go;
+      cTarget(b, async (dr) => { const src = dr.media || dr.it; if (dr.it && !MEDIA_TYPES.includes(dr.it.k)) return toast('Ouvre plutôt « ' + dr.it.k + ' » et coche les écrans.'); if (await go()) dr.media ? cPlace(src) : comEditor(null, { k: src.k, title: src.title, text: src.text, url: src.url, dur: src.dur, start: src.start, end: src.end, days: src.days, hours: src.hours, sector: cSector(), _media: '-' }); }); });
+    const it = items.find(x => x.k === 'Thème' && x.sector === HALL), cur = themeKey(it), nm = cGroup ? '' : cName();
+    $('cdeco').innerHTML = cGroup ? '<span class="muted">Tu vois ici les médias communs à ce groupe. Choisis un écran pour voir tout ce qui y passe.</span>' : `<button class="btn" id="clive">👁 Voir l'écran en direct</button><button class="btn danger" id="curg">🚨 Média prioritaire</button><b>🎨 Décor de fête</b><select id="cthm" aria-label="Décor de fête">${Object.entries(THEME_LABELS).map(([k, l]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+    if (cGroup) return;
+    $('cthm').onchange = (e) => { it.text = e.target.value; it.active = true; touch(true); toast('Décor changé sur ' + nm); };
+    $('curg').onclick = () => comEditor(null, { k:'Annonce', urgent:true, sector: HALL });
+    $('clive').onclick = () => { const root = document.getElementById('modalRoot'), w = Math.min(innerWidth - 40, (innerHeight - 130) * 16 / 9, 1280);
+      root.innerHTML = `<div class="modal"><div style="width:${w}px"><div class="mhead" style="color:#fff;margin-bottom:10px"><h2 style="flex:1">${esc(nm)}</h2><a class="btn" href="${screenUrl()}" target="_blank" rel="noopener">Ouvrir en grand</a><button class="btn" id="lc">Fermer</button></div><div style="height:${w * 9 / 16}px;overflow:hidden;border-radius:12px;background:#000"><iframe src="${screenUrl()}" title="${esc(nm)}" style="border:0;width:1280px;height:720px;transform-origin:0 0;transform:scale(${w / 1280})"></iframe></div></div></div>`; $('lc').onclick = cModal(root); };
+  }
+
+  // ---------- Colonne 3 : planning de la semaine ----------
+  const onDay = (it, iso) => { const d = daysOf(it.days); return (!it.start || it.start <= iso) && (!it.end || it.end >= iso) && (!d.length || d.length === 7 || d.includes(JOURS[(new Date(iso).getUTCDay() + 6) % 7])); };
+  function barsHTML(it) {
+    const seg = []; for (let i = 0; i < 7; i++) if (onDay(it, addDay(cMon, i))) { const l = seg[seg.length - 1]; if (l && l[1] === i - 1) l[1] = i; else seg.push([i, i]); }
+    if (!seg.length) return `<span class="rien">${it.end && it.end < cMon ? 'terminé le ' + frDate(it.end) : it.start > addDay(cMon, 6) ? 'à partir du ' + frDate(it.start) : 'rien cette semaine'}</span>`;
+    const hr = hoursOf(it.hours), cls = !it.active ? ' pau' : it.urgent ? ' urg' : it.start > today() ? ' fut' : '';
+    return seg.map(([a, b], n) => { const first = !n, last = n === seg.length - 1, w = b - a + 1;
+      const t = hr ? hfr(hr[0]) + '–' + hfr(hr[1]) : w < 2 ? '' : !it.start && !it.end && w === 7 ? 'En continu' : it.end && it.end >= addDay(cMon, a) && last ? 'jusqu\'au ' + frDate(it.end) : it.start && first && it.start >= addDay(cMon, a) && w > 1 ? 'dès le ' + frDate(it.start) : w > 2 ? 'Toute la journée' : '';
+      return `<div class="bar7${cls}" style="left:calc(${a / 7 * 100}% + 2px);width:calc(${w / 7 * 100}% - 4px)" title="Clique pour régler, glisse-la pour la décaler, tire un bord pour l'allonger">${first ? '<u class="g"></u>' : ''}${t}${last ? '<u class="d"></u>' : ''}</div>`; }).join('');
+  }
+  function drawPlan() {
+    const box = $('cplan'); if (!box) return;
+    const td = today(), days = [0, 1, 2, 3, 4, 5, 6].map(i => addDay(cMon, i)), st = items.map(status);
+    $('cpt').textContent = 'Planning : ' + cName(); $('csem').textContent = 'Semaine ' + weekNo(cMon);
+    const vis = items.map((it, i) => [it, i]).filter(([it]) => it.k !== 'Thème' && (!cGroup || it.sector === GROUPS[cGroup].s));
+    const val = vis.filter(([it]) => !it.active && it.by), off = vis.filter(([it, i]) => (!it.active && !it.by) || st[i].f === 'past'), on = vis.filter(x => !val.includes(x) && !off.includes(x));
+    const live = on.filter(([, i]) => st[i].f === 'live'), sec = live.reduce((a, [it]) => a + (Number(it.dur) || (it.k === 'Vidéo' ? 0 : 15)), 0), urg = live.filter(([it]) => it.k === 'Annonce' && it.urgent);
+    const row = ([it, i], n) => `<div class="pl${it.active ? '' : ' off'}${it.urgent ? ' urg' : ''}" data-i="${i}">
+      <div class="pi" draggable="true"><div class="nb">${n ? `<button data-a="up" title="Monter">▲</button>${n}<button data-a="down" title="Descendre">▼</button>` : ''}</div>${cThumb({ type: it.k, title: it.title, text: it.text, url: it.url, urgent: it.urgent })}
+        <div class="tx"><b title="${esc(cTitle(it))}">${esc(cTitle(it))}</b><small>${it.dur ? fmtDur(Number(it.dur)) : it.k === 'Vidéo' ? 'jusqu\'à la fin' : '15 s'}${!it.active && it.by ? ' · proposé par ' + esc(it.by) : ''}${it.k === 'Anniversaires' ? ' · les jours d\'anniversaire' : it.k === 'Vie scolaire' ? ' · si des élèves sont attendus' : ''}${!cGroup && hallsOf(it.sector).length > 1 ? ' · ' + esc(sectorLabel(it.sector)) : ''}</small></div></div>
+      <div class="wk">${days.map(d => `<i data-d="${d}"${d === td ? ' class="auj"' : ''}></i>`).join('')}${barsHTML(it)}</div>
+      <div class="pa">${!it.active && it.by ? '<button class="btn primary sm" data-a="ok">Valider</button>' : `<label class="switch" title="${it.active ? 'Mettre en pause' : 'Diffuser'}"><input type="checkbox" aria-label="Diffuser" ${it.active ? 'checked' : ''}><span></span></label>`}<button class="ibtn" data-a="edit" title="Modifier">✏️</button>${['Anniversaires', 'Vie scolaire'].includes(it.k) ? '<span style="width:32px"></span>' : `<button class="ibtn" data-a="del" title="${!it.active && it.by ? 'Refuser' : 'Retirer de l\'écran'}">✕</button>`}</div></div>`;
+    const top = box.scrollTop;
+    box.innerHTML = `<div class="wh"><div>${live.length ? `${live.length} média${live.length > 1 ? 's' : ''} à l'écran · un tour ≈ ${fmtDur(sec)}` : 'Rien à l\'écran en ce moment'}</div><div class="wd">${days.map((d, i) => `<span class="${d === td ? 'auj' : ''}">${JOURS[i]}.<b>${+d.slice(8)}</b></span>`).join('')}</div><div></div></div>
+      ${urg.length ? `<div class="urgbar" style="margin:10px 12px"><b>🚨 Média prioritaire : l'écran n'affiche que « ${esc(cTitle(urg[0][0]))} ».</b><button class="btn" id="cendurg">Terminer</button></div>` : ''}
+      ${val.length ? `<div class="psec val"><span>À valider : proposé par des collègues (${val.length})</span></div>` + val.map(x => row(x, 0)).join('') + '<div class="psec"><span>À l\'écran et programmés, dans l\'ordre de passage</span></div>' : ''}
+      ${on.map((x, n) => row(x, n + 1)).join('')}
+      <div class="cdrop" id="cdrop">Glisse ici un média ou un fichier pour le diffuser sur <b>${esc(cName())}</b></div>
+      ${off.length ? `<button class="psec" id="coff"><span>${cOff ? '▼' : '▶'} En pause et terminés (${off.length})</span></button>${cOff ? off.map(x => row(x, 0)).join('') : ''}` : ''}`;
+    box.scrollTop = top;
+    if ($('coff')) $('coff').onclick = () => { cOff = !cOff; drawPlan(); };
+    if (urg.length) $('cendurg').onclick = () => { urg.forEach(([it]) => it.active = false); touch(true); };
+    $('cdrop').onclick = () => comCreate(); $('cdrop').style.cursor = 'pointer';
+    cTarget($('cdrop'), (dr) => dr.media ? cPlace(dr.media) : cReorder(dr.it, null));
+    box.querySelectorAll('.pl').forEach(el => { const it = items[+el.dataset.i];
+      el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = b.dataset.a;
+        if (a === 'edit') comEditor(it); if (a === 'del') cRemove(it); if (a === 'ok') { it.active = true; touch(true); toast('Validé : à l\'écran dans la demi-minute'); }
+        if (a === 'up' || a === 'down') { const l = on.map(x => x[0]), p = l.indexOf(it), o = l[p + (a === 'up' ? -1 : 1)]; if (o) cReorder(it, o, a === 'down'); } });
+      const sw = el.querySelector('.switch input'); if (sw) sw.onchange = () => { it.active = sw.checked; touch(it.urgent); if (!it.active) cSoon('En pause', 'Annuler', cUndo); };
+      el.querySelector('.tx').onclick = () => comEditor(it); el.querySelector('.mth').onclick = () => cZoom(it); el.querySelector('.mth').title = 'Voir en grand';
+      const pi = el.querySelector('.pi'); pi.ondragstart = (e) => { cDrag = { it }; e.dataTransfer.effectAllowed = 'copyMove'; e.dataTransfer.setData('text/plain', cTitle(it)); }; pi.ondragend = () => { cDrag = null; };
+      // Lâcher un média de la médiathèque sur un jour = programmer à partir de ce jour ; lâcher une ligne = changer l'ordre
+      const after = (e) => { const r = el.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; }, clear = () => { el.classList.remove('top', 'bot'); el.querySelectorAll('.wk .over').forEach(x => x.classList.remove('over')); };
+      const dayAt = (e) => { const r = el.querySelector('.wk').getBoundingClientRect(), n = Math.floor((e.clientX - r.left) / r.width * 7); return n >= 0 && n < 7 ? n : -1; };
+      el.ondragover = (e) => { if (!cDrag) return; e.preventDefault(); clear(); const n = cDrag.media ? dayAt(e) : -1; if (n >= 0) box.querySelectorAll('.wk .over').forEach(x => x.classList.remove('over')), el.querySelectorAll('.wk > i')[n].classList.add('over'); el.classList.add(after(e) ? 'bot' : 'top'); };
+      el.ondragleave = (e) => { if (!el.contains(e.relatedTarget)) clear(); };
+      el.ondrop = (e) => { if (!cDrag) return; e.preventDefault(); e.stopPropagation(); const dr = cDrag, n = dayAt(e), af = after(e); cDrag = null; clear();
+        if (dr.media) cPlace(dr.media, { _ref: it, _after: af, start: n >= 0 ? (days[n] < td ? td : days[n]) : '' }); else if (dr.it !== it) cReorder(dr.it, it, af); };
+      cBars(el, it);
+    });
+  }
+  function cBars(el, it) {
+    const wk = el.querySelector('.wk');
+    wk.querySelectorAll('.bar7').forEach(b => { let slid = false; b.onclick = () => { if (!slid) comEditor(it); };
+      if (it.start || it.end) b.onpointerdown = (e) => {            // glisser la barre = décaler toute la période
+        const r = wk.getBoundingClientRect(), x0 = e.clientX, keep = [it.start, it.end]; let by = 0;
+        const mv = (ev) => { const n = Math.round((ev.clientX - x0) / r.width * 7); if (n === by) return; by = n; slid = true; b.style.transform = `translateX(${n * r.width / 7}px)`; b.style.opacity = .8; };
+        const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', no); b.style.transform = ''; b.style.opacity = ''; if (!by) { setTimeout(() => slid = false); return; } if (it.start) it.start = addDay(keep[0], by); if (it.end) it.end = addDay(keep[1], by); touch(); cSoon(`Déplacé : ${it.start ? 'du ' + frDate(it.start) + ' ' : ''}${it.end ? 'au ' + frDate(it.end) : ''}`, 'Annuler', cUndo); };
+        const no = () => { by = 0; up(); };
+        addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', no);
+      }; });
+    wk.querySelectorAll('.bar7 u').forEach(u => { u.onclick = (e) => e.stopPropagation(); u.onpointerdown = (e) => {
+      e.preventDefault(); e.stopPropagation(); const g = u.className === 'g', keep = [it.start, it.end], r = wk.getBoundingClientRect(); let moved = false;
+      const mv = (ev) => { const n = Math.max(0, Math.min(6, Math.floor((ev.clientX - r.left) / r.width * 7))), d = addDay(cMon, n);
+        if (g) { if (it.end && d > it.end) return; if (d !== it.start && (moved || d !== cMon || it.start > cMon)) { it.start = d; moved = true; } } else { if (it.start && d < it.start) return; if (d !== it.end && (moved || n < 6 || it.end)) { it.end = d; moved = true; } }
+        if (moved) { wk.querySelectorAll('.bar7, .rien').forEach(x => x.remove()); wk.insertAdjacentHTML('beforeend', barsHTML(it)); } };
+      const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel); if (moved && (it.start !== keep[0] || it.end !== keep[1])) { touch(); cSoon(`${it.start ? 'Du ' + frDate(it.start) + ' ' : ''}${it.end ? 'au ' + frDate(it.end) : 'sans date de fin'}`, 'Annuler', cUndo); } else drawPlan(); };
+      const cancel = () => { [it.start, it.end] = keep; moved = false; up(); };
+      addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', cancel);
+    }; });
+  }
+  function cReorder(it, ref, after) {
+    const i = items.indexOf(it); if (i < 0 || it === ref) return;
+    items.splice(i, 1); const j = ref ? items.indexOf(ref) + (after ? 1 : 0) : items.length; items.splice(j, 0, it); touch();
+  }
+
+  // ---------- Créer un média ----------
+  function comCreate() {
+    const root = document.getElementById('modalRoot'); document.getElementById('toastRoot').replaceChildren(); const auto = TYPES.filter(t => t.auto && !['Anniversaires', 'Vie scolaire'].includes(t.k));
+    root.innerHTML = `<div class="modal"><div class="crea"><div class="mhead"><h2>Créer un média</h2><button class="btn ghost" id="cx">Fermer</button></div>
+      <div class="drop" id="cfile" style="margin-top:14px">📎 <b>Glisse tes fichiers ici</b> ou <u>clique pour choisir</u><br><small>Images, PDF, PowerPoint, vidéo MP4 (20 Mo). Plusieurs à la fois, c'est possible.</small><input type="file" multiple accept="image/*,application/pdf,.pdf,.ppt,.pptx,.ppsx,video/mp4,.mp4" hidden></div>
+      <h3>Partir d'un modèle</h3><div class="cg">${MODELES.map((m, i) => `<button data-m="${i}"><div class="mo f-${m.fond}">${esc(m.title || '✏️')}</div><span>${m.l}</span></button>`).join('')}</div>
+      <h3>En ligne</h3><div class="cg pt"><button data-k="YouTube">▶️ Vidéo YouTube</button><button data-k="Page web">🌐 Page web</button></div>
+      <h3>Automatiques <span class="muted" style="font-weight:400">(ils se mettent à jour tout seuls)</span></h3><div class="cg pt">${auto.map(t => `<button data-k="${t.k}">${t.ico} ${t.label}</button>`).join('')}</div></div></div>`;
+    const close = cModal(root), z = $('cfile'), f = z.querySelector('input'); $('cx').onclick = close;
+    z.onclick = () => f.click(); f.onclick = (e) => e.stopPropagation(); f.onchange = () => { close(); comImport([...f.files]); };
+    z.ondragover = (e) => { e.preventDefault(); z.classList.add('over'); }; z.ondragleave = () => z.classList.remove('over'); z.ondrop = (e) => { e.preventDefault(); close(); comImport([...e.dataTransfer.files]); };
+    root.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const m = MODELES[b.dataset.m]; close(); comEditor(null, { k:'Annonce', title: m.title, text: m.text, url: [m.fond !== 'blanc' ? 'fond=' + m.fond : '', m.extra].filter(Boolean).join(';').replace(/^(?=.)/, 'opt:'), sector: cSector(), _theme: m.theme, _tpl: m.title + '|' + m.text }); });
+    root.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k, ex = T[k].auto && items.find(x => x.k === k); close();
+      if (ex && k !== 'Compte à rebours') { toast('Déjà présent sur cet écran : le voici.'); return comEditor(ex); }
+      comEditor(null, { k, dur: k === 'Passage self' ? 20 : '', sector: k === 'Passage self' ? sectorOf([...new Set(['LP', 'LEGT', HALL])].join(', ')) : cSector() }); });
+  }
+  // Fichiers : envoyés, rangés dans la médiathèque, puis (sauf « ranger seulement ») prêts à programmer
+  async function comImport(files, store) {
+    if (!files.length) return;
+    const root = document.getElementById('modalRoot'), done = [], errs = [];
+    root.innerHTML = '<div class="modal"><div class="narrowbox" style="text-align:center"><p style="font-size:34px;margin:6px">📤</p><h2 id="cup">Envoi…</h2><p class="muted" id="cup2">Garde cette page ouverte.</p></div></div>';
+    const say = (m) => { if ($('cup')) $('cup').textContent = m; };
+    for (const [n, f0] of files.entries()) {
+      let f = f0; const base = f.name.replace(/\.\w+$/, '').replace(/[_-]+/g, ' ').trim(); if ($('cup2')) $('cup2').textContent = `${files.length > 1 ? `Fichier ${n + 1} sur ${files.length} : ` : ''}${f.name}`;
+      try {
+        if (isVideo(f)) { done.push({ k:'Vidéo', title: base, url: await sendVideo(f, say) }); continue; }
+        const ppt = /\.(pptx?|ppsx)$/i.test(f.name); if (ppt) { say('Conversion du PowerPoint…'); f = await pptToPdf(f); }
+        const pdf = ppt || f.type === 'application/pdf' || /\.pdf$/i.test(f.name); say('Préparation…');
+        const pages = pdf ? await pdfPages(f, say) : [await shrink(f)];
+        for (let i = 0; i < pages.length; i++) { say(pages.length > 1 ? `Envoi de la page ${i + 1} sur ${pages.length}…` : 'Envoi…'); const nm = base + (pages.length > 1 ? ` (page ${i + 1})` : ''); done.push({ k:'Image', title: nm, url: (await api('upload', { name: nm + '.jpg', mime:'image/jpeg', data: pages[i] })).url }); }
+      } catch (err) { errs.push(f0.name + ' : ' + err.message); }
+    }
+    root.innerHTML = ''; if (errs.length) toast(errs[0], true);
+    if (done.length) store ? comFolder(done) : comEditor(null, Object.assign({ sector: cSector() }, done[0], { _batch: done.slice(1) }));
+  }
+  function comFolder(list) {                      // choisir le dossier des fichiers déposés dans la médiathèque
+    const root = document.getElementById('modalRoot');
+    root.innerHTML = `<div class="modal"><form class="narrowbox"><h2 style="margin:0 0 4px">Ranger ${list.length > 1 ? list.length + ' médias' : '« ' + esc(list[0].title) + ' »'}</h2><label class="f" for="mTheme">Dans quel dossier ?</label>${themeField(cGuess(list[0]))}<div class="err" id="mErr"></div><div style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn primary">Ranger</button></div></form></div>`;
+    const get = wireTheme(root);
+    root.querySelector('form').onsubmit = (e) => { e.preventDefault(); const t = get(); if (!t) return $('mErr').textContent = 'Donne un nom au dossier.'; busy(root.querySelector('.primary'), async () => { try { while (list.length) { await cAdd(Object.assign({ sector: cSector() }, list[0]), t); list.shift(); } root.innerHTML = ''; cOpen?.add(t); drawMedia(); toast('Rangé dans « ' + t + ' » ✓'); } catch (err) { $('mErr').textContent = err.message; } }); };
+  }
+
+  // ---------- Fenêtre d'un média : contenu, écrans, quand ----------
+  function comEditor(it, preset) {
+    const isNew = !it, d = Object.assign({ k:'Image', title:'', text:'', url:'', dur:'', start:'', end:'', days:'', hours:'', active:true, by:'', urgent:false, sector: cSector() }, it || preset);
+    const batch = d._batch || [], from = d._media, tpl = d._tpl, ref = d._ref, af = d._after, url0 = d.url; let theme = d._theme || cGuess(d); for (const k of Object.keys(d)) if (/^_(batch|media|tpl|ref|after|theme)$/.test(k)) delete d[k];
+    const root = document.getElementById('modalRoot'), arch = MEDIA_TYPES.includes(d.k) && !d.urgent; let close = () => {}, pick = false;
+    const draw = () => {
+      close();
+      root.innerHTML = `<div class="modal"><div class="box cedit"><form class="form" autocomplete="off">
+        <h2>${d.urgent && isNew ? '🚨 Média prioritaire' : batch.length ? `${batch.length + 1} médias à diffuser` : isNew ? 'Diffuser ce média' : esc(cTitle(d))}</h2>${d.by ? `<p class="muted" style="margin:0">Proposé par ${esc(d.by)}</p>` : ''}
+        <div id="ce">${fieldsHTML(d, false)}</div><div class="err" id="fErr"></div>
+        <div class="foot"><button type="button" class="btn ghost" id="cancel">Annuler</button><span class="sp"></span>${!isNew && !T[d.k].auto ? '<button type="button" class="btn" id="cdup">⧉ Dupliquer</button>' : ''}${isNew && !from && arch ? '<button type="button" class="btn" id="only">Garder pour plus tard</button>' : ''}<button class="btn ${isNew ? 'green' : 'primary'}">${isNew ? '▶ Diffuser' : 'Enregistrer'}</button></div></form>
+        <div class="side"><div><b>Aperçu</b><div class="pv" style="margin-top:10px"></div><p class="hint" style="margin-top:12px">${batch.length ? 'Le premier média est montré ici. Les réglages valent pour tous.' : ''}</p></div></div></div></div>`;
+      const E = $('ce'), q = (s) => E.querySelector(s), block = (n, t) => { const b = h(`<div class="st"><h3><i>${n}</i>${t}</h3></div>`); return b; }, fold = (t, open) => h(`<details${open ? ' open' : ''}><summary>${t}</summary></details>`);
+      // Mêmes champs que la gestion, regroupés en trois étapes
+      const dates = q('#fDur').closest('.row3'), slot = q('.slot'), scr = q('#fScr'), sl = scr?.previousElementSibling, dz = q('#drop');
+      const s1 = block(1, 'Contenu'), s2 = block(2, 'Sur quels écrans ?'), s3 = block(3, 'Quand ?');
+      const style = ['#oFond', '#oTaille'].map(s => q(s)?.closest('.row3')).filter(Boolean), urgc = q('#fUrg')?.closest('.check');
+      [dates, slot, scr, sl, dz, urgc].forEach(x => x?.remove()); style.forEach(x => x.remove());
+      const rest = [...E.children]; sl?.remove();
+      const filed = ['Image', 'Vidéo'].includes(d.k) && d.url;
+      if (dz && !filed) s1.append(dz);
+      rest.forEach(x => s1.append(x));
+      if (d.k === 'Image') { const u = s1.querySelector('#fUrl'), f = fold(filed ? 'Remplacer l\'image' : 'Ou coller un lien'); [u.previousElementSibling, u, u.nextElementSibling].forEach(x => f.append(x)); if (filed && dz) f.append(dz); s1.append(f); }
+      if (d.k === 'Vidéo' && filed && dz) { const f = fold('Remplacer la vidéo'); f.append(dz); s1.append(f); }
+      if (style.length && !d.urgent) { const f = fold('🎨 Couleurs et mise en page', isNew && !from && !tpl); style.forEach(x => f.append(x)); s1.append(f); }
+      if (urgc) { if (d.urgent) s1.append(urgc); else { const x = h('<div hidden></div>'); x.append(urgc); s1.append(x); } }
+      if (batch.length) s1.hidden = true;
+      if (scr) s2.append(scr); else s2.hidden = true;
+      const mon = monday(today()), Q = [['En continu', '', ''], ['Aujourd\'hui', today(), today()], ['Cette semaine', today(), addDay(mon, 4) < today() ? addDay(mon, 6) : addDay(mon, 4)], ['Semaine prochaine', addDay(mon, 7), addDay(mon, 11)]];
+      const cur = pick ? -1 : Q.findIndex(x => x[1] === (d.start || '') && x[2] === (d.end || ''));
+      const qs = h(`<div class="scr" style="margin-top:10px">${Q.map((x, i) => `<button type="button" data-q="${i}" class="${i === cur ? 'on' : ''}">${x[0]}</button>`).join('')}<button type="button" data-q="x" class="${cur < 0 ? 'on' : ''}">Choisir les dates</button></div>`);
+      const [du, ds, de] = dates.children; du.querySelector('label').innerHTML = 'Durée à chaque passage <span class="muted">(secondes)</span>'; ds.querySelector('label').textContent = 'Du'; de.querySelector('label').textContent = 'Au';
+      const dd = h('<div class="row2"></div>'); dd.append(ds, de); dd.hidden = cur >= 0; s3.append(qs, dd);
+      if (slot) { const f = fold('Seulement certains jours ou certaines heures', !!slotText(d)); slot.style.marginTop = '8px'; slot.querySelector('b').textContent = '🗓️ Jours et heures'; f.append(slot); s3.append(f); }
+      s3.append(du);
+      E.replaceChildren(E.querySelector('.types') || '', s1, s2, s3); E.querySelector('.types')?.remove(); s1.querySelector('.types')?.remove();
+      if (isNew && !from && arch) { const f = h(`<div class="st"><label class="f" for="mTheme" style="margin-top:0">📁 Dossier dans la médiathèque</label>${themeField(theme)}</div>`); E.append(f); root._th = wireTheme(f); f.querySelector('#mTheme').addEventListener('change', () => theme = root._th()); f.querySelector('#mThemeNew').addEventListener('input', () => theme = root._th()); }
+      if (batch.length) { s2.querySelector('h3 i').textContent = 1; s3.querySelector('h3 i').textContent = 2; }
+      preview(root.querySelector('.pv'), d); wire(root, d, false, draw);
+      qs.querySelectorAll('button').forEach(b => b.onclick = () => { const x = Q[b.dataset.q]; pick = !x; if (x) { $('fStart').value = x[1]; $('fEnd').value = x[2]; } else if (!$('fStart').value) $('fStart').value = today(); dd.hidden = !!x; qs.querySelectorAll('button').forEach(y => y.classList.toggle('on', y === b)); });
+      close = cModal(root); $('cancel').onclick = close;
+      const ok = () => { readForm(root, d); const bad = check(d) || (tpl && tpl !== '|' && (tpl.split('|')[1] === plainText(d.text) || (tpl.split('|')[0] === d.title && !/^(Rappel|Réunion|Bravo !)$/.test(d.title))) ? 'Remplace le texte du modèle par le tien.' : '') || (root._th && E.contains($('mTheme')) && !root._th() ? 'Donne un nom au dossier.' : ''); $('fErr').textContent = bad; return !bad; };
+      const all = () => [d].concat(batch.map(b => Object.assign({}, d, b)), extraSlides(d)).map(x => { x = Object.assign({}, x); delete x.extra; delete x.warn; return x; });
+      const store = async (l) => { for (const x of l) await cAdd(x, theme); cOpen?.add(theme); drawMedia(); };
+      if ($('cdup')) $('cdup').onclick = () => { readForm(root, d); const c = Object.assign({}, d, { _media:'-', _ref: it, _after: true }); delete c._id; delete c.row; delete c.by; close(); comEditor(null, c); };
+      const tb = root.querySelector('.rte .tb'); if (tb) { const p = h('<button type="button" class="tbplus" title="Plus d\'outils">Plus…</button>'); tb.append(p); p.onmousedown = (e) => e.preventDefault(); p.onclick = () => { cPlus = !cPlus; tb.classList.toggle('plus', cPlus); p.textContent = cPlus ? 'Moins' : 'Plus…'; }; tb.classList.toggle('plus', cPlus); if (cPlus) p.textContent = 'Moins'; }
+      if ($('only')) $('only').onclick = (e) => { if (ok()) busy(e.currentTarget, async () => { try { await store(all()); close(); toast('Rangé dans « ' + theme + ' ». Rien n\'est diffusé.'); } catch (err) { if ($('fErr')) $('fErr').textContent = err.message; } }); };
+      root.querySelector('form').onsubmit = (e) => { e.preventDefault(); if (!ok()) return;
+        if (d.k !== 'Annonce') d.urgent = false;
+        const l = all(); close();
+        if (!isNew) { Object.assign(it, l[0]); const at = items.indexOf(it); items.splice(at + 1, 0, ...l.slice(1).map(x => Object.assign(x, { _id: ++uid, row:null }))); touch(d.urgent); if (url0 !== it.url && driveId(url0)) { cHist = []; cStatus('', 'Enregistrement…'); } return toast('Modifié ✓'); }
+        const same = d.k === 'Passage self' && items.find(x => x.k === d.k); if (same) { same.text = JSON.stringify(mergeSelf(selfData(same), selfData(d))); same.active = true; return touch(); }
+        const news = l.map(x => Object.assign(x, { _id: ++uid, row:null, active:true })), at = d.urgent ? 0 : ref && items.includes(ref) ? items.indexOf(ref) + (af ? 1 : 0) : items.length;
+        items.splice(at, 0, ...news); touch(d.urgent); cTabTo('pla');
+        if (arch && !from) store(news.slice()).catch(err => toast('Diffusé, mais pas rangé dans la médiathèque : ' + err.message, true));
+        const late = d.start > today();
+        cSoon(late ? `Programmé à partir du ${frDate(d.start)}` : `${news.length > 1 ? news.length + ' médias diffusés' : 'Diffusé'} : à l'écran dans la demi-minute`, 'Annuler', cUndo);
+        const el = document.querySelector(`.pl[data-i="${items.indexOf(news[0])}"]`); el?.scrollIntoView({ block:'center', behavior:'smooth' }); el?.animate([{ background:'#cfe9d5' }, { background:'#fff' }], 1800);
+      };
+    };
+    draw();
+  }
+
+  // ---------- Aide : où retrouver ses habitudes de Prodisplay ----------
+  function comHelp() {
+    localStorage.setItem('hm-com-vu', '1');
+    const root = document.getElementById('modalRoot'), pl = new URL('proposer/', location.href).href, vl = VS_CODE[HALL] ? short('vie-scolaire').href : '';
+    const P2 = (a) => COM ? `<td><b>${a}</b></td>` : '';
+    root.innerHTML = `<div class="modal"><div class="aide"><div class="mhead"><h2>${COM ? 'Tes repères de Prodisplay' : 'Comment ça marche'}</h2><button class="btn ghost" id="ax">Fermer</button></div>
+      <p style="margin:8px 0 0">${COM ? '<b>Le principe ne change pas :</b> à' : 'À'} gauche tes médias, au milieu ${cSole() ? 'ton écran' : 'tes écrans'}, à droite le planning. Glisse un média sur un jour ou sur un écran, puis clique « Diffuser ».</p>
+      <table>${COM ? '<tr><th>Dans Prodisplay</th><th>Ici</th></tr>' : ''}
+      <tr>${P2(`Mes médias`)}<td>Colonne « Médiathèque », classée en dossiers. Glisse tes fichiers dedans.</td></tr>
+      <tr>${P2(`Créer un média, modèles`)}<td>Bouton « Créer un média ».</td></tr>
+      <tr>${P2(`Playlist`)}<td>Chaque écran a la sienne : c'est la liste du planning. Les médias passent en boucle, dans l'ordre. Glisse une ligne pour changer l'ordre.</td></tr>
+      ${cSole() ? '' : `<tr>${P2(`Groupes d'écrans`)}<td>Les groupes « Les deux lycées » et « Tout l'établissement » diffusent partout d'un coup.</td></tr>`}
+      <tr>${P2(`Planning`)}<td>Une ligne par média, une colonne par jour. Tire le bord d'une barre pour changer les dates, glisse-la pour la décaler, clique dessus pour les heures.</td></tr>
+      <tr>${P2(`Médias prioritaires`)}<td>Bouton « Média prioritaire » : lui seul s'affiche, jusqu'à ce que tu l'arrêtes.</td></tr>
+      <tr>${P2(`Corbeille`)}<td>En bas de la médiathèque. Un média retiré d'un écran n'est jamais perdu.</td></tr></table>
+      <p>Tout s'enregistre tout seul. Une erreur ? « Annuler », en haut (ou Ctrl/Cmd + Z). Clique sur une vignette pour la voir en grand.</p>
+      <p class="muted" style="margin-bottom:0">Lien pour que les collègues proposent un média : <a href="${esc(pl)}" target="_blank" rel="noopener">${esc(pl)}</a>${vl ? `<br>Page de la vie scolaire (${HALLS[HALL]}) : <a href="${esc(vl)}" target="_blank" rel="noopener">${esc(vl)}</a>` : ''}</p>
+      <div style="text-align:right;margin-top:16px"><button class="btn primary" id="ay">C'est parti</button></div></div></div>`;
+    const close = cModal(root); $('ax').onclick = close; $('ay').onclick = close;
+  }
+
   // ---------- Écran : proposer (collègues) ----------
   async function viewPropose() {
     document.getElementById('hsub').textContent = 'proposer une diapo';
@@ -1409,6 +1926,7 @@
 
   // ---------- Démarrage ----------
   function start() {
+    if (UI && DEMO) CODE = CODE || 'demo';
     if (!API) return viewSetup();
     if (MODE === 'propose') return viewPropose();
     if (!CODE) return viewLogin();
