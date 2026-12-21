@@ -307,6 +307,52 @@
   .med .mth, .pl .mth { cursor:zoom-in; } .pi .tx { cursor:pointer; } .bar7 { touch-action:pan-y; user-select:none; }
   .cedit .tb:not(.plus) > :is(.sep, .tbl, .tbsel, .sq, [data-c=strikeThrough], [data-c=justifyLeft], [data-c=justifyCenter], [data-c=justifyRight], [data-c=insertOrderedList], [data-c=formatBlock], [data-c=undo], [data-c=redo], [data-c=removeFormat], [data-v="7"], [data-v="2"], [title="Texte orange"], [title="Texte violet"], [title="Texte gris"], [title="Texte blanc"]) { display:none; }
   .cedit .tb .tbplus { color:var(--bleu); font-weight:700; font-size:13px; padding:0 9px; }
+  /* ---------- Gestion d'un hall : une seule liste, une seule action par endroit ---------- */
+  body.hv { --bg:#f6f7f9; --line:#e7e9ee; --muted:#667085; background:var(--bg); -webkit-font-smoothing:antialiased; }
+  body.hv header { background:rgba(255,255,255,.86); -webkit-backdrop-filter:saturate(1.6) blur(14px); backdrop-filter:saturate(1.6) blur(14px); color:var(--ink); border-bottom:1px solid var(--line); }
+  body.hv header .stripe, body.hv #hHall, body.hv #hScreen, body.hv #hsub:empty { display:none; }
+  body.hv header .in { max-width:980px; padding:9px 20px; gap:6px; } body.hv header h1 { flex:1; font-size:15px; font-weight:650; display:flex; align-items:center; gap:9px; } body.hv header h1 small { margin:0; font-size:12px; opacity:1; color:var(--muted); }
+  body.hv .logo { width:18px; height:18px; border-radius:5px; flex:none; background:conic-gradient(var(--jaune) 0 25%,var(--bleu) 0 50%,var(--vert) 0 75%,var(--magenta) 0); }
+  body.hv .hbtn { background:none; color:#344054; font-size:14px; font-weight:500; padding:7px 10px; display:inline-flex; align-items:center; gap:7px; } body.hv .hbtn:hover { background:#eef0f4; } body.hv .hbtn:disabled { opacity:.35; pointer-events:none; }
+  body.hv .cst { background:none; color:var(--muted); font-size:13px; padding:6px 8px; } body.hv .cst.ok { background:none; } body.hv .cst.ko { background:#fdecec; color:#b3261e; }
+  body.hv main { max-width:980px; padding:26px 20px 110px; }
+  .hv svg.i { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; display:block; }
+  .hv :is(button, a, input, select, summary):focus-visible { outline:2px solid var(--bleu); outline-offset:2px; }
+  .htabs { display:inline-flex; background:#e9ebf0; border-radius:12px; padding:3px; margin-bottom:22px; max-width:100%; overflow-x:auto; scrollbar-width:none; }
+  .htabs button { border:0; background:none; border-radius:9px; padding:8px 16px; font-size:14px; font-weight:550; color:#475467; cursor:pointer; white-space:nowrap; display:flex; align-items:center; gap:8px; transition:background .15s, color .15s; } .htabs button:hover { color:var(--ink); } .htabs i { width:8px; height:8px; border-radius:50%; background:var(--c); }
+  .htabs .on { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(16,24,40,.14); }
+  .htop { display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap; margin-bottom:20px; } .htop > div { flex:1; min-width:220px; } .htop h2 { font-size:28px; line-height:1.15; letter-spacing:-.02em; margin:0 0 4px; font-weight:750; } .htop p { margin:0; color:var(--muted); font-size:14px; }
+  .hb { border:1px solid #d9dde5; background:#fff; border-radius:11px; padding:0 14px; height:42px; font-size:14px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:8px; color:#344054; white-space:nowrap; transition:background .15s, border-color .15s; } .hb:hover { background:#f3f5f8; border-color:#c6ccd8; }
+  .hb.pri { background:var(--bleu); border-color:var(--bleu); color:#fff; } .hb.pri:hover { background:#005a9b; } .hb.ico { width:42px; padding:0; justify-content:center; }
+  .hsec { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:650; color:#475467; margin:24px 4px 8px; border:0; background:none; padding:0; } .hsec b { color:var(--muted); font-weight:500; } button.hsec { cursor:pointer; padding:4px 0; } button.hsec svg { width:15px; height:15px; transition:transform .15s; } button.hsec[aria-expanded=true] svg { transform:rotate(90deg); }
+  .hl { background:#fff; border-radius:16px; box-shadow:0 0 0 1px var(--line), 0 1px 3px rgba(16,24,40,.05); } .hl.val { box-shadow:0 0 0 1px #f5d48a, 0 1px 3px rgba(16,24,40,.05); }
+  .hr { display:grid; grid-template-columns:20px 104px minmax(0,1fr) auto; gap:14px; align-items:center; padding:10px 14px 10px 8px; position:relative; cursor:pointer; transition:background .12s; } .hr + .hr::after { content:""; position:absolute; top:0; right:0; left:146px; height:1px; background:var(--line); } .hr:hover { background:#f8fafc; } .hr:first-child { border-radius:16px 16px 0 0; } .hr:last-child { border-radius:0 0 16px 16px; } .hr:only-child { border-radius:16px; }
+  .hr .gr { color:#98a2b3; opacity:.4; cursor:grab; transition:opacity .12s; } .hr:hover .gr { opacity:1; } .hr.nomove .gr { visibility:hidden; }
+  .hr .mth, .hlib .mth { aspect-ratio:16/9; border-radius:8px; background:#1c2433 center/cover no-repeat; color:#fff; display:flex; align-items:center; justify-content:center; font-size:24px; overflow:hidden; cursor:zoom-in; } .hr .mth { width:104px; }
+  .hr .mth.text, .hlib .mth.text { font-size:10px; font-weight:750; line-height:1.2; text-align:center; padding:6px; } .hlib .mth.text { font-size:14px; padding:12px; } .hr .mth.f-blanc, .hlib .mth.f-blanc { background:#fff; color:#0069b4; box-shadow:inset 3px 0 #e6007e, inset 0 0 0 1px #dfe2e9; }
+  .hr .tx b { display:block; font-size:15px; font-weight:620; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .hr .tx small { display:block; font-size:13px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .hr.off .mth, .hr.off .tx b { opacity:.55; }
+  .hr .ac { display:flex; align-items:center; gap:6px; } .hr .switch { transform:scale(.88); margin:0; } .hr .switch input:focus-visible + span { outline:2px solid var(--bleu); outline-offset:2px; } .hr .sm { height:36px; }
+  .hm { border:0; background:none; width:36px; height:36px; border-radius:9px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; color:#667085; } .hm:hover, .hm[aria-expanded=true] { background:#eceff4; color:var(--ink); }
+  .hr.top::before, .hr.bot::before { content:""; position:absolute; left:8px; right:8px; height:3px; border-radius:3px; background:var(--bleu); z-index:2; } .hr.top::before { top:-2px; } .hr.bot::before { bottom:-2px; } .hr.drag { opacity:.4; }
+  .hpop { position:fixed; z-index:45; background:#fff; border-radius:14px; box-shadow:0 0 0 1px rgba(16,24,40,.08), 0 14px 36px rgba(16,24,40,.18); padding:6px; min-width:226px; max-width:calc(100vw - 16px); max-height:calc(100vh - 16px); overflow:auto; } .hpop > button { display:flex; align-items:center; gap:11px; width:100%; border:0; background:none; border-radius:9px; padding:9px 11px; text-align:left; font-size:14px; cursor:pointer; } .hpop > button:hover, .hpop > button:focus-visible { background:#f1f4f8; } .hpop > button svg { color:#667085; } .hpop > button.bad, .hpop > button.bad svg { color:#b3261e; } .hpop hr { border:0; border-top:1px solid var(--line); margin:6px 0; }
+  .hpop label { display:block; padding:8px 11px 10px; font-size:13px; font-weight:600; color:#475467; } .hpop select { display:block; width:100%; margin-top:6px; border:1px solid #d0d5dd; border-radius:9px; padding:8px; background:#fff; font-weight:400; font-size:14px; }
+  .hvide { padding:52px 20px; text-align:center; color:var(--muted); } .hvide b { display:block; color:var(--ink); font-size:17px; margin-bottom:4px; } .hvide .hb { margin-top:16px; }
+  .hfiles { position:fixed; inset:12px; z-index:50; border:3px dashed var(--bleu); border-radius:22px; background:rgba(232,243,253,.94); display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:700; color:var(--bleu); pointer-events:none; }
+  body.hv .urgbar { border-radius:16px; }
+  body.hv .toast { top:auto; bottom:24px; background:#1d2939; font-size:14px; padding:11px 16px; } body.hv .toast.bad { background:#b3261e; }
+  body.hv .modal { background:rgba(16,24,40,.45); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
+  .hlib { background:#fff; border-radius:20px; width:min(960px,100%); min-height:min(620px,calc(100vh - 60px)); padding:22px 24px; } .hlib .mhead { display:flex; align-items:center; gap:8px; } .hlib .mhead h2 { flex:1; margin:0; } .hlib input[type=search] { width:100%; border:1px solid #d0d5dd; border-radius:11px; padding:11px 14px; margin:14px 0 12px; }
+  .hlib .chips { gap:6px; } .hlib .chip { border:0; background:#f0f2f6; font-size:13px; font-weight:550; } .hlib .chip.on { background:var(--ink); } .hlib .chip b { font-weight:500; opacity:.6; }
+  .hg { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:18px 16px; margin-top:18px; } .hg .mth { cursor:pointer; } .hg > div:hover .mth { box-shadow:0 0 0 3px var(--bleu); } .hg .r { display:flex; align-items:center; gap:4px; margin-top:7px; } .hg .r > span { flex:1; min-width:0; font-size:14px; font-weight:600; line-height:1.3; } .hg .r small { display:block; color:var(--muted); font-weight:400; font-size:12px; }
+  .himp { display:flex; align-items:center; gap:12px; background:#eff6fc; border-radius:12px; padding:10px 10px 10px 14px; margin-top:14px; font-size:14px; } .himp span { flex:1; }
+  body.hv .crea .mhead h2, body.com .crea .mhead h2 { flex:1; }
+  @media (max-width:640px) {
+    body.hv header .in { padding:8px 12px; } body.hv main { padding:14px 12px 100px; } .htabs { display:flex; margin-bottom:16px; } .htabs button { padding:9px 12px; flex:1; justify-content:center; } .htop h2 { font-size:24px; } .htop .lb { display:none; } .htop > div { flex:1 0 100%; margin-bottom:6px; } .htop #hlib { flex:1; justify-content:center; }
+    .htop .hb.pri { position:fixed; right:16px; bottom:18px; z-index:15; height:52px; border-radius:26px; padding:0 20px; box-shadow:0 8px 22px rgba(0,105,180,.35); }
+    .hr { grid-template-columns:76px minmax(0,1fr) auto; gap:11px; padding:10px 6px 10px 10px; } .hr .gr { display:none; } .hr .mth { width:76px; font-size:19px; } .hr .mth.text { font-size:7.5px; padding:3px; } .hr + .hr::after { left:97px; } .hr .tx b, .hr .tx small { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; } .hr .ac { gap:0; } .hm { width:40px; height:44px; }
+    .hg { grid-template-columns:repeat(2,1fr); } .hlib { padding:18px 16px; } body.hv .toast { bottom:84px; width:max-content; }
+  }
+  @media (prefers-reduced-motion:reduce) { .hv * { transition:none !important; } }
 </style>
 </head>
 <body>
@@ -347,7 +393,7 @@
   // Le code décide du hall (le code LEGT ne voit que le hall Japon) ; ?secteur=legt choisit le hall au départ
   let HALL = hallOf(P.get('secteur') || (MODE === 'admin' && P.get('com') !== '1' && localStorage.getItem('hm-hall')) || '');
   let ROLE = '', SECTORS = false, SLOTS = false, MULTI = false, MEDIA = false;   // MEDIA : le script a la médiathèque (v11)
-  const UI = MODE === 'admin' && P.get('classique') !== '1';   // espace à trois colonnes ; ?classique=1 = ancienne liste
+  const UI = MODE === 'admin' && P.get('classique') !== '1';   // nouvelle gestion ; ?classique=1 = ancienne liste
   const COM = P.get('com') === '1';   // page communication : …/hall/communication/ (même page, code communication)   // MULTI : une diapo peut viser plusieurs écrans (script v7)
     // SLOTS : le script gère les créneaux (jours / heures)   // ROLE : 'all' ou 'LEGT' ; SECTORS : le script gère les secteurs
   // Écrans visés : « LP » seul, « LP, COLLEGE » pour plusieurs, « Établissement » pour les quatre
@@ -368,7 +414,7 @@
     sel.hidden = UI || !(MODE === 'admin' && ROLE === 'all' && SECTORS); sel.value = HALL;
   }
 
-  if (UI) document.body.classList.add('com');
+  if (UI) document.body.classList.add(COM ? 'com' : 'hv');
   const $app = document.getElementById('app');
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
@@ -866,7 +912,7 @@
       if (!MEDIA) MEDIA = DEMO || await api('media', { op:'list' }).then(m => { mediaItems = m.items || []; return true; }, () => false);
     }
     catch (err) { return err.message.includes('Code') ? viewLogin(err.message) : viewError(err.message); }
-    if (UI && MULTI) return comView();
+    if (UI && MULTI) return COM ? comView() : hallView();
     $app.replaceChildren(h(`<div>
       <div class="tools">
         <div class="chips" id="chips"></div>
@@ -1569,7 +1615,7 @@
     cCache[HALL] = { rows: JSON.parse(saved).filter(x => x.row != null), hash }; setTimeout(cPreload, 600);
     if (!localStorage.getItem('hm-com-vu')) comHelp();
   }
-  function comRender() { drawScreens(); drawPlan(); drawMedia(); }
+  function comRender() { if (HV) return hallRender(); drawScreens(); drawPlan(); drawMedia(); }
   const cFolders = () => { try { return JSON.parse(localStorage.getItem('hm-com-dossiers')) || []; } catch { return []; } };
 
   const cThumb = (m) => { const f = typeKey(m.type, m.url) === 'Annonce' ? (m.urgent ? 'urg' : optOf(m).fond || 'blanc') : ''; return f ? mediaThumb(m).replace('mth text', 'mth text mo f-' + f) : mediaThumb(m); };
@@ -1580,6 +1626,7 @@
   }
   // ---------- Colonne 1 : médiathèque ----------
   function drawMedia() {
+    if (HV) return hLibDraw();
     const box = $('cmed'); if (!box) return;
     if (!mediaItems || (DEMO && !mediaItems.length && !sessionStorage.getItem('hm-demo-media'))) { box.innerHTML = '<div class="empty"><span class="spin"></span></div>'; return; }
     const q = norm(cQ), all = mediaItems.filter(m => (!cS || hallsOf(m.sector).includes(cS)) && (!q || norm(m.title + ' ' + plainText(m.text || '') + ' ' + m.theme).includes(q)));
@@ -1667,6 +1714,8 @@
     return close;
   }
 
+  function cLive(nm) { const root = document.getElementById('modalRoot'), w = Math.min(innerWidth - 40, (innerHeight - 130) * 16 / 9, 1280);
+      root.innerHTML = `<div class="modal"><div style="width:${w}px"><div class="mhead" style="color:#fff;margin-bottom:10px"><h2 style="flex:1">${esc(nm)}</h2><a class="btn" href="${screenUrl()}" target="_blank" rel="noopener">Ouvrir en grand</a><button class="btn" id="lc">Fermer</button></div><div style="height:${w * 9 / 16}px;overflow:hidden;border-radius:12px;background:#000"><iframe src="${screenUrl()}" title="${esc(nm)}" style="border:0;width:1280px;height:720px;transform-origin:0 0;transform:scale(${w / 1280})"></iframe></div></div></div>`; $('lc').onclick = cModal(root); }
   // ---------- Colonne 2 : écrans et groupes ----------
   function drawScreens() {
     if (!$('cecr')) return;
@@ -1679,8 +1728,7 @@
     if (cGroup) return;
     $('cthm').onchange = (e) => { it.text = e.target.value; it.active = true; touch(true); toast('Décor changé sur ' + nm); };
     $('curg').onclick = () => comEditor(null, { k:'Annonce', urgent:true, sector: HALL });
-    $('clive').onclick = () => { const root = document.getElementById('modalRoot'), w = Math.min(innerWidth - 40, (innerHeight - 130) * 16 / 9, 1280);
-      root.innerHTML = `<div class="modal"><div style="width:${w}px"><div class="mhead" style="color:#fff;margin-bottom:10px"><h2 style="flex:1">${esc(nm)}</h2><a class="btn" href="${screenUrl()}" target="_blank" rel="noopener">Ouvrir en grand</a><button class="btn" id="lc">Fermer</button></div><div style="height:${w * 9 / 16}px;overflow:hidden;border-radius:12px;background:#000"><iframe src="${screenUrl()}" title="${esc(nm)}" style="border:0;width:1280px;height:720px;transform-origin:0 0;transform:scale(${w / 1280})"></iframe></div></div></div>`; $('lc').onclick = cModal(root); };
+    $('clive').onclick = () => cLive(nm);
   }
 
   // ---------- Colonne 3 : planning de la semaine ----------
@@ -1858,7 +1906,7 @@
         if (arch && !from) store(news.slice()).catch(err => toast('Diffusé, mais pas rangé dans la médiathèque : ' + err.message, true));
         const late = d.start > today();
         cSoon(late ? `Programmé à partir du ${frDate(d.start)}` : `${news.length > 1 ? news.length + ' médias diffusés' : 'Diffusé'} : à l'écran dans la demi-minute`, 'Annuler', cUndo);
-        const el = document.querySelector(`.pl[data-i="${items.indexOf(news[0])}"]`); el?.scrollIntoView({ block:'center', behavior:'smooth' }); el?.animate([{ background:'#cfe9d5' }, { background:'#fff' }], 1800);
+        const el = document.querySelector(`:is(.pl, .hr)[data-i="${items.indexOf(news[0])}"]`); el?.scrollIntoView({ block:'center', behavior:'smooth' }); el?.animate([{ background:'#cfe9d5' }, { background:'#fff' }], 1800);
       };
     };
     draw();
@@ -1883,6 +1931,125 @@
       <p class="muted" style="margin-bottom:0">Lien pour que les collègues proposent un média : <a href="${esc(pl)}" target="_blank" rel="noopener">${esc(pl)}</a>${vl ? `<br>Page de la vie scolaire (${HALLS[HALL]}) : <a href="${esc(vl)}" target="_blank" rel="noopener">${esc(vl)}</a>` : ''}</p>
       <div style="text-align:right;margin-top:16px"><button class="btn primary" id="ay">C'est parti</button></div></div></div>`;
     const close = cModal(root); $('ax').onclick = close; $('ay').onclick = close;
+  }
+
+  // ================= Gestion d'un hall : une seule liste (la communication garde les trois colonnes) =================
+  const HV = UI && !COM;
+  const IC = { plus:'M12 5v14M5 12h14', lib:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', eye:'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', undo:'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3', help:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.3a2.6 2.6 0 1 1 3.6 2.6c-.8.4-1.1.9-1.1 1.7M12 17h.01', dots:'M5 12h.01M12 12h.01M19 12h.01', grip:'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01', edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', copy:'M9 9h11v11H9zM5 15H4V4h11v1', up:'M12 19V5M6 11l6-6 6 6', down:'M12 5v14M6 13l6 6 6-6', trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', alert:'M12 4 2.5 20h19zM12 10v4M12 17h.01', link:'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1.200 1.200M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1.200-1.200', chev:'M9 6l6 6-6 6' };
+  const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"${n === 'dots' || n === 'grip' ? ' style="stroke-width:3"' : ''}><path d="${IC[n]}"/></svg>`;
+  let hOff = false, hTheme = '', hQ = '';
+  function hallView() {
+    document.getElementById('hname').parentNode.innerHTML = '<span class="logo"></span><span id="hname"></span><small id="hsub"></small>';
+    $('hsub').textContent = DEMO ? 'démo : rien n\'est envoyé' : '';
+    if (!$('cst')) document.getElementById('hInstall').before(h('<span class="cst ok" id="cst" role="status" title="Tout est enregistré">✓<span class="lgt"> Tout est enregistré</span></span>'), h(`<button class="hbtn" id="cundo" disabled title="Annuler le dernier geste (Ctrl ou Cmd + Z)">${ic('undo')}<span class="lgt">Annuler</span></button>`), h(`<button class="hbtn" id="chelp" title="Aide" aria-label="Aide">${ic('help')}</button>`));
+    $('cundo').onclick = cUndo; $('chelp').onclick = hHelp; cMon = monday(today()); cLast = saved; cAt = Date.now(); cGroup = '';
+    $app.replaceChildren(h(`<div>${cSole() ? '' : '<nav class="htabs" id="htabs" aria-label="Choisir l\'écran"></nav>'}
+      <div class="htop"><div><h2 id="ht"></h2><p id="hs"></p></div>
+        <button class="hb" id="hlive" aria-label="Voir l'écran">${ic('eye')}<span class="lb">Voir l'écran</span></button><button class="hb" id="hlib">${ic('lib')}Médiathèque</button><button class="hb ico" id="hopt" title="Plus d'options" aria-label="Plus d'options">${ic('dots')}</button><button class="hb pri" id="hadd">${ic('plus')}Ajouter</button></div>
+      <div id="cplan"></div></div>`));
+    $('hadd').onclick = () => comCreate(); $('hlib').onclick = () => hLib(); $('hlive').onclick = () => cLive(cName()); $('hopt').onclick = (e) => hOptions(e.currentTarget);
+    if (!hallView.on) { hallView.on = true; let t;       // un fichier lâché n'importe où sur la page = un nouveau média
+      const free = () => !document.getElementById('modalRoot').children.length, hide = () => document.querySelector('.hfiles')?.remove();
+      addEventListener('dragover', (e) => { if (!isFile(e)) return; e.preventDefault(); if (!free()) return; if (!document.querySelector('.hfiles')) document.body.append(h(`<div class="hfiles">Lâche ici pour l'ajouter : ${esc(cName())}</div>`)); clearTimeout(t); t = setTimeout(hide, 250); });
+      addEventListener('drop', (e) => { hide(); if (!isFile(e) || e.defaultPrevented) return; e.preventDefault(); if (free()) comImport([...e.dataTransfer.files]); }); }
+    comRender();
+    mediaApi({ op:'list' }).then(j => { mediaItems = j.items; }, () => { mediaItems = mediaItems || []; });
+    cCache[HALL] = { rows: JSON.parse(saved).filter(x => x.row != null), hash }; setTimeout(cPreload, 600);
+  }
+  // Petit menu flottant, ancré à un bouton
+  function hPop(btn, el) {
+    const was = btn.getAttribute('aria-expanded') === 'true'; document.querySelector('.hpop')?._close(); if (was) return;
+    document.body.append(el); btn.setAttribute('aria-expanded', 'true');
+    const r = btn.getBoundingClientRect(), b = el.getBoundingClientRect();
+    el.style.left = Math.max(8, Math.min(r.right - b.width, innerWidth - b.width - 8)) + 'px'; el.style.top = Math.max(8, r.bottom + 6 + b.height > innerHeight ? r.top - b.height - 6 : r.bottom + 6) + 'px';
+    const out = (e) => { if (!el.contains(e.target) && !btn.contains(e.target)) close(); }, bs = () => [...el.querySelectorAll('button, select')];
+    const key = (e) => { if (e.key === 'Escape') { close(); btn.focus(); } if (/^Arrow(Up|Down)$/.test(e.key) && e.target.tagName !== 'SELECT') { e.preventDefault(); const l = bs(); l[(l.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length].focus(); } };
+    const sc = (e) => { if (!el.contains(e.target)) close(); };
+    const close = el._close = () => { el.remove(); btn.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', out, true); removeEventListener('keydown', key); removeEventListener('scroll', sc, true); };
+    addEventListener('pointerdown', out, true); addEventListener('keydown', key); addEventListener('scroll', sc, true); bs()[0]?.focus({ preventScroll:true });
+  }
+  function hMenu(btn, list) {
+    const el = h('<div class="hpop" role="menu"></div>');
+    list.filter(Boolean).forEach(x => { if (x === '-') return el.append(document.createElement('hr')); const b = h(`<button role="menuitem"${x[3] ? ' class="bad"' : ''}>${ic(x[0])}${x[1]}</button>`); b.onclick = () => { el._close(); x[2](); }; el.append(b); });
+    hPop(btn, el); return el;
+  }
+  function hOptions(btn) {
+    const it = items.find(x => x.k === 'Thème' && x.sector === HALL), cur = themeKey(it), copy = (u) => async () => { try { await navigator.clipboard.writeText(u); toast('Lien copié ✓'); } catch { prompt('Copie ce lien :', u); } };
+    const el = hMenu(btn, [['alert', 'Annonce urgente', () => comEditor(null, { k:'Annonce', urgent:true, sector: HALL }), 1], '-', ['link', 'Copier le lien « Proposer »', copy(new URL('proposer/', location.href).href)], VS_CODE[HALL] && ['link', 'Copier le lien « Vie scolaire »', copy(short('vie-scolaire').href)]]);
+    if (!el.isConnected || !it) return;
+    const l = h(`<label>Décor de fête<select>${Object.entries(THEME_LABELS).map(([k, n]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`); el.querySelector('hr').after(l, document.createElement('hr'));
+    l.querySelector('select').onchange = (e) => { it.text = e.target.value; it.active = true; el._close(); touch(true); toast('Décor changé'); };
+  }
+  function hWhen(it, s) {                          // une seule ligne, sans répéter ce qui se voit déjà
+    const td = today(), a = [];
+    if (it.end && it.end < td) a.push('terminé le ' + frDate(it.end));
+    else if (it.start && it.start > td) a.push(it.end ? `du ${frDate(it.start)} au ${frDate(it.end)}` : 'à partir du ' + frDate(it.start));
+    else if (it.end) a.push(it.end === td ? 'dernier jour aujourd\'hui' : 'jusqu\'au ' + frDate(it.end));
+    const sl = slotText(it).replace(/^[^\p{L}\d]+/u, ''); if (sl) a.push(sl);
+    if (it.k === 'Anniversaires') a.push('les jours d\'anniversaire'); if (it.k === 'Vie scolaire') a.push('quand des élèves sont attendus');
+    if (hallsOf(it.sector).length > 1) a.push(it.sector === ETAB ? 'tous les écrans' : 'aussi ' + hallsOf(it.sector).filter(k => k !== HALL).map(k => SHORT[k]).join(', '));
+    return a;
+  }
+  function hallRender() {
+    const box = $('cplan'); if (!box || !$('ht')) return;
+    document.querySelector('.hpop')?._close();
+    $('hname').textContent = cSole() ? 'Mon écran' : 'Gestion des écrans'; $('ht').textContent = cName(); document.title = cName() + ' – gestion';
+    if ($('htabs')) { $('htabs').innerHTML = HALL_KEYS.map(k => `<button data-h="${k}" style="--c:${TVC[k]}" class="${k === HALL ? 'on' : ''}"${k === HALL ? ' aria-current="page"' : ''}><i></i>${k === 'SELF' ? 'Selfs' : SHORT[k]}</button>`).join(''); $('htabs').querySelectorAll('button').forEach(b => b.onclick = async () => { if (await cGo(b.dataset.h)) localStorage.setItem('hm-hall', HALL); }); }
+    const st = items.map(status), vis = items.map((it, i) => [it, i]).filter(([it]) => it.k !== 'Thème');
+    const val = vis.filter(([it]) => !it.active && it.by), off = vis.filter(([it, i]) => (!it.active && !it.by) || st[i].f === 'past'), on = vis.filter(([, i]) => st[i].f === 'live'), soon = vis.filter(([, i]) => st[i].f === 'soon');
+    const sec = on.reduce((a, [it]) => a + (Number(it.dur) || (it.k === 'Vidéo' ? 0 : 15)), 0), urg = on.filter(([it]) => it.k === 'Annonce' && it.urgent), deco = themeKey(items.find(x => x.k === 'Thème' && x.sector === HALL));
+    $('hs').textContent = [on.length ? `${on.length} média${on.length > 1 ? 's' : ''} à l'écran` : 'Rien à l\'écran : la TV affiche la météo', on.length && `un tour dure ${fmtDur(sec)}`, deco !== 'aucun' && 'décor : ' + THEME_LABELS[deco].replace(/^[^\p{L}]+/u, '')].filter(Boolean).join(' · ');
+    const row = ([it, i], mv) => `<div class="hr${it.active || it.by ? '' : ' off'}${mv ? '' : ' nomove'}" data-i="${i}"${mv ? ' draggable="true"' : ''}><span class="gr" title="Glisse pour changer l'ordre">${ic('grip')}</span>${cThumb({ type: it.k, title: it.title, text: it.text, url: it.url, urgent: it.urgent })}
+      <div class="tx"><b>${esc(cTitle(it))}</b><small>${esc([!it.active && it.by ? 'proposé par ' + it.by : it.k === cTitle(it) ? '' : it.k, it.dur ? fmtDur(Number(it.dur)) : it.k === 'Vidéo' ? 'jusqu\'à la fin' : '15 s', ...hWhen(it)].filter(Boolean).join(' · '))}</small></div>
+      <div class="ac">${!it.active && it.by ? '<button class="hb pri sm" data-a="ok">Valider</button>' : `<label class="switch" title="${it.active ? 'Mettre en pause' : 'Diffuser'}"><input type="checkbox" aria-label="Diffuser ${esc(cTitle(it))}" ${it.active ? 'checked' : ''}><span></span></label>`}<button class="hm" data-a="more" title="Plus d'actions" aria-label="Plus d'actions pour ${esc(cTitle(it))}" aria-haspopup="menu">${ic('dots')}</button></div></div>`;
+    const sect = (t, l, mv, c) => l.length ? `<h3 class="hsec">${t} <b>${l.length}</b></h3><div class="hl ${c || ''}">${l.map(x => row(x, mv)).join('')}</div>` : '', y = scrollY;
+    box.innerHTML = `${urg.length ? `<div class="urgbar"><b>Annonce urgente : l'écran n'affiche que « ${esc(cTitle(urg[0][0]))} ».</b><button class="btn" id="cendurg">Terminer</button></div>` : ''}
+      ${sect('À valider', val, false, 'val')}
+      ${on.length ? sect('À l\'écran', on, true) : `<div class="hl hvide" style="margin-top:8px"><b>Aucun média à l'écran</b>Ajoute une image, un PDF, une vidéo ou une annonce.<br><button class="hb pri" id="hadd2" style="position:static">${ic('plus')}Ajouter un média</button></div>`}
+      ${sect('Programmés', soon, true)}
+      ${off.length ? `<button class="hsec" id="hoff" aria-expanded="${hOff}">${ic('chev')}En pause et terminés <b>${off.length}</b></button>${hOff ? `<div class="hl">${off.map(x => row(x, false)).join('')}</div>` : ''}` : ''}`;
+    if (scrollY !== y) scrollTo(0, y);
+    if ($('hoff')) $('hoff').onclick = () => { hOff = !hOff; hallRender(); }; if ($('hadd2')) $('hadd2').onclick = () => comCreate();
+    if (urg.length) $('cendurg').onclick = () => { urg.forEach(([it]) => it.active = false); touch(true); };
+    const seq = on.concat(soon).map(x => x[0]);
+    box.querySelectorAll('.hr').forEach(el => { const it = items[+el.dataset.i], grp = [on, soon].find(l => l.some(x => x[0] === it))?.map(x => x[0]) || [], p = grp.indexOf(it);
+      el.onclick = (e) => { if (!e.target.closest('.ac, .mth, .gr')) comEditor(it); };
+      el.querySelector('.mth').onclick = () => cZoom(it); el.querySelector('.mth').title = 'Voir en grand';
+      const sw = el.querySelector('.switch input'); if (sw) sw.onchange = () => { it.active = sw.checked; touch(it.urgent); cSoon(it.active ? 'À l\'écran dans la demi-minute' : 'Mis en pause', 'Annuler', cUndo); };
+      const ok = el.querySelector('[data-a=ok]'); if (ok) ok.onclick = () => { it.active = true; touch(true); cSoon('Validé : à l\'écran dans la demi-minute', 'Annuler', cUndo); };
+      const more = el.querySelector('[data-a=more]'); more.onclick = () => hMenu(more, [['edit', 'Modifier', () => comEditor(it)],
+        !T[it.k]?.auto && ['copy', 'Dupliquer', () => { const c = Object.assign({}, it, { _media:'-', _ref: it, _after:true }); delete c._id; delete c.row; delete c.by; comEditor(null, c); }],
+        MEDIA_TYPES.includes(it.k) && !it.urgent && !cKnown(it) && ['lib', 'Ranger dans la médiathèque', () => cStore(it, cGuess(it))],
+        p > 0 && ['up', 'Monter', () => cReorder(it, grp[p - 1])], p >= 0 && p < grp.length - 1 && ['down', 'Descendre', () => cReorder(it, grp[p + 1], true)],
+        !['Anniversaires', 'Vie scolaire'].includes(it.k) && '-', !['Anniversaires', 'Vie scolaire'].includes(it.k) && ['trash', !it.active && it.by ? 'Refuser' : 'Retirer de l\'écran', () => cRemove(it), 1]]);
+      if (!el.draggable) return; const bot = (e) => { const r = el.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
+      el.ondragstart = (e) => { cDrag = { it }; el.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', cTitle(it)); }; el.ondragend = () => { cDrag = null; el.classList.remove('drag'); };
+      el.ondragover = (e) => { if (!cDrag?.it || cDrag.it === it) return; e.preventDefault(); el.classList.toggle('bot', bot(e)); el.classList.toggle('top', !bot(e)); }; el.ondragleave = (e) => { if (!el.contains(e.relatedTarget)) el.classList.remove('top', 'bot'); };
+      el.ondrop = (e) => { if (!cDrag?.it) return; e.preventDefault(); const d = cDrag.it; cDrag = null; el.classList.remove('top', 'bot'); if (d !== it) cReorder(d, it, bot(e)); };
+    });
+  }
+  // La médiathèque : on clique sur un média pour le diffuser
+  function hLib() {
+    const root = document.getElementById('modalRoot');
+    root.innerHTML = `<div class="modal"><div class="hlib"><div class="mhead"><h2>Médiathèque</h2><button class="hm" id="lx" aria-label="Fermer" title="Fermer" style="font-size:20px">✕</button></div><p class="muted" style="margin:2px 0 0">Clique sur un média pour le remettre à l'écran.</p><input type="search" id="lq" placeholder="Chercher un média" aria-label="Chercher un média"><div class="chips" id="lc"></div><div id="li"></div><div class="hg" id="lg"></div></div></div>`;
+    $('lx').onclick = cModal(root); $('lq').value = hQ; $('lq').oninput = () => { hQ = $('lq').value; hLibDraw(); }; hLibDraw();
+    if (matchMedia('(hover:hover)').matches) $('lq').focus();
+    mediaApi({ op:'list' }).then(j => { mediaItems = j.items; hLibDraw(); }, (err) => { mediaItems = mediaItems || []; hLibDraw(); toast(err.message, true); });
+  }
+  function hLibDraw() {
+    if (!$('lg')) return; if (!mediaItems) { $('lg').innerHTML = '<div class="empty" style="grid-column:1/-1"><span class="spin"></span></div>'; return; }
+    const q = norm(hQ), all = mediaItems.filter(m => !q || norm(m.title + ' ' + plainText(m.text || '') + ' ' + m.theme).includes(q)), nb = (t) => all.filter(m => m.theme === t).length, th = [...new Set(themesAll())].filter(t => t !== BIN && nb(t)).concat(nb(BIN) ? BIN : []);
+    if (hTheme && !th.includes(hTheme)) hTheme = '';
+    $('lc').innerHTML = [['', 'Tout', all.length - nb(BIN)]].concat(th.map(t => [t, t, nb(t)])).map(([v, l, n]) => `<button class="chip${v === hTheme ? ' on' : ''}" data-t="${esc(v)}">${esc(l)}<b>${n}</b></button>`).join(''); $('lc').querySelectorAll('button').forEach(b => b.onclick = () => { hTheme = b.dataset.t; hLibDraw(); });
+    const miss = q || hTheme ? [] : cMissing(); $('li').innerHTML = miss.length ? `<div class="himp"><span>${miss.length > 1 ? miss.length + ' médias déjà à l\'écran ne sont' : 'Un média déjà à l\'écran n\'est'} pas encore dans la médiathèque.</span><button class="hb sm" id="lm">${miss.length > 1 ? 'Les ranger' : 'Le ranger'}</button></div>` : ''; if (miss.length) $('lm').onclick = async () => { await cImportAll(miss); hLib(); };
+    const l = all.filter(m => hTheme ? m.theme === hTheme : m.theme !== BIN);
+    $('lg').innerHTML = l.length ? l.map(m => `<div data-m="${esc(m.id)}">${cThumb(m)}<div class="r"><span>${esc(cTitle({ k: typeKey(m.type, m.url), title: m.title, text: m.text, url: m.url }))}<small>${esc(m.theme)}</small></span>${canEditMedia(m) ? `<button class="hm" title="Renommer, changer de dossier, supprimer" aria-label="Renommer, changer de dossier, supprimer">${ic('dots')}</button>` : ''}</div></div>`).join('') : `<div class="empty" style="grid-column:1/-1">${mediaItems.length ? 'Rien ici.' : 'Encore vide. Chaque média que tu ajoutes s\'y range tout seul.'}</div>`;
+    $('lg').querySelectorAll('[data-m]').forEach(el => { const m = mediaItems.find(x => x.id === el.dataset.m), t = el.querySelector('.mth'); t.title = 'Diffuser : ' + cName(); t.tabIndex = 0; t.setAttribute('role', 'button'); t.onclick = () => cPlace(m); t.onkeydown = (e) => { if (e.key === 'Enter') cPlace(m); }; el.querySelector('.hm')?.addEventListener('click', () => { cMediaMenu(m); const root = document.getElementById('modalRoot'), ob = new MutationObserver(() => { if (!root.children.length) { ob.disconnect(); hLib(); } }); ob.observe(root, { childList:true }); }); });
+  }
+  function hHelp() {
+    const root = document.getElementById('modalRoot');
+    root.innerHTML = `<div class="modal"><div class="aide" style="width:min(560px,100%)"><div class="mhead"><h2>Comment ça marche</h2></div><table>${[['Ajouter', 'Le bouton bleu, ou un fichier glissé n\'importe où sur la page.'], ['Modifier', 'Clique sur la ligne.'], ['Changer l\'ordre', 'Glisse la ligne, ou menu ⋯ puis Monter ou Descendre.'], ['Mettre en pause', 'L\'interrupteur vert.'], ['Retirer', 'Menu ⋯. Le média reste dans la médiathèque, dossier Corbeille.'], ['Décor, urgence, liens', 'Le bouton ⋯ en haut.']].map(([a, b]) => `<tr><td style="white-space:nowrap"><b>${a}</b></td><td>${b}</td></tr>`).join('')}</table><p>Tout s'enregistre tout seul. Une erreur ? « Annuler », en haut.</p><div style="text-align:right"><button class="btn primary" id="ay">Compris</button></div></div></div>`;
+    $('ay').onclick = cModal(root);
   }
 
   // ---------- Écran : proposer (collègues) ----------
