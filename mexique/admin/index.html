@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // Adresse courte : renvoie vers la page commune, en gardant les réglages de l'adresse (?debug=1, &theme=…)
-  const t = new URL('../../admin.html', location.href), q = new URLSearchParams(location.search);
+  const t = new URL('../../admin.html', location.href), q = new URLSearchParams(location.search); t.searchParams.set('secteur', 'lp');
   q.forEach((v, k) => t.searchParams.set(k, v));
   location.replace(t.href);
 </script></head>
