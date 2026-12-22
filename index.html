@@ -375,7 +375,7 @@
 <div id="status"></div>
 <script>
 (() => {
-  const VERSION = 'v2026-12-18b';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
+  const VERSION = 'v2026-12-22a';   // à changer à chaque mise en ligne : les écrans allumés se rechargent seuls
   const P = new URLSearchParams(location.search);
   // Hall de cet écran : LP = hall Mexique (par défaut), ?secteur=legt = hall Japon, ?secteur=college = hall Canada,
   // ?secteur=self = les selfs. Chaque écran affiche ses diapos et celles « Établissement ».
@@ -569,11 +569,14 @@
     }
     return out;
   }
+  // Cet écran se signale au script en demandant son programme : la gestion voit ainsi quelles TV sont allumées et à jour
+  const TV_ID = (() => { if (window.top !== window || P.get('apercu')) return ''; try { let v = localStorage.getItem('hm-tv'); if (!v) { v = Math.random().toString(36).slice(2, 12); localStorage.setItem('hm-tv', v); } return v; } catch { return ''; } })();
+  const TV_PARAMS = TV_ID ? '&' + new URLSearchParams({ ecran: SECTEUR, v: VERSION, h: location.host, tv: TV_ID, k: /\bwv\b|Fully/i.test(navigator.userAgent) || window.fully ? '1' : '0', w: String(screen.width || innerWidth) }) : '';
   async function loadProgram() {
     if (!PROG_URL && !API_URL) return;
     try {
       let text = null;
-      if (API_URL) try { text = await fetchText(API_URL + (API_URL.includes('?') ? '&' : '?') + 'action=csv'); if (!/type/i.test(text.split('\n', 1)[0]) || text.startsWith('{') || text.startsWith('<')) text = null; } catch { text = null; }   // pas un programme : on lit la feuille publiée
+      if (API_URL) try { text = await fetchText(API_URL + (API_URL.includes('?') ? '&' : '?') + 'action=csv' + TV_PARAMS); if (!/type/i.test(text.split('\n', 1)[0]) || text.startsWith('{') || text.startsWith('<')) text = null; } catch { text = null; }   // pas un programme : on lit la feuille publiée
       if (text == null) text = await fetchText(PROG_URL);
       if (text === lastProgText) return;                                   // rien n'a changé
       const first = lastProgText == null; lastProgText = text;

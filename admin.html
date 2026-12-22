@@ -400,6 +400,17 @@
   .hovb { padding:12px 14px 14px; display:block; } .hovk { display:block; font-size:11.5px; font-weight:650; text-transform:uppercase; letter-spacing:.05em; color:#667085; } .hovb > b { display:block; font-size:17px; font-weight:700; margin:1px 0 8px; }
   .hovn { display:flex; gap:6px; flex-wrap:wrap; } .hovn > span { font-size:12.5px; color:#475467; background:#f2f4f7; border-radius:8px; padding:3px 8px; } .hovn > span b { font-weight:700; color:#1d1d2b; } .hovn .w { background:#fff4e0; color:#b54708; } .hovn .w b { color:#b54708; }
   @media (max-width:640px) { .hovhead h2 { font-size:24px; } .hovhead .hb.pri { position:fixed; right:16px; bottom:18px; z-index:15; height:52px; border-radius:26px; padding:0 20px; box-shadow:0 8px 22px rgba(0,105,180,.35); } .hovg { grid-template-columns:1fr 1fr; gap:10px; } .hovb { padding:9px 10px 11px; } .hovb > b { font-size:15px; } .htabs { overflow-x:auto; } .htabs button { flex:none; } }
+
+  /* ---------- v4 : état des télés, tout valider, historique, glisser-déposer ---------- */
+  .tvp { display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:#475467; margin:0 0 8px; } .tvp i { width:8px; height:8px; border-radius:50%; background:#98a2b3; flex:none; }
+  .tvp.ok i { background:#12b76a; box-shadow:0 0 0 3px rgba(18,183,106,.18); } .tvp.mid { color:#b54708; } .tvp.mid i { background:#f79009; } .tvp.ko { color:#b42318; } .tvp.ko i { background:#f04438; }
+  .htv { margin-top:6px; font-size:13px; } .htv .tvp { margin:0; cursor:help; } .hov .tvp { display:flex; }
+  #sval { justify-content:flex-start; } .hvall { margin-left:auto; height:34px !important; }
+  .hlink { border:0; background:none; color:var(--bleu); font-weight:600; font-size:13px; padding:10px 6px 0; cursor:pointer; }
+  .hhist .hh { display:flex; gap:14px; padding:11px 16px; font-size:13.5px; line-height:1.35; } .hhist .hh + .hh { border-top:1px solid var(--line); } .hhw { color:var(--muted); flex:none; width:96px; font-size:12.5px; padding-top:1px; }
+  .hdropo { position:fixed; inset:0; z-index:60; background:rgba(0,105,180,.10); display:flex; align-items:center; justify-content:center; pointer-events:none; -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); }
+  .hdropo div { background:#fff; border:2px dashed var(--bleu); border-radius:18px; padding:26px 34px; font-size:17px; box-shadow:0 18px 40px -16px rgba(16,24,40,.35); }
+  @media (max-width:640px) { .hhw { width:72px; } .hvall { margin-left:8px; } }
   /* ---------- Connexion, inscription, mot de passe ---------- */
   body.auth { background:radial-gradient(1200px 600px at 50% -10%, #eef1fb 0, #f6f7f9 60%) fixed; -webkit-font-smoothing:antialiased; }
   body.auth > header { display:none; }
@@ -466,6 +477,7 @@
   .kempty { color:#98a2b3; font-size:14px; padding:6px 0; }
   .knote { color:#98a2b3; font-size:12.5px; margin-top:16px; }
   @media (max-width:560px) { .kp { border-radius:16px; } .kp .kbody, .kp header { padding-left:16px; padding-right:16px; } .kedit, .kprov { padding-left:0; margin-left:0; } }
+  .slotq { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; } .slotq button { border:1px solid #d9dde5; background:#fff; border-radius:999px; padding:6px 12px; font:inherit; font-size:13px; cursor:pointer; } .slotq button:hover { border-color:var(--bleu); color:var(--bleu); }
 </style>
 </head>
 <body>
@@ -682,10 +694,14 @@
     let j; try { j = await r.json(); } catch { throw new Error("Réponse inattendue du script : vérifie qu'il est déployé en « Appli Web », accès « Tout le monde »."); }
     if (j.relogin) { CODE = ''; localStorage.removeItem('hm-code'); setTimeout(() => viewLogin(j.error)); }
     if (!j.ok) throw Object.assign(new Error(j.error || 'Erreur'), j);
+    if (j.tv) TVS = j.tv;
     return j;
   }
 
   // Démo : programme en mémoire (rien n'est envoyé)
+  function demoTv() { const v = (typeof TV_LAST !== 'undefined' && TV_LAST) || 'v'; const n = Date.now();
+    return [{ e:'LP', v, h:'stjolorient.github.io', k:true, w:1920, at: n - 40000 }, { e:'LEGT', v, h:'gm56100.github.io', k:true, w:1920, at: n - 90000 },
+      { e:'SELF', v, h:'stjolorient.github.io', k:true, w:1920, at: n - 60000 }, { e:'SELF', v, h:'stjolorient.github.io', k:true, w:1920, at: n - 3 * 3600000 }, { e:'COLLEGE', v, h:'stjolorient.github.io', k:false, w:390, at: n - 30000 }]; }
   function demoApi(action, data) {
     let db = JSON.parse(sessionStorage.getItem('hm-demo') || 'null');
     if (!db) db = { v:1, rows:[
@@ -713,7 +729,8 @@
       if (action === 'comptes') return res(demoComptes(data));
       if (action === 'login') return CODE ? res({ ok:true, role: P.get('role') || 'all', secteur: HALL, nom: /^j\./.test(CODE) ? 'Marie Dupont' : '', halls: (P.get('halls') || '').split(',').filter(Boolean) }) : rej(new Error('Saisis un code (en démo, n\'importe lequel).'));
       if (action === 'needcode') return res({ ok:true, colleagues:false, multi:true });
-      if (action === 'list') return res(list());
+      if (action === 'list') { TVS = demoTv(); return res(list()); }
+      if (action === 'journal') return res({ ok:true, items: [[4, 'Marie Dupont', 'a validé « Club échecs »'], [95, 'Service communication', 'a ajouté « Portes ouvertes »'], [1500, 'Paul Le Goff', 'a mis en pause « Café linguistique »'], [3200, 'Guillaume Morin', 'a modifié « Rappel » · a changé l\'ordre de passage']].map(([m, qui, quoi]) => ({ at: new Date(Date.now() - m * 60000).toISOString(), qui, quoi })) });
       if (action === 'save') {
         if (data.hash !== 'v' + db.v) return rej(Object.assign(new Error('La feuille a été modifiée entre-temps.'), { conflict:true }));
         const q = data.rows.map(({ row, ...r }) => r), out = [];
@@ -1550,7 +1567,8 @@
       ${(propose || SLOTS || DEMO) && !t.auto ? (() => { const dd = daysOf(d.days), hr = hoursOf(d.hours) || ['', ''], all = !dd.length || dd.length === 7;
         return `<div class="slot"><b>🗓️ Jours et heures de diffusion</b> <span class="muted">(facultatif : rien de coché = tous les jours, toute la journée)</span>
         <div class="days" id="fDays">${JOURS.map((j, i) => `<button type="button" data-j="${j}" class="${!all && dd.includes(j) ? 'on' : ''}" title="${j}">${JOUR_INI[i]}</button>`).join('')}</div>
-        <div class="hrs">De <input class="t" id="fH1" type="time" value="${hr[0]}"> à <input class="t" id="fH2" type="time" value="${hr[1]}"> <button type="button" class="btn ghost" id="fSlotClr">Effacer</button></div></div>`; })() : ''}`;
+        <div class="hrs">De <input class="t" id="fH1" type="time" value="${hr[0]}"> à <input class="t" id="fH2" type="time" value="${hr[1]}"> <button type="button" class="btn ghost" id="fSlotClr">Effacer</button></div>
+        <div class="slotq"><button type="button" data-sq="midi">🍽️ Les midis</button><button type="button" data-sq="sem">Du lundi au vendredi</button><button type="button" data-sq="matin">☀️ Le matin</button></div></div>`; })() : ''}`;
   }
   // Où passe la diapo : ce hall seulement, ou les deux halls
   function sectorHTML(d, propose) {
@@ -1637,6 +1655,8 @@
   function wire(root, d, propose, rerender) {
     root.querySelector('#fUrg')?.addEventListener('change', () => { readForm(root, d); preview(root.querySelector('.pv'), d); });
     root.querySelectorAll('#fDays button').forEach(b => b.onclick = () => b.classList.toggle('on'));
+    root.querySelectorAll('[data-sq]').forEach(b => b.onclick = () => { const q = b.dataset.sq, H = { midi: ['11:30', '13:45'], matin: ['07:45', '10:00'], sem: null }[q];
+      root.querySelectorAll('#fDays button').forEach((x, i) => x.classList.toggle('on', i < 5)); if (H) { root.querySelector('#fH1').value = H[0]; root.querySelector('#fH2').value = H[1]; } });
     const scr = root.querySelector('#fScr');
     if (scr) scr.querySelectorAll('button').forEach(b => b.onclick = () => {
       const hb = [...scr.querySelectorAll('button[data-h]:not(.all)')];
@@ -1823,7 +1843,7 @@
         while (dirty()) {
           const sent = items.slice(), before = snap();
           let j;
-          try { j = await api('save', { rows: cRows(), hash }); }
+          try { j = await api('save', { rows: cRows(), hash, quoi: cQuoi() }); }
           catch (err) { if (!err.conflict || ++tries > 4) throw err; await cMerge(); continue; }
           hash = j.hash; cAt = Date.now(); cCache[HALL] = j;
           if (j.rows.length !== sent.length) { load(j.rows); cLast = saved; comRender(); break; }
@@ -2175,7 +2195,8 @@
       if (urgc) { if (d.urgent) s1.append(urgc); else { const x = h('<div hidden></div>'); x.append(urgc); s1.append(x); } }
       if (batch.length) s1.hidden = true;
       if (scr) s2.append(scr); else s2.hidden = true;
-      const mon = monday(today()), Q = [['En continu', '', ''], ['Aujourd\'hui', today(), today()], ['Cette semaine', today(), addDay(mon, 4) < today() ? addDay(mon, 6) : addDay(mon, 4)], ['Semaine prochaine', addDay(mon, 7), addDay(mon, 11)]];
+      const mon = monday(today()), Q = [['En continu', '', ''], ['Aujourd\'hui', today(), today()], ['Cette semaine', today(), addDay(mon, 4) < today() ? addDay(mon, 6) : addDay(mon, 4)], ['Semaine prochaine', addDay(mon, 7), addDay(mon, 11)], ['2 semaines', today(), addDay(today(), 13)],
+        ['Ce mois-ci', today(), (() => { const [y, m] = today().split('-').map(Number); return today().slice(0, 8) + String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0'); })()]];
       const cur = pick ? -1 : Q.findIndex(x => x[1] === (d.start || '') && x[2] === (d.end || ''));
       const qs = h(`<div class="scr" style="margin-top:10px">${Q.map((x, i) => `<button type="button" data-q="${i}" class="${i === cur ? 'on' : ''}">${x[0]}</button>`).join('')}<button type="button" data-q="x" class="${cur < 0 ? 'on' : ''}">Choisir les dates</button></div>`);
       const [du, ds, de] = dates.children; du.querySelector('label').innerHTML = 'Durée à chaque passage <span class="muted">(secondes)</span>'; ds.querySelector('label').textContent = 'Du'; de.querySelector('label').textContent = 'Au';
@@ -2245,7 +2266,7 @@
     if (!$('cst')) document.getElementById('hInstall').before(h('<span class="cst ok" id="cst" role="status" title="Tout est enregistré">✓<span class="lgt"> Tout est enregistré</span></span>'), h(`<button class="hbtn" id="cundo" disabled title="Annuler le dernier geste (Ctrl ou Cmd + Z)">${ic('undo')}<span class="lgt">Annuler</span></button>`), h(`<button class="hbtn" id="chelp" title="Aide" aria-label="Aide">${ic('help')}</button>`));
     $('cundo').onclick = cUndo; $('chelp').onclick = hHelp; meButton(); cMon = monday(today()); cLast = saved; cAt = Date.now(); cGroup = '';
     $app.replaceChildren(h(`<div>${cSole() ? '' : '<nav class="htabs" id="htabs" aria-label="Choisir l\'écran"></nav>'}
-      <section class="hhero" id="hhero"><div class="hhl"><div class="hkick" id="hk"></div><div class="htop"><div><h2 id="ht"></h2><p id="hs"></p></div></div>
+      <section class="hhero" id="hhero"><div class="hhl"><div class="hkick" id="hk"></div><div class="htop"><div><h2 id="ht"></h2><p id="hs"></p><div class="htv" id="htv"></div></div></div>
           <div class="hstats" id="hst"></div>
           <div class="hacts"><button class="hb pri" id="hadd">${ic('plus')}Ajouter</button><button class="hb" id="hlib">${ic('lib')}Médiathèque</button><button class="hb" id="hlive" aria-label="Voir l'écran">${ic('eye')}<span class="lb">Voir l'écran</span></button><button class="hb ico" id="hopt" title="Plus d'options" aria-label="Plus d'options">${ic('dots')}</button></div></div>
         <button class="hscr" id="hscr" aria-label="Voir l'écran en grand"><span class="hscrin" id="hscrin"></span><span class="hlivebadge"><i></i>En ce moment</span><span class="hscrcap" id="hscrcap"></span></button></section>
@@ -2305,7 +2326,8 @@
     if (hOver) return hOverview();
     $('hhero').hidden = false;
     const st = items.map(status), vis = items.map((it, i) => [it, i]).filter(([it]) => it.k !== 'Thème' && (!cGroup || it.sector === GROUPS[cGroup].s));
-    const val = vis.filter(([it]) => !it.active && it.by), off = vis.filter(([it, i]) => (!it.active && !it.by) || st[i].f === 'past'), on = vis.filter(([, i]) => st[i].f === 'live'), soon = vis.filter(([, i]) => st[i].f === 'soon');
+    const val = vis.filter(([it]) => !it.active && it.by), off0 = vis.filter(([it, i]) => (!it.active && !it.by) || st[i].f === 'past'),
+      old = off0.filter(([it]) => it.end && it.end < hCut()), off = hOld ? off0 : off0.filter(x => !old.includes(x)), on = vis.filter(([, i]) => st[i].f === 'live'), soon = vis.filter(([, i]) => st[i].f === 'soon');
     const sec = on.reduce((a, [it]) => a + (Number(it.dur) || (it.k === 'Vidéo' ? 0 : 15)), 0), urg = on.filter(([it]) => it.k === 'Annonce' && it.urgent), deco = themeKey(items.find(x => x.k === 'Thème' && x.sector === HALL));
     $('hs').textContent = [on.length ? `${on.length} média${on.length > 1 ? 's' : ''} à l'écran` : 'Rien à l\'écran : la TV affiche la météo', on.length && `un tour dure ${fmtDur(sec)}`, deco !== 'aucun' && 'décor : ' + THEME_LABELS[deco].replace(/^[^\p{L}]+/u, '')].filter(Boolean).join(' · ');
     $('hhero').style.setProperty('--hc', hColor(cGroup || HALL)); $('hk').textContent = cGroup ? 'Diapos communes · ' + GROUPS[cGroup].d : (SECT[HALL] || '') + (HALL === 'SELF' ? ' · écrans des selfs' : ' · écran du hall');
@@ -2313,6 +2335,7 @@
     $('hst').innerHTML = (val.length ? tile(val.length, 'à valider', 'sval', 'warn') : '') + tile(on.length, 'à l\'écran', 'son') + tile(soon.length, 'programmé' + (soon.length > 1 ? 's' : ''), 'ssoon') + tile(on.length ? fmtDur(sec) : '—', 'par tour', 'son', 'dur');
     $('hst').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const s = $(b.dataset.go); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     hScreen(on.map(x => x[0]));
+    hTvDraw();
     $('hfind').hidden = vis.length < 9; $('hq').oninput = () => hFilter();
     const row = ([it, i], mv, num) => `<div class="hr${it.active || it.by ? '' : ' off'}${mv ? '' : ' nomove'}" data-i="${i}"${mv ? ' draggable="true"' : ''}><span class="gr" title="Glisse pour changer l'ordre">${ic('grip')}</span><span class="hthw">${cThumb({ type: it.k, title: it.title, text: it.text, url: it.url, urgent: it.urgent })}${num ? `<span class="hnum" title="Ordre de passage">${num}</span>` : ''}</span>
       <div class="tx"><b>${esc(cTitle(it))}</b><small>${esc([!it.active && it.by ? 'proposé par ' + it.by : it.k === cTitle(it) ? '' : it.k, it.dur ? fmtDur(Number(it.dur)) : it.k === 'Vidéo' ? 'jusqu\'à la fin' : '15 s', ...hWhen(it)].filter(Boolean).join(' · '))}</small></div>
@@ -2322,10 +2345,15 @@
       ${sect('À valider', val, false, 'val', 'sval')}
       ${on.length ? sect('À l\'écran', on, true, 'num', 'son') : `<div class="hl hvide" style="margin-top:8px"><b>Aucun média à l'écran</b>Ajoute une image, un PDF, une vidéo ou une annonce.<br><button class="hb pri" id="hadd2" style="position:static">${ic('plus')}Ajouter un média</button></div>`}
       ${sect('Programmés', soon, true, '', 'ssoon')}
-      ${off.length ? `<button class="hsec" id="hoff" aria-expanded="${hOff}">${ic('chev')}En pause et terminés <b>${off.length}</b></button>${hOff ? `<div class="hl">${off.map(x => row(x, false)).join('')}</div>` : ''}` : ''}`;
+      ${off.length ? `<button class="hsec" id="hoff" aria-expanded="${hOff}">${ic('chev')}En pause et terminés <b>${off.length}</b></button>${hOff ? `<div class="hl">${off.map(x => row(x, false)).join('')}</div>${old.length && !hOld ? `<button class="hlink" id="hold">${old.length > 1 ? `Voir aussi les ${old.length} diapos terminées` : 'Voir aussi la diapo terminée'} depuis plus d'un mois</button>` : ''}` : ''}` : ''}
+      ${cGroup ? '' : `<button class="hsec" id="hhist" aria-expanded="${hHist}">${ic('chev')}Dernières modifications</button>${hHist ? '<div class="hl hhist" id="hhl"><div class="hvide" style="padding:22px"><span class="spin"></span></div></div>' : ''}`}`;
     if (scrollY !== y) scrollTo(0, y);
     if ($('hq').value) hFilter();
-    if ($('hoff')) $('hoff').onclick = () => { hOff = !hOff; hallRender(); }; if ($('hadd2')) $('hadd2').onclick = () => comCreate();
+    if ($('hoff')) $('hoff').onclick = () => { hOff = !hOff; hallRender(); };
+    if ($('hold')) $('hold').onclick = () => { hOld = true; hallRender(); };
+    if ($('hhist')) { $('hhist').onclick = () => { hHist = !hHist; hallRender(); }; if (hHist) hHistLoad(); }
+    if (val.length > 1) { $('sval').insertAdjacentHTML('beforeend', `<button class="hb pri sm hvall" id="hvall">${ic('check')}Tout valider</button>`);
+      $('hvall').onclick = () => { val.forEach(([it]) => it.active = true); touch(true); cSoon(val.length + ' diapos validées : à l\'écran dans la demi-minute', 'Annuler', cUndo); }; } if ($('hadd2')) $('hadd2').onclick = () => comCreate();
     if (urg.length) $('cendurg').onclick = () => { urg.forEach(([it]) => it.active = false); touch(true); };
     const seq = on.concat(soon).map(x => x[0]);
     box.querySelectorAll('.hr').forEach(el => { const it = items[+el.dataset.i], grp = [on, soon].find(l => l.some(x => x[0] === it))?.map(x => x[0]) || [], p = grp.indexOf(it);
@@ -2356,13 +2384,13 @@
     return L && grp ? L.filter(r => r.sector === GROUPS[grp].s) : L;
   }
   function hOverview() {
-    clearInterval(hScrT); $('hhero').hidden = true; $('hfind').hidden = true;
+    clearInterval(hScrT); hTvPoll(); $('hhero').hidden = true; $('hfind').hidden = true;
     $('hname').textContent = 'Gestion des écrans'; document.title = 'Vue d\'ensemble – gestion';
     const card = (k, grp) => { const L = hRows(grp ? 'LP' : k, grp), name = grp ? GROUPS[grp].l : HALLS[k].replace('Self', 'Selfs'), sub = grp ? GROUPS[grp].d : SECT[k];
       if (!L) return `<div class="hov" style="--hc:${hColor(grp || k)}"><span class="hovscr"><span class="spin"></span></span><span class="hovb"><span class="hovk">${esc(sub)}</span><b>${esc(name)}</b></span></div>`;
       const on = L.filter(x => status(x).f === 'live'), val = L.filter(r => !r.active && r.by), soon = L.filter(x => status(x).f === 'soon'), first = on[0];
       return `<button class="hov" data-k="${k}" data-g="${grp || ''}" style="--hc:${hColor(grp || k)}"><span class="hovscr">${first ? cThumb({ type: first.k, title: first.title, text: first.text, url: first.url }) : '<span class="hscrempty">☀️ Météo</span>'}${on.length ? '<span class="hlivebadge"><i></i>En ce moment</span>' : ''}</span>
-        <span class="hovb"><span class="hovk">${esc(sub)}</span><b>${esc(name)}</b><span class="hovn"><span><b>${on.length}</b> à l'écran</span>${soon.length ? `<span><b>${soon.length}</b> programmé${soon.length > 1 ? 's' : ''}</span>` : ''}${val.length ? `<span class="w"><b>${val.length}</b> à valider</span>` : ''}</span></span></button>`; };
+        <span class="hovb"><span class="hovk">${esc(sub)}</span><b>${esc(name)}</b>${grp ? '' : hTvPill(k)}<span class="hovn"><span><b>${on.length}</b> à l'écran</span>${soon.length ? `<span><b>${soon.length}</b> programmé${soon.length > 1 ? 's' : ''}</span>` : ''}${val.length ? `<span class="w"><b>${val.length}</b> à valider</span>` : ''}</span></span></button>`; };
     const halls = cMine(), pend = [];
     halls.forEach(k => (hRows(k) || []).forEach(r => { r = Object.assign({}, r, { type: r.k }); if (!r.active && r.by && !pend.some(p => p.r.title === r.title && p.r.by === r.by && p.r.text === r.text)) pend.push({ k, r }); }));
     $('cplan').innerHTML = `<div class="hovhead"><div><div class="hkick" style="--hc:${ALLC}">${ROLE === 'all' ? 'Tous les écrans' : 'Mes écrans'}</div><h2>Vue d'ensemble</h2></div><button class="hb pri" id="hovadd">${ic('plus')}Ajouter un média</button></div>
@@ -2373,6 +2401,51 @@
     $('cplan').querySelectorAll('.hov[data-k], .hovp').forEach(el => el.onclick = async () => { const k = el.dataset.k, g = el.dataset.g || ''; hOver = false;
       if (k === HALL && g === cGroup) hallRender(); else await cGo(k, g); scrollTo(0, 0); if (el.classList.contains('hovp')) setTimeout(() => $('sval')?.scrollIntoView({ behavior: 'smooth' }), 150); });
   }
+  // ---------- État des télés : chaque TV se signale au script quand elle lit son programme ----------
+  let TVS = [], TV_LAST = '', hTvT = 0, hOld = false, hHist = false;
+  fetch('index.html', { cache: 'no-store' }).then(r => r.text()).then(s => { TV_LAST = (s.match(/const VERSION = '([^']+)'/) || [])[1] || ''; hTvDraw(); }, () => {});
+  const hAgo = (ms) => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'à l\'instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
+  function hTv(k) {
+    const H = TVS.filter(x => x.e === k), K = H.filter(x => x.k), L = (K.length ? K : H.filter(x => x.w >= 1000)).sort((a, b) => b.at - a.at);   // les TV (Fully) d'abord ; un ordinateur qui regarde l'écran ne compte que s'il n'y a rien d'autre
+    if (!L.length) return { c: 'ko', t: 'Pas de nouvelles de la télé', d: 'Aucune télé de ce hall n\'a demandé son programme depuis plus de 6 h : éteinte, wifi coupé, ou pas encore passée à la nouvelle version.' };
+    const one = (x) => { const age = Date.now() - x.at, old = /gm56100/.test(x.h);
+      return age > 10 * 60000 ? { c: 'ko', t: 'Plus de nouvelles ' + hAgo(x.at).replace('il y a', 'depuis') }
+        : old ? { c: 'mid', t: 'Ancienne adresse (gm56100)' } : TV_LAST && x.v && x.v !== TV_LAST ? { c: 'mid', t: 'Ancienne version, se met à jour' } : { c: 'ok', t: 'À jour · vue ' + hAgo(x.at) }; };
+    const S = L.map(one), w = S.find(s => s.c === 'ko') || S.find(s => s.c === 'mid') || S[0], nb = S.filter(s => s.c === w.c).length;
+    return { c: w.c, t: L.length < 2 ? w.t : w.c === 'ok' ? L.length + ' télés à jour' : `${nb === L.length ? 'Les ' + L.length : nb + ' sur ' + L.length} télés : ` + w.t.charAt(0).toLowerCase() + w.t.slice(1), d: L.map((x, i) => `${x.h} · ${x.v || '?'} · vue ${hAgo(x.at)} → ${S[i].t}`).join('\n') };
+  }
+  const hTvPill = (k) => { const s = hTv(k); return `<span class="tvp ${s.c}" title="${esc(s.d || s.t)}"><i></i>${esc(s.t)}</span>`; };
+  function hTvDraw() { const el = $('htv'); if (!el) return; el.innerHTML = cGroup ? '' : '📺 ' + hTvPill(HALL); }
+  function hTvPoll() { clearTimeout(hTvT); hTvT = setTimeout(async () => { if (!hOver || !document.querySelector('.hovg')) return;
+    if (!document.hidden) try { await api('list'); hallRender(); } catch {} hTvPoll(); }, 120000); }
+  const hCut = () => { const d = new Date(Date.now() - 30 * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  async function hHistLoad() {
+    const box = $('hhl'); if (!box) return;
+    try { const j = await api('journal'); if (!$('hhl')) return;
+      $('hhl').innerHTML = j.items.length ? j.items.map(x => `<div class="hh"><span class="hhw">${esc(hAgo(Date.parse(x.at)))}</span><span><b>${esc(x.qui || 'Quelqu\'un')}</b> ${esc(x.quoi)}</span></div>`).join('') : '<div class="hvide" style="padding:22px">Rien pour l\'instant.</div>';
+    } catch (err) { if ($('hhl')) $('hhl').innerHTML = `<div class="hvide" style="padding:22px">${esc(err.message)}</div>`; }
+  }
+  if (DEMO) window.cQuoiDemo = () => cQuoi();
+  // Ce qui a changé depuis le dernier enregistrement, en mots, pour l'historique
+  function cQuoi() {
+    try { const old = JSON.parse(saved), byRow = new Map(old.filter(x => x.row != null).map(x => [x.row, x])), seen = new Set(), out = [], T_ = (x) => '« ' + cTitle(x) + ' »';
+      const plain = (x) => JSON.stringify(Object.keys(x).filter(k => k !== 'row' && k[0] !== '_').sort().map(k => [k, x[k]]));
+      items.forEach(it => { if (it.k === 'Thème') return; const o = it.row != null && byRow.get(it.row); if (!o) return out.push('a ajouté ' + T_(it)); seen.add(it.row);
+        if (!o.active && o.by && it.active) out.push('a validé ' + T_(it)); else if (o.active !== it.active) out.push((it.active ? 'a remis à l\'écran ' : 'a mis en pause ') + T_(it)); else if (plain(o) !== plain(it)) out.push('a modifié ' + T_(it)); });
+      old.forEach(o => { if (o.row != null && !seen.has(o.row) && o.k !== 'Thème') out.push((o.by && !o.active ? 'a refusé ' : 'a retiré ') + T_(o)); });
+      if (!out.length) out.push(items.some(it => it.k === 'Thème' && plain(it) !== plain(old.find(o => o.k === 'Thème' && o.sector === it.sector) || {})) ? 'a changé le décor' : 'a changé l\'ordre de passage');
+      return (out.slice(0, 4).join(' · ') + (out.length > 4 ? ' et ' + (out.length - 4) + ' autre(s) changement(s)' : '')).slice(0, 300);
+    } catch { return ''; }
+  }
+  // Glisser des fichiers n'importe où sur la page d'un hall : ils s'ajoutent à cet écran
+  (() => { let n = 0; const files = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+    const ok = () => document.body.classList.contains('hv') && !hOver && $('cplan') && !document.querySelector('#modalRoot .modal');
+    addEventListener('dragenter', (e) => { if (!files(e) || !ok()) return; n++; document.body.classList.add('hdrop'); $('hdropt') || document.body.insertAdjacentHTML('beforeend', `<div class="hdropo" id="hdropt"><div>📎 Lâche tes fichiers pour les ajouter à <b>${esc(cName())}</b></div></div>`); });
+    addEventListener('dragleave', (e) => { if (!files(e)) return; if (--n <= 0) { n = 0; document.body.classList.remove('hdrop'); $('hdropt')?.remove(); } });
+    addEventListener('dragover', (e) => { if (files(e) && ok()) e.preventDefault(); });
+    addEventListener('drop', (e) => { if (!files(e)) return; n = 0; const was = document.body.classList.contains('hdrop'); document.body.classList.remove('hdrop'); $('hdropt')?.remove();
+      if (!was || !ok()) return; e.preventDefault(); const f = [...e.dataTransfer.files]; if (f.length) comImport(f); });
+  })();
   // L'aperçu de l'écran, en haut à droite : les médias à l'écran défilent comme sur la TV (en accéléré)
   let hScrT = 0, hScrN = 0;
   function hScreen(list) {
