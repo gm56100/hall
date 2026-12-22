@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Gestion des écrans</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // Adresse unique de la gestion : chacun n'ouvre que les écrans de son compte (le hall est choisi après la connexion)
+  const t = new URL('../admin.html', location.href), q = new URLSearchParams(location.search);
+  q.forEach((v, k) => t.searchParams.set(k, v));
+  location.replace(t.href);
+</script></head>
+<body style="background:#f3f4f8;color:#888;font-family:sans-serif">Chargement…</body></html>
