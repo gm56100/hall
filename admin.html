@@ -411,6 +411,8 @@
   .hdropo { position:fixed; inset:0; z-index:60; background:rgba(0,105,180,.10); display:flex; align-items:center; justify-content:center; pointer-events:none; -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); }
   .hdropo div { background:#fff; border:2px dashed var(--bleu); border-radius:18px; padding:26px 34px; font-size:17px; box-shadow:0 18px 40px -16px rgba(16,24,40,.35); }
   @media (max-width:640px) { .hhw { width:72px; } .hvall { margin-left:8px; } }
+
+  .hastuce { margin:2px 2px 6px; font-size:13px; color:var(--muted); }
   /* ---------- Connexion, inscription, mot de passe ---------- */
   body.auth { background:radial-gradient(1200px 600px at 50% -10%, #eef1fb 0, #f6f7f9 60%) fixed; -webkit-font-smoothing:antialiased; }
   body.auth > header { display:none; }
@@ -2342,6 +2344,7 @@
       <div class="ac">${!it.active && it.by ? '<button class="hb sm no" data-a="no">Refuser</button><button class="hb pri sm" data-a="ok">' + ic('check') + 'Valider</button>' : `<label class="switch" title="${it.active ? 'Mettre en pause' : 'Diffuser'}"><input type="checkbox" aria-label="Diffuser ${esc(cTitle(it))}" ${it.active ? 'checked' : ''}><span></span></label>`}<button class="hm" data-a="more" title="Plus d'actions" aria-label="Plus d'actions pour ${esc(cTitle(it))}" aria-haspopup="menu">${ic('dots')}</button></div></div>`;
     const sect = (t, l, mv, c, id) => l.length ? `<h3 class="hsec" id="${id || ''}">${t} <b>${l.length}</b></h3><div class="hl ${c || ''}">${l.map((x, n) => row(x, mv, c === 'num' ? n + 1 : 0)).join('')}</div>` : '', y = scrollY;
     box.innerHTML = `${urg.length ? `<div class="urgbar"><b>Annonce urgente : l'écran n'affiche que « ${esc(cTitle(urg[0][0]))} ».</b><button class="btn" id="cendurg">Terminer</button></div>` : ''}
+      <p class="hastuce">Pour ajouter un média, tu peux aussi glisser le fichier directement sur cette page.</p>
       ${sect('À valider', val, false, 'val', 'sval')}
       ${on.length ? sect('À l\'écran', on, true, 'num', 'son') : `<div class="hl hvide" style="margin-top:8px"><b>Aucun média à l'écran</b>Ajoute une image, un PDF, une vidéo ou une annonce.<br><button class="hb pri" id="hadd2" style="position:static">${ic('plus')}Ajouter un média</button></div>`}
       ${sect('Programmés', soon, true, '', 'ssoon')}
