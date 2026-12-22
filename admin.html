@@ -313,10 +313,11 @@
   body.hv header .stripe, body.hv #hHall, body.hv #hScreen, body.hv #hsub:empty { display:none; }
   body.hv header .in { max-width:980px; padding:9px 20px; gap:6px; } body.hv header h1 { flex:1; font-size:15px; font-weight:650; display:flex; align-items:center; gap:9px; } body.hv header h1 small { margin:0; font-size:12px; opacity:1; color:var(--muted); }
   body.hv .logo { width:18px; height:18px; border-radius:5px; flex:none; background:conic-gradient(var(--jaune) 0 25%,var(--bleu) 0 50%,var(--vert) 0 75%,var(--magenta) 0); }
+  body.com #cme svg.i { display:inline-block; vertical-align:-3px; margin-right:4px; } body.com #cme .lgt { margin-left:2px; }
   body.hv .hbtn { background:none; color:#344054; font-size:14px; font-weight:500; padding:7px 10px; display:inline-flex; align-items:center; gap:7px; } body.hv .hbtn:hover { background:#eef0f4; } body.hv .hbtn:disabled { opacity:.35; pointer-events:none; }
   body.hv .cst { background:none; color:var(--muted); font-size:13px; padding:6px 8px; } body.hv .cst.ok { background:none; } body.hv .cst.ko { background:#fdecec; color:#b3261e; }
   body.hv main { max-width:980px; padding:26px 20px 110px; }
-  .hv svg.i { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; display:block; }
+  svg.i { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; display:block; }
   .hv :is(button, a, input, select, summary):focus-visible { outline:2px solid var(--bleu); outline-offset:2px; }
   .htabs { display:inline-flex; background:#e9ebf0; border-radius:12px; padding:3px; margin-bottom:22px; max-width:100%; overflow-x:auto; scrollbar-width:none; }
   .htabs button { border:0; background:none; border-radius:9px; padding:8px 16px; font-size:14px; font-weight:550; color:#475467; cursor:pointer; white-space:nowrap; display:flex; align-items:center; gap:8px; transition:background .15s, color .15s; } .htabs button:hover { color:var(--ink); } .htabs i { width:8px; height:8px; border-radius:50%; background:var(--c); }
@@ -353,6 +354,118 @@
     .hg { grid-template-columns:repeat(2,1fr); } .hlib { padding:18px 16px; } body.hv .toast { bottom:84px; width:max-content; }
   }
   @media (prefers-reduced-motion:reduce) { .hv * { transition:none !important; } }
+
+  /* ---------- Bandeau du hall (v3) ---------- */
+  .hhero { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:22px; align-items:stretch; background:#fff; border-radius:20px; padding:22px 22px 20px 26px; margin-bottom:8px; box-shadow:0 0 0 1px var(--line), 0 1px 3px rgba(16,24,40,.05); position:relative; overflow:hidden; }
+  .hhero::before { content:""; position:absolute; left:0; top:0; bottom:0; width:6px; background:var(--hc, #98a2b3); }
+  .hhero .htop { margin:0; } .hhero .htop h2 { font-size:30px; }
+  .hkick { font-size:12.5px; font-weight:650; text-transform:uppercase; letter-spacing:.06em; color:#667085; margin-bottom:4px; display:flex; align-items:center; gap:8px; }
+  .hkick::before { content:""; width:10px; height:10px; border-radius:50%; background:var(--hc, #98a2b3); }
+  .hstats { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 16px; }
+  .hstat { border:0; background:#f6f7f9; border-radius:12px; padding:9px 14px; min-width:92px; text-align:left; cursor:pointer; display:flex; flex-direction:column; gap:1px; transition:background .12s; font:inherit; color:inherit; }
+  .hstat:hover { background:#eef0f4; } .hstat b { font-size:20px; font-weight:700; letter-spacing:-.01em; line-height:1.15; } .hstat span { font-size:12.5px; color:#667085; }
+  .hstat.warn { background:#fff4e0; } .hstat.warn b { color:#b54708; } .hstat.warn:hover { background:#ffead0; }
+  .hacts { display:flex; gap:8px; flex-wrap:wrap; }
+  .hscr { position:relative; border:0; padding:0; border-radius:14px; background:#0f1b2d; aspect-ratio:16/9; align-self:center; width:100%; overflow:hidden; cursor:zoom-in; box-shadow:0 10px 24px -10px rgba(15,27,45,.45), inset 0 0 0 1px rgba(255,255,255,.06); }
+  .hscrin, .hscrin .mth { position:absolute; inset:0; width:100%; height:100%; border-radius:0 !important; cursor:inherit; }
+  .hscrin .mth { animation:hscrf .5s ease; aspect-ratio:auto; display:flex; align-items:center; justify-content:center; background:#1c2433 center/cover no-repeat; color:#fff; font-size:34px; }
+  .hscrin .mth.text { font-size:15px; font-weight:750; line-height:1.25; padding:18px; text-align:center; }
+  @keyframes hscrf { from { opacity:.2; } }
+  .hscrempty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#cfd6e4; font-size:18px; }
+  .hlivebadge { position:absolute; left:10px; top:10px; background:rgba(15,27,45,.72); color:#fff; font-size:11.5px; font-weight:650; border-radius:999px; padding:4px 9px 4px 8px; display:flex; align-items:center; gap:6px; -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+  .hlivebadge i { width:7px; height:7px; border-radius:50%; background:#32d583; box-shadow:0 0 0 3px rgba(50,213,131,.25); }
+  .hscrcap { position:absolute; left:0; right:0; bottom:0; padding:22px 12px 9px; color:#fff; font-size:12.5px; font-weight:600; text-align:left; background:linear-gradient(transparent, rgba(0,0,0,.6)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hfind { margin:14px 0 -6px; } .hfind input { width:100%; box-sizing:border-box; height:42px; border:1px solid #d9dde5; border-radius:12px; padding:0 14px; font-size:15px; background:#fff; } .hfind input:focus { outline:none; border-color:var(--bleu); box-shadow:0 0 0 4px rgba(0,105,180,.12); }
+  .hthw { position:relative; display:block; } .hnum { position:absolute; left:-6px; top:-6px; min-width:20px; height:20px; padding:0 5px; box-sizing:border-box; border-radius:10px; background:#1d1d2b; color:#fff; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 2px #fff; }
+  .hl.val { background:#fffcf5; } .hl.val .hr { padding-top:14px; padding-bottom:14px; } .hb.no { color:#b42318; } .hb.no:hover { background:#fef3f2; border-color:#fecdca; }
+  .hb.pri svg.i { width:17px; height:17px; }
+  .hsec { scroll-margin-top:80px; }
+  .hr[hidden] { display:none; }
+  body.hv #hsub { white-space:nowrap; }
+  @media (max-width:860px) { .hhero { grid-template-columns:1fr; } .hscr { max-width:420px; } }
+  @media (max-width:640px) { .hhero { padding:16px 14px 14px 18px; border-radius:16px; gap:12px; } .hhero .htop h2 { font-size:24px; } .hscr { display:none; } .hstats { margin:10px 0 12px; } .hstat { min-width:0; flex:1; padding:8px 10px; } .hstat b { font-size:17px; } .hacts .hb:not(.pri) { flex:1; justify-content:center; } .hl.val .ac { flex-direction:column-reverse; } body.hv #hsub, body.hv #hname { display:none; } }
+
+  /* ---------- Vue d'ensemble ---------- */
+  .htabs [data-ov] svg.i { width:15px; height:15px; }
+  .hovhead { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:4px 0 6px; } .hovhead h2 { font-size:30px; letter-spacing:-.02em; margin:0; font-weight:700; }
+  .hovhead .hkick::before { background:var(--hc); }
+  .hovg { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; } .hovg.two { grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); }
+  .hov { border:0; padding:0; background:#fff; border-radius:16px; overflow:hidden; text-align:left; cursor:pointer; box-shadow:0 0 0 1px var(--line), 0 1px 3px rgba(16,24,40,.05); display:flex; flex-direction:column; position:relative; transition:box-shadow .15s, transform .15s; font:inherit; color:inherit; }
+  .hov:hover { box-shadow:0 0 0 1px #cfd4dc, 0 10px 24px -12px rgba(16,24,40,.25); transform:translateY(-1px); }
+  .hov::before { content:""; position:absolute; left:0; right:0; top:0; height:5px; background:var(--hc); z-index:2; }
+  .hovscr { position:relative; aspect-ratio:16/9; background:#0f1b2d; display:block; }
+  .hovscr .mth { position:absolute; inset:0; width:100%; height:100%; border-radius:0; display:flex; align-items:center; justify-content:center; background:#1c2433 center/cover no-repeat; color:#fff; font-size:30px; cursor:inherit; }
+  .hovscr .mth.text { font-size:13px; font-weight:750; padding:14px; text-align:center; line-height:1.25; }
+  .hovscr .spin { position:absolute; left:50%; top:50%; margin:-7px; color:#fff; }
+  .hovb { padding:12px 14px 14px; display:block; } .hovk { display:block; font-size:11.5px; font-weight:650; text-transform:uppercase; letter-spacing:.05em; color:#667085; } .hovb > b { display:block; font-size:17px; font-weight:700; margin:1px 0 8px; }
+  .hovn { display:flex; gap:6px; flex-wrap:wrap; } .hovn > span { font-size:12.5px; color:#475467; background:#f2f4f7; border-radius:8px; padding:3px 8px; } .hovn > span b { font-weight:700; color:#1d1d2b; } .hovn .w { background:#fff4e0; color:#b54708; } .hovn .w b { color:#b54708; }
+  @media (max-width:640px) { .hovhead h2 { font-size:24px; } .hovhead .hb.pri { position:fixed; right:16px; bottom:18px; z-index:15; height:52px; border-radius:26px; padding:0 20px; box-shadow:0 8px 22px rgba(0,105,180,.35); } .hovg { grid-template-columns:1fr 1fr; gap:10px; } .hovb { padding:9px 10px 11px; } .hovb > b { font-size:15px; } .htabs { overflow-x:auto; } .htabs button { flex:none; } }
+  /* ---------- Connexion, inscription, mot de passe ---------- */
+  body.auth { background:radial-gradient(1200px 600px at 50% -10%, #eef1fb 0, #f6f7f9 60%) fixed; -webkit-font-smoothing:antialiased; }
+  body.auth > header { display:none; }
+  .aw { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:28px 16px; box-sizing:border-box; }
+  .abox { width:100%; max-width:400px; background:#fff; border:1px solid #e7e9ee; border-radius:20px; padding:30px 28px 24px; box-shadow:0 1px 2px rgba(16,24,40,.04), 0 12px 32px -12px rgba(16,24,40,.14); box-sizing:border-box; animation:ain .25s ease-out; }
+  .abox.wide { max-width:480px; }
+  @keyframes ain { from { transform:translateY(6px); } }
+  .alogo { width:40px; height:40px; border-radius:11px; margin:0 auto 14px; background:conic-gradient(#f9b000 0 25%,#0069b4 0 50%,#e6007e 0 75%,#95c11f 0); box-shadow:inset 0 0 0 7px #fff, 0 0 0 1px #e7e9ee; }
+  .abox h2 { font-size:22px; font-weight:700; letter-spacing:-.01em; text-align:center; margin:0 0 4px; color:#1d1d2b; }
+  .abox .asub { text-align:center; color:#667085; font-size:14.5px; margin:0 0 22px; line-height:1.45; }
+  .af { display:block; margin-bottom:14px; }
+  .af > span { display:block; font-size:13.5px; font-weight:600; color:#344054; margin-bottom:6px; }
+  .af small { display:block; color:#98a2b3; font-size:12.5px; margin-top:5px; }
+  .ain { position:relative; }
+  .ain input { width:100%; box-sizing:border-box; height:46px; border:1px solid #d0d5dd; border-radius:11px; padding:0 14px; font-size:16px; background:#fff; color:#1d1d2b; transition:border-color .15s, box-shadow .15s; }
+  .ain input:focus { outline:none; border-color:#2d6cdf; box-shadow:0 0 0 4px rgba(45,108,223,.14); }
+  .ain input[type=password], .ain input.pw { padding-right:46px; }
+  .aeye { position:absolute; right:4px; top:4px; width:38px; height:38px; border:0; background:none; border-radius:8px; cursor:pointer; color:#98a2b3; display:flex; align-items:center; justify-content:center; }
+  .aeye:hover { color:#475467; background:#f2f4f7; } .aeye svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .acaps { color:#b54708; font-size:12.5px; margin-top:5px; display:none; } .acaps.on { display:block; }
+  .aerr { color:#b42318; background:#fef3f2; border-radius:10px; font-size:14px; padding:9px 12px; margin:2px 0 12px; display:none; } .aerr.on { display:block; }
+  .ago { width:100%; height:46px; border:0; border-radius:11px; background:#1d1d2b; color:#fff; font-size:15.5px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; margin-top:6px; transition:background .15s, transform .05s; }
+  .ago:hover { background:#000; } .ago:active { transform:scale(.99); } .ago:disabled { opacity:.6; cursor:default; }
+  .alinks { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:18px; font-size:14px; }
+  .alinks a, .alink { color:#2d6cdf; text-decoration:none; font-weight:550; background:none; border:0; padding:0; font-size:14px; cursor:pointer; } .alinks a:hover, .alink:hover { text-decoration:underline; }
+  .ahelp { text-align:center; color:#98a2b3; font-size:13px; margin-top:18px; }
+  .afoot { margin-top:18px; font-size:13px; color:#98a2b3; text-align:center; } .afoot a { color:#667085; }
+  .achk { display:flex; gap:14px; font-size:12.5px; color:#98a2b3; margin:-6px 0 12px; } .achk span::before { content:'○ '; } .achk span.ok { color:#067647; } .achk span.ok::before { content:'✓ '; }
+  .agroup { font-size:12.5px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:#98a2b3; margin:14px 0 7px; }
+  .apills { display:flex; flex-wrap:wrap; gap:7px; }
+  .apill { border:1px solid #d0d5dd; background:#fff; color:#344054; border-radius:999px; padding:8px 13px; font-size:14px; font-weight:550; cursor:pointer; display:inline-flex; align-items:center; gap:7px; transition:all .12s; }
+  .apill i { width:8px; height:8px; border-radius:50%; background:var(--c, #98a2b3); }
+  .apill[aria-pressed=true] { background:#1d1d2b; border-color:#1d1d2b; color:#fff; }
+  .aok { width:56px; height:56px; border-radius:50%; background:#ecfdf3; color:#067647; font-size:28px; display:flex; align-items:center; justify-content:center; margin:0 auto 14px; }
+  .abox .spin { border-color:rgba(255,255,255,.35); border-top-color:#fff; }
+  .modal .abox { animation:none; box-shadow:0 24px 48px -12px rgba(16,24,40,.25); }
+  @media (max-width:480px) { .abox { padding:24px 20px 20px; border-radius:18px; } .aw { justify-content:flex-start; padding-top:8vh; } }
+
+  .arow2 { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; } @media (max-width:380px) { .arow2 { grid-template-columns:1fr; } }
+  /* ---------- Panneau Comptes (gestionnaire) ---------- */
+  .nbadge { display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#d92d20; color:#fff; font-size:11.5px; font-weight:700; margin-left:4px; box-sizing:border-box; }
+  .htabs .nbadge { margin-left:6px; background:#f79009; }
+  .kp { width:min(760px,100%); background:#fff; border-radius:20px; box-shadow:0 24px 48px -12px rgba(16,24,40,.25); overflow:hidden; display:flex; flex-direction:column; max-height:calc(100vh - 60px); }
+  .kp header { display:flex; align-items:center; gap:10px; padding:18px 22px 14px; border-bottom:1px solid #eef0f3; position:static; background:#fff; color:#1d1d2b; }
+  .kp header h2 { margin:0; font-size:19px; flex:1; } .kp header small { color:#667085; font-size:13px; font-weight:500; display:block; margin-top:2px; }
+  .kp .kx { border:0; background:#f2f4f7; width:34px; height:34px; border-radius:9px; cursor:pointer; font-size:18px; color:#475467; }
+  .kp .kbody { overflow:auto; padding:6px 22px 22px; }
+  .kp h3 { font-size:12.5px; text-transform:uppercase; letter-spacing:.05em; color:#98a2b3; margin:18px 0 8px; display:flex; align-items:center; gap:8px; } .kp h3 b { color:#475467; }
+  .kreq { border:1px solid #fedf89; background:#fffcf5; border-radius:14px; padding:14px 16px; margin-bottom:10px; }
+  .kreq .who { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; } .kreq .who b { font-size:15.5px; } .kreq .who span { color:#667085; font-size:13px; }
+  .kpills { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 12px; }
+  .kpill { border:1px solid #d0d5dd; background:#fff; color:#344054; border-radius:999px; padding:6px 11px; font-size:13px; font-weight:550; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+  .kpill i { width:7px; height:7px; border-radius:50%; background:var(--c,#98a2b3); } .kpill[aria-pressed=true] { background:#1d1d2b; border-color:#1d1d2b; color:#fff; }
+  .kbtns { display:flex; gap:8px; flex-wrap:wrap; }
+  .kb { border:1px solid #d0d5dd; background:#fff; border-radius:10px; padding:8px 14px; font-size:14px; font-weight:600; cursor:pointer; color:#344054; } .kb:hover { background:#f9fafb; }
+  .kb.pri { background:#1d1d2b; border-color:#1d1d2b; color:#fff; } .kb.pri:hover { background:#000; } .kb.bad { color:#b42318; } .kb:disabled { opacity:.55; cursor:default; }
+  .ksearch { width:100%; box-sizing:border-box; height:40px; border:1px solid #d0d5dd; border-radius:10px; padding:0 12px; font-size:15px; margin:4px 0 8px; }
+  .kacc { display:flex; align-items:center; gap:12px; padding:11px 4px; border-bottom:1px solid #f2f4f7; }
+  .kav { width:36px; height:36px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13.5px; color:#fff; background:var(--c,#667085); }
+  .kacc .tx { flex:1; min-width:0; } .kacc .tx b { display:block; font-size:14.5px; } .kacc .tx small { color:#667085; font-size:12.5px; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ktags { display:flex; gap:4px; flex-wrap:wrap; margin-top:4px; } .ktag { font-size:11.5px; font-weight:600; padding:2px 7px; border-radius:6px; background:#f2f4f7; color:#475467; } .ktag.g { background:#1d1d2b; color:#fff; }
+  .kedit { padding:4px 0 12px 48px; }
+  .kprov { background:#ecfdf3; border:1px solid #abefc6; border-radius:12px; padding:12px 14px; margin:8px 0 4px 48px; font-size:14px; } .kprov code { font-size:17px; font-weight:700; letter-spacing:.04em; background:#fff; padding:2px 8px; border-radius:6px; margin:0 6px; }
+  .kempty { color:#98a2b3; font-size:14px; padding:6px 0; }
+  .knote { color:#98a2b3; font-size:12.5px; margin-top:16px; }
+  @media (max-width:560px) { .kp { border-radius:16px; } .kp .kbody, .kp header { padding-left:16px; padding-right:16px; } .kedit, .kprov { padding-left:0; margin-left:0; } }
 </style>
 </head>
 <body>
@@ -392,7 +505,7 @@
     return /legt|general|japon/.test(n) ? 'LEGT' : /college|canada/.test(n) ? 'COLLEGE' : /self|cantine|restau/.test(n) ? 'SELF' : 'LP'; };
   // Le code décide du hall (le code LEGT ne voit que le hall Japon) ; ?secteur=legt choisit le hall au départ
   let HALL = hallOf(P.get('secteur') || (MODE === 'admin' && P.get('com') !== '1' && localStorage.getItem('hm-hall')) || '');
-  let ROLE = '', SECTORS = false, SLOTS = false, MULTI = false, MEDIA = false;   // MEDIA : le script a la médiathèque (v11)
+  let GEST = false, NDEM = 0, VS_OK = [], NOM = '', HALLS_OK = [], ROLE = '', SECTORS = false, SLOTS = false, MULTI = false, MEDIA = false;   // MEDIA : le script a la médiathèque (v11)
   const UI = MODE === 'admin' && P.get('classique') !== '1';   // nouvelle gestion ; ?classique=1 = ancienne liste
   const COM = P.get('com') === '1';   // page communication : …/hall/communication/ (même page, code communication)   // MULTI : une diapo peut viser plusieurs écrans (script v7)
     // SLOTS : le script gère les créneaux (jours / heures)   // ROLE : 'all' ou 'LEGT' ; SECTORS : le script gère les secteurs
@@ -414,7 +527,7 @@
     sel.hidden = UI || !(MODE === 'admin' && ROLE === 'all' && SECTORS); sel.value = HALL;
   }
 
-  if (UI) document.body.classList.add(COM ? 'com' : 'hv');
+  if (UI) document.body.classList.add(COM && P.get('colonnes') === '1' ? 'com' : 'hv');
   const $app = document.getElementById('app');
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
@@ -567,6 +680,7 @@
       r = await fetch(API, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, code: CODE, secteur: HALL }, data)) });
     } catch { throw new Error('Pas de réponse du script Google (connexion, ou adresse incorrecte ?).'); }
     let j; try { j = await r.json(); } catch { throw new Error("Réponse inattendue du script : vérifie qu'il est déployé en « Appli Web », accès « Tout le monde »."); }
+    if (j.relogin) { CODE = ''; localStorage.removeItem('hm-code'); setTimeout(() => viewLogin(j.error)); }
     if (!j.ok) throw Object.assign(new Error(j.error || 'Erreur'), j);
     return j;
   }
@@ -589,10 +703,15 @@
       { type:'Annonce', title:'Rentrée de janvier', text:'Reprise des cours lundi matin', url:'opt:fond=bleu', active:true, start: isoUTC(Date.parse(today()) + 4 * 864e5) },
     ] : []) };
     const sec = (r) => sectorOf(r.sector) || 'LP', HD = data.secteur || HALL, mine = (r) => sec(r) === ETAB || hallsOf(sec(r)).includes(HD);
-    const list = () => ({ ok:true, role: P.get('role') || 'all', secteur: HALL, creneaux:true, multi:true, rows: db.rows.map((r, i) => Object.assign({ start:'', end:'', text:'', url:'', by:'', dur:'', days:'', hours:'' }, r, { row:i, sector: sec(r) })).filter(mine), hash:'v' + db.v });
+    const list = () => ({ ok:true, role: P.get('role') || 'all', secteur: HALL, vs: (P.get('vs') ?? 'LP,LEGT,COLLEGE').split(',').filter(Boolean), gest: !P.get('role'), demandes: (JSON.parse(sessionStorage.getItem('hm-demo-k') || 'null') || [1, 1].map(() => ({ attente:true }))).filter(c => c.attente).length, nom: /^j\./.test(CODE) ? 'Marie Dupont' : '', halls: (P.get('halls') || '').split(',').filter(Boolean), creneaux:true, multi:true, rows: db.rows.map((r, i) => Object.assign({ start:'', end:'', text:'', url:'', by:'', dur:'', days:'', hours:'' }, r, { row:i, sector: sec(r) })).filter(mine), hash:'v' + db.v });
     const put = () => { try { sessionStorage.setItem('hm-demo', JSON.stringify(db)); } catch {} };
     return new Promise((res, rej) => setTimeout(() => {
-      if (action === 'login') return CODE ? res({ ok:true, role:'all', secteur: HALL }) : rej(new Error('Saisis un code (en démo, n\'importe lequel).'));
+      if (action === 'connexion') return !data.pass ? rej(new Error('Identifiant ou mot de passe incorrect.')) : res(data.pass === 'provisoire' ? { ok:true, changer:true, nom:'Marie Dupont' } : data.pass === 'viesco' ? { ok:true, jeton:'j.demo', nom:'Marie Dupont', halls:[], vs:['LEGT'] } : { ok:true, jeton:'j.demo', nom:'Marie Dupont', halls:(P.get('halls') || 'LP,LEGT,COLLEGE,SELF').split(','), vs:[] });
+      if (action === 'motdepasse') return data.nouveau.length < 8 ? rej(new Error('Au moins 8 caractères.')) : res({ ok:true, jeton:'j.demo', nom:'Marie Dupont' });
+      if (action === 'deconnexion') return res({ ok:true });
+      if (action === 'inscription') return res({ ok:true, attente:true });
+      if (action === 'comptes') return res(demoComptes(data));
+      if (action === 'login') return CODE ? res({ ok:true, role: P.get('role') || 'all', secteur: HALL, nom: /^j\./.test(CODE) ? 'Marie Dupont' : '', halls: (P.get('halls') || '').split(',').filter(Boolean) }) : rej(new Error('Saisis un code (en démo, n\'importe lequel).'));
       if (action === 'needcode') return res({ ok:true, colleagues:false, multi:true });
       if (action === 'list') return res(list());
       if (action === 'save') {
@@ -865,26 +984,200 @@
   const $ = (id) => document.getElementById(id);
 
   // ---------- Écran : connexion ----------
-  function viewLogin(msg) {
-    document.getElementById('hsub').textContent = DEMO ? 'démo' : '';
-    $app.replaceChildren(h(`<form class="card narrow" style="max-width:420px">
-      <h2>${COM ? 'Communication' : 'Gestion des diapos'}</h2>
-      <p class="muted">${DEMO ? 'Démo : tape n\'importe quel code.' : COM ? 'Le code de la communication : il ouvre les quatre écrans et la médiathèque.' : 'Ton code administrateur (celui écrit en haut du script).'}</p>
-      <label class="f" for="c">Code</label>
-      <input class="t" id="c" type="password" autocomplete="current-password" autofocus>
-      <div class="err">${esc(msg || '')}</div>
-      <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
-        <button class="btn primary">Entrer</button>
-        <a class="btn ghost" href="?mode=proposer${DEMO ? '&demo=1' : ''}">Proposer une diapo</a>
-        ${DEMO ? '' : '<button type="button" class="btn ghost" id="reset">Changer de script</button>'}
-      </div></form>`));
-    $app.querySelector('form').onsubmit = (e) => { e.preventDefault(); busy(e.submitter || $app.querySelector('.primary'), async () => {
-      CODE = $('c').value.trim();
-      try { const j = await api('login'); localStorage.setItem('hm-code', CODE); if (j.secteur && !COM) HALL = j.secteur; viewAdmin(); }
-      catch (err) { viewLogin(err.message); }
-    }); };
-    if ($('reset')) $('reset').onclick = () => viewSetup();
+  // ================= Connexion, inscription, mot de passe =================
+  const EYE = '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_OFF = '<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  const aField = (id, label, type, extra = '', hint = '') => `<label class="af"><span>${label}</span><div class="ain"><input id="${id}" ${type === 'password' ? 'type="password" class="pw"' : 'type="text"'} ${extra}>${type === 'password' ? `<button type="button" class="aeye" data-for="${id}" aria-label="Afficher le mot de passe">${EYE}</button>` : ''}</div>${type === 'password' ? '<div class="acaps">Majuscules activées</div>' : ''}${hint ? `<small>${hint}</small>` : ''}</label>`;
+  function aScreen(html, wide) {
+    document.body.classList.add('auth'); document.getElementById('modalRoot').innerHTML = '';
+    $app.replaceChildren(h(`<div class="aw"><form class="abox${wide ? ' wide' : ''}" autocomplete="on" novalidate><div class="alogo"></div>${html}</form><div class="afoot">Saint Joseph La Salle · écrans des halls${DEMO ? ' · démo' : ''}</div></div>`));
+    const f = $app.querySelector('form'); aWire(f); return f;
   }
+  function aWire(f) {
+    f.querySelectorAll('.aeye').forEach(b => b.onclick = () => { const i = $(b.dataset.for), show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.innerHTML = show ? EYE_OFF : EYE; b.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe'); i.focus(); });
+    f.querySelectorAll('input.pw').forEach(i => { const c = i.closest('.af').querySelector('.acaps'); const k = (e) => c.classList.toggle('on', !!(e.getModifierState && e.getModifierState('CapsLock'))); i.addEventListener('keyup', k); i.addEventListener('keydown', k); i.addEventListener('blur', () => c.classList.remove('on')); });
+  }
+  const aErr = (f, msg) => { const e = f.querySelector('.aerr'); e.textContent = msg || ''; e.classList.toggle('on', !!msg); };
+  function viewLogin(msg) {
+    const f = aScreen(`<h2>${COM ? 'Communication' : 'Gestion des écrans'}</h2>
+      <p class="asub">${DEMO ? 'Démo : n\'importe quoi. Mot de passe « provisoire » : première connexion ; « viesco » : vie scolaire seule.' : 'Connecte-toi avec ton compte.'}</p>
+      ${aField('ident', 'Identifiant', 'text', 'name="username" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="nom.p (ex. morin.g)"', 'Tu as encore un ancien code ? Laisse ce champ vide.')}
+      ${aField('c', 'Mot de passe', 'password', 'name="password" autocomplete="current-password"')}
+      <div class="aerr" role="alert"></div>
+      <button class="ago">Se connecter</button>
+      <div class="alinks"><button type="button" class="alink" id="lnew">Créer mon compte</button><a href="?mode=proposer${DEMO ? '&demo=1' : ''}">Proposer une diapo</a></div>
+      <p class="ahelp">Mot de passe oublié ? Demande à Guillaume de le réinitialiser.</p>`);
+    aErr(f, msg); $('ident').value = localStorage.getItem('hm-ident') || ''; ($('ident').value ? $('c') : $('ident')).focus();
+    $('lnew').onclick = () => viewSignup();
+    f.onsubmit = (e) => { e.preventDefault(); aErr(f);
+      const ident = $('ident').value.trim(), pass = $('c').value;
+      if (!pass) { aErr(f, ident ? 'Écris ton mot de passe.' : 'Écris ton identifiant et ton mot de passe.'); return $(ident ? 'c' : 'ident').focus(); }
+      busy(f.querySelector('.ago'), async () => {
+        try {
+          if (!ident) { CODE = pass.trim(); await api('login'); return enter(CODE); }   // ancien code partagé
+          const j = await api('connexion', { ident, pass, code: '' });
+          localStorage.setItem('hm-ident', ident);
+          if (j.changer) return viewNewPw(ident, pass, j.nom);
+          enter(j.jeton, j);
+        } catch (err) { CODE = ''; aErr(f, err.message); $('c').value = ''; $('c').focus(); }
+      }); };
+  }
+  function viewSignup() {
+    const mine = P.get('demande') || (P.get('secteur') ? { LP: 'Hall Mexique', LEGT: 'Hall Japon', COLLEGE: 'Hall Canada', SELF: 'Selfs' }[HALL] : '');
+    const pill = (x, c) => `<button type="button" class="apill" style="--c:${c}" aria-pressed="${x === mine}" data-v="${x}"><i></i>${x.replace('Vie scolaire ', '')}</button>`;
+    const f = aScreen(`<h2>Créer mon compte</h2>
+      <p class="asub">Ton compte sera actif dès que Guillaume aura validé ton accès.</p>
+      <div class="arow2">${aField('sp', 'Prénom', 'text', 'autocomplete="given-name" maxlength="30"')}${aField('sn', 'Nom', 'text', 'autocomplete="family-name" maxlength="40"')}</div>
+      ${aField('si', 'Identifiant', 'text', 'autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="nom.p" maxlength="40"', 'Ton nom, un point, l\'initiale de ton prénom : comme ton adresse mail (ex. morin.g).')}
+      ${aField('p1', 'Mot de passe', 'password', 'autocomplete="new-password"')}
+      <div class="achk"><span id="k8">8 caractères</span><span id="kd">différent de l'identifiant</span></div>
+      ${aField('p2', 'Confirme le mot de passe', 'password', 'autocomplete="new-password"')}
+      <div class="agroup">Je gère l'écran</div><div class="apills">${pill('Hall Mexique', '#f9b000')}${pill('Hall Japon', '#0069b4')}${pill('Hall Canada', '#e6007e')}${pill('Selfs', 'conic-gradient(#f9b000 0 25%,#0069b4 0 50%,#e6007e 0 75%,#95c11f 0)')}</div>
+      <div class="agroup">Vie scolaire</div><div class="apills">${pill('Vie scolaire Mexique', '#f9b000')}${pill('Vie scolaire Japon', '#0069b4')}${pill('Vie scolaire Canada', '#e6007e')}</div>
+      <div class="agroup">Autre</div><div class="apills">${pill('Communication', '#1d1d2b')}</div>
+      <div class="aerr" role="alert" style="margin-top:16px"></div>
+      <button class="ago" style="margin-top:18px">Envoyer ma demande</button>
+      <div class="alinks" style="justify-content:center"><button type="button" class="alink" id="sback">J'ai déjà un compte</button></div>`, true);
+    $('sp').focus(); $('sback').onclick = () => viewLogin();
+    let touched = false; $('si').oninput = () => { touched = true; chk(); };
+    const clean = (s) => s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const ident = () => { const n = clean($('sn').value).replace(/[^a-z0-9-]+/g, '').replace(/^-+|-+$/g, ''), p = clean($('sp').value).replace(/[^a-z]/g, '')[0] || ''; return n && p ? (n + '.' + p).slice(0, 40) : n; };
+    $('sn').oninput = $('sp').oninput = () => { if (!touched) $('si').value = ident(); chk(); };
+    const chk = () => { const p = $('p1').value; $('k8').classList.toggle('ok', p.length >= 8); $('kd').classList.toggle('ok', !!p && p.toLowerCase() !== $('si').value.trim().toLowerCase()); };
+    $('p1').oninput = chk;
+    f.querySelectorAll('.apill').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'));
+    f.onsubmit = (e) => { e.preventDefault(); aErr(f);
+      const cap = (s) => s.trim().replace(/\s+/g, ' '), nom = [cap($('sp').value), cap($('sn').value)].filter(Boolean).join(' '), ident = $('si').value.trim(), demande = [...f.querySelectorAll('.apill[aria-pressed=true]')].map(b => b.dataset.v);
+      if (!$('sp').value.trim()) return aErr(f, 'Écris ton prénom.'), $('sp').focus();
+      if (!$('sn').value.trim()) return aErr(f, 'Écris ton nom.'), $('sn').focus();
+      if (!/^[a-z0-9][a-z0-9._-]{2,39}$/i.test(ident)) return aErr(f, 'Identifiant : 3 à 40 lettres sans accents, chiffres, points ou tirets.'), $('si').focus();
+      if ($('p1').value.length < 8) return aErr(f, 'Mot de passe : au moins 8 caractères.'), $('p1').focus();
+      if ($('p1').value !== $('p2').value) return aErr(f, 'Les deux mots de passe sont différents.'), $('p2').focus();
+      if (!demande.length) return aErr(f, 'Choisis au moins un écran ou une vie scolaire.');
+      busy(f.querySelector('.ago'), async () => {
+        try { await api('inscription', { ident, nom, pass: $('p1').value, demande, code: '' });
+          localStorage.setItem('hm-ident', ident.toLowerCase());
+          const g = aScreen(`<div class="aok">✓</div><h2>Demande envoyée</h2><p class="asub">Dès que ton accès est validé, connecte-toi avec l'identifiant <b>${esc(ident.toLowerCase())}</b> et ton mot de passe.<br>Demandé : ${esc(demande.join(', '))}.</p><button class="ago" type="button" id="sok">Retour à la connexion</button>`);
+          g.querySelector('.alogo').remove(); $('sok').onclick = () => viewLogin(); $('sok').focus();
+        } catch (err) { aErr(f, err.message); }
+      }); };
+  }
+  // Première connexion (après un provisoire), ou « Changer mon mot de passe » depuis le menu du compte
+  function viewNewPw(ident, pass, nom) {
+    const inModal = !ident, root = document.getElementById('modalRoot');
+    const html = `${inModal ? '' : '<div class="alogo"></div>'}<h2>${inModal ? 'Changer mon mot de passe' : 'Bienvenue' + (nom ? ' ' + esc(nom.split(' ')[0]) : '') + ' !'}</h2>
+      <p class="asub">${inModal ? 'Tes autres appareils devront se reconnecter.' : 'Choisis ton mot de passe. Le provisoire ne servira plus.'}</p>
+      ${inModal ? aField('pi', 'Identifiant', 'text', `autocomplete="username" autocapitalize="off" value="${esc(localStorage.getItem('hm-ident') || '')}"`) + aField('p0', 'Mot de passe actuel', 'password', 'autocomplete="current-password"') : `<input type="hidden" autocomplete="username" value="${esc(ident)}">`}
+      ${aField('p1', 'Nouveau mot de passe', 'password', 'autocomplete="new-password"')}
+      <div class="achk"><span id="k8">8 caractères</span></div>
+      ${aField('p2', 'Confirme le mot de passe', 'password', 'autocomplete="new-password"')}
+      <div class="aerr" role="alert"></div>
+      <button class="ago">Enregistrer</button>${inModal ? '<div class="alinks" style="justify-content:center"><button type="button" class="alink" id="pc">Annuler</button></div>' : ''}`;
+    let f;
+    if (inModal) { root.innerHTML = `<div class="modal"><form class="abox" autocomplete="on" novalidate>${html}</form></div>`; f = root.querySelector('form'); aWire(f); cModal(root); $('pc').onclick = () => root.innerHTML = ''; ($('pi').value ? $('p0') : $('pi')).focus(); }
+    else { f = aScreen(html); f.querySelector('.alogo').remove(); $('p1').focus(); }
+    $('p1').oninput = () => $('k8').classList.toggle('ok', $('p1').value.length >= 8);
+    f.onsubmit = (e) => { e.preventDefault(); aErr(f);
+      if ($('p1').value.length < 8) return aErr(f, 'Au moins 8 caractères.');
+      if ($('p1').value !== $('p2').value) return aErr(f, 'Les deux mots de passe sont différents.');
+      busy(f.querySelector('.ago'), async () => {
+        try { const id = inModal ? $('pi').value.trim() : ident, j = await api('motdepasse', { ident: id, pass: inModal ? $('p0').value : pass, nouveau: $('p1').value, code: '' });
+          localStorage.setItem('hm-ident', id);
+          if (inModal) { root.innerHTML = ''; toast('Mot de passe changé ✓'); }
+          enter(j.jeton, j);
+        } catch (err) { aErr(f, err.message); }
+      }); };
+  }
+
+
+  function enter(code, j) {
+    document.body.classList.remove('auth');
+    if (/^j\./.test(code)) localStorage.setItem('hm-code-moi', code);   // le même compte sert à la page vie scolaire
+    if (j && j.vs) try { localStorage.setItem('hm-droits', JSON.stringify({ halls: j.halls || [], vs: j.vs })); } catch {}
+    if (j && j.halls && !j.halls.length && j.vs && j.vs.length) return location.replace(new URL('vie-scolaire.html?secteur=' + j.vs[0].toLowerCase() + (DEMO ? '&demo=1' : ''), location.href).href);
+    if (j && j.halls && j.halls.length && !j.halls.includes(HALL) && !COM) HALL = j.halls[0];
+    CODE = code; localStorage.setItem('hm-code', CODE); if (UI && $('cst')) location.reload(); else viewAdmin(); }
+
+  // ================= Panneau Comptes : pour le gestionnaire =================
+  const K_ALL = [['Hall Mexique', '#f9b000'], ['Hall Japon', '#0069b4'], ['Hall Canada', '#e6007e'], ['Selfs', 'conic-gradient(#f9b000 0 25%,#0069b4 0 50%,#e6007e 0 75%,#95c11f 0)'], ['Vie scolaire Mexique', '#f9b000'], ['Vie scolaire Japon', '#0069b4'], ['Vie scolaire Canada', '#e6007e'], ['Communication', '#667085'], ['Tout', '#1d1d2b'], ['Gestionnaire', '#1d1d2b']];
+  const kSplit = (s) => String(s || '').split(/\s*[,;+]\s*/).filter(Boolean);
+  const kPills = (sel) => `<div class="kpills">${K_ALL.map(([x, c]) => `<button type="button" class="kpill" style="--c:${c}" data-v="${x}" aria-pressed="${sel.some(s => s.toLowerCase() === x.toLowerCase())}"><i></i>${x}</button>`).join('')}</div>`;
+  const kInit = (n) => n.split(/\s+/).map(x => x[0] || '').join('').slice(0, 2).toUpperCase();
+  const kCol = (s) => ['#d6336c', '#2d6cdf', '#3f8f2f', '#c9800c', '#7a5af8', '#0e9384'][[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % 6];
+  let kList = [], kQ = '', kOpen = '', kProv = {};
+  function kBadge(n) { NDEM = n; const b = $('cacc'); if (b) { b.querySelector('.nbadge')?.remove(); if (n) b.append(h(`<b class="nbadge" aria-label="${n} demande${n > 1 ? 's' : ''}">${n}</b>`)); } }
+  async function kPanel() {
+    const root = document.getElementById('modalRoot');
+    root.innerHTML = `<div class="modal"><div class="kp" role="dialog" aria-modal="true" aria-labelledby="kt"><header><div style="flex:1"><h2 id="kt">Comptes</h2><small id="ksub">Chargement…</small></div><button class="kx" aria-label="Fermer">×</button></header><div class="kbody" id="kbody"><div class="kempty"><span class="spin"></span></div></div></div></div>`;
+    const close = cModal(root); root.querySelector('.kx').onclick = close;
+    try { kList = (await api('comptes', { op: 'list' })).comptes; kDraw(); } catch (err) { $('kbody').innerHTML = `<p class="err">${esc(err.message)}</p>`; }
+  }
+  function kDraw() {
+    const body = $('kbody'); if (!body) return;
+    const att = kList.filter(c => c.attente), act = kList.filter(c => !c.attente), q = kQ.toLowerCase();
+    const shown = act.filter(c => !q || (c.nom + ' ' + c.id + ' ' + c.acces).toLowerCase().includes(q));
+    kBadge(att.length);
+    $('ksub').textContent = `${act.length} compte${act.length > 1 ? 's' : ''}${att.length ? ` · ${att.length} demande${att.length > 1 ? 's' : ''} en attente` : ''}`;
+    body.innerHTML = `${att.length ? `<h3>Demandes <b>${att.length}</b></h3>${att.map(c => `<div class="kreq" data-id="${esc(c.id)}"><div class="who"><b>${esc(c.nom)}</b><span>${esc(c.id)} · ${esc((c.etat.match(/\(([^)]*)\)\s*$/) || [, ''])[1])}</span></div>
+        <div style="font-size:13px;color:#667085;margin-top:6px">Demande : ${esc(c.demande.join(', ') || '—')}. Ajuste si besoin :</div>${kPills(c.demande)}
+        <div class="kbtns"><button class="kb pri" data-a="valider">Ouvrir l'accès</button><button class="kb bad" data-a="refuser">Refuser</button></div></div>`).join('')}` : ''}
+      <h3>Comptes <b>${act.length}</b></h3>
+      ${act.length > 6 ? `<input class="ksearch" id="kq" type="search" placeholder="Chercher un nom, un identifiant, un hall…" value="${esc(kQ)}">` : ''}
+      ${shown.map(c => `<div data-id="${esc(c.id)}"><div class="kacc"><span class="kav" style="--c:${kCol(c.id)}">${esc(kInit(c.nom))}</span>
+          <div class="tx"><b>${esc(c.nom)}</b><small>${esc(c.id)} · ${esc(c.prov ? 'mot de passe provisoire pas encore changé' : c.etat.replace(/^[^\wÀ-ÿ]+/, '') || '')}</small>
+          <div class="ktags">${kSplit(c.acces).map(a => `<span class="ktag${/^(gestion|tout)/i.test(a) ? ' g' : ''}">${esc(a)}</span>`).join('') || '<span class="ktag">aucun accès</span>'}</div></div>
+          <button class="hm" data-a="menu" aria-label="Actions pour ${esc(c.nom)}">${ic('dots')}</button></div>
+        ${kProv[c.id] ? `<div class="kprov">Mot de passe provisoire : <code>${esc(kProv[c.id])}</code> <button class="kb" data-a="copy" style="padding:4px 10px">Copier</button><div style="color:#667085;font-size:12.5px;margin-top:6px">Donne-le à ${esc(c.nom.split(' ')[0])} : il choisira le sien à sa prochaine connexion.</div></div>` : ''}
+        ${kOpen === c.id ? `<div class="kedit">${kPills(kSplit(c.acces))}<div class="kbtns"><button class="kb pri" data-a="acces">Enregistrer les accès</button><button class="kb" data-a="cancel">Annuler</button></div></div>` : ''}</div>`).join('') || '<p class="kempty">Aucun compte.</p>'}
+      <p class="knote">Les personnes créent leur compte avec « Créer mon compte » sur la page de connexion. Tout reste aussi modifiable dans l'onglet « Comptes » de la feuille.</p>`;
+    if ($('kq')) { $('kq').oninput = (e) => { kQ = e.target.value; const p = e.target.selectionStart; kDraw(); $('kq').focus(); $('kq').setSelectionRange(p, p); }; }
+    body.querySelectorAll('.kpill').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'));
+    body.querySelectorAll('[data-a]').forEach(b => b.onclick = () => kAct(b, b.closest('[data-id]').dataset.id, b.dataset.a));
+  }
+  async function kAct(btn, id, a) {
+    const c = kList.find(x => x.id === id), box = btn.closest('[data-id]'), acces = [...box.querySelectorAll('.kpill[aria-pressed=true]')].map(x => x.dataset.v);
+    if (a === 'menu') return hMenu(btn, [['key', 'Modifier les accès', () => { kOpen = id; kDraw(); }], ['undo', 'Réinitialiser le mot de passe', () => kAct(btn, id, 'reset')], '-', ['trash', 'Supprimer le compte', () => kAct(btn, id, 'supprimer'), true]]);
+    if (a === 'cancel') { kOpen = ''; return kDraw(); }
+    if (a === 'copy') { navigator.clipboard?.writeText(kProv[id]).then(() => toast('Copié ✓')); return; }
+    if ((a === 'valider' || a === 'acces') && !acces.length) return toast('Choisis au moins un accès.', true);
+    if (a === 'refuser' && !confirm(`Refuser la demande de ${c.nom} ? Sa ligne sera supprimée.`)) return;
+    if (a === 'supprimer' && !confirm(`Supprimer le compte de ${c.nom} ? Il ne pourra plus se connecter.`)) return;
+    if (a === 'reset' && !confirm(`Réinitialiser le mot de passe de ${c.nom} ? Ses appareils seront déconnectés.`)) return;
+    const run = async () => {
+      try { const j = await api('comptes', { op: a, id, acces }); kList = j.comptes; kOpen = '';
+        if (a === 'reset') kProv[id] = j.prov;
+        toast({ valider: `Accès ouvert pour ${c.nom} ✓`, acces: 'Accès enregistrés ✓', refuser: 'Demande refusée', supprimer: 'Compte supprimé', reset: 'Nouveau mot de passe provisoire ✓' }[a]); kDraw();
+      } catch (err) { toast(err.message, true); }
+    };
+    btn.isConnected && btn.closest('.kp') && !btn.classList.contains('hm') ? busy(btn, run) : run();
+  }
+  // Démo : de faux comptes, gardés le temps de l'onglet
+  function demoComptes(d) {
+    let L = JSON.parse(sessionStorage.getItem('hm-demo-k') || 'null') || [
+      { id:'elodie.le.gall', nom:'Élodie Le Gall', acces:'', prov:'', etat:'⏳ Demande : Hall Japon, Vie scolaire Japon (22/12 08:40)', attente:true, demande:['Hall Japon', 'Vie scolaire Japon'] },
+      { id:'paul.martin', nom:'Paul Martin', acces:'', prov:'', etat:'⏳ Demande : Vie scolaire Mexique (22/12 09:12)', attente:true, demande:['Vie scolaire Mexique'] },
+      { id:'guillaume', nom:'Guillaume', acces:'Gestionnaire', prov:'', etat:'Mot de passe choisi le 22/12/2026', attente:false, demande:[] },
+      { id:'service.com', nom:'Service communication', acces:'Communication', prov:'', etat:'Mot de passe choisi le 20/12/2026', attente:false, demande:[] },
+      { id:'anne.japon', nom:'Anne Riou', acces:'Hall Japon', prov:'', etat:'Mot de passe choisi le 21/12/2026', attente:false, demande:[] },
+      { id:'bruno.japon', nom:'Bruno Kerleau', acces:'Hall Japon, Hall Canada', prov:'wxyz-2345', etat:'Provisoire à donner (21/12 17:02)', attente:false, demande:[] },
+    ];
+    const c = L.find(x => x.id === d.id); let prov = '';
+    if (d.op === 'valider' || d.op === 'acces') Object.assign(c, { acces: d.acces.join(', '), attente: false, etat: d.op === 'valider' ? '✅ Accès ouvert le 22/12/2026' : c.etat });
+    if (d.op === 'refuser' || d.op === 'supprimer') L = L.filter(x => x.id !== d.id);
+    if (d.op === 'reset') { prov = 'kmpt-4827'; Object.assign(c, { prov, etat: 'Provisoire à donner' }); }
+    sessionStorage.setItem('hm-demo-k', JSON.stringify(L)); return { ok:true, comptes: L, prov };
+  }
+  // Bouton « moi » de l'en-tête : changer le mot de passe, se déconnecter
+  function vsLink() { const k = VS_OK.includes(HALL) ? HALL : VS_OK[0]; return 'vie-scolaire.html?secteur=' + k.toLowerCase() + (DEMO ? '&demo=1' : ''); }
+  function meButton() {
+    if (VS_OK.length && !COM) { if (!$('cvs')) document.getElementById('hInstall').before(h(`<a class="hbtn" id="cvs" title="Élèves attendus à la vie scolaire, passage self">${ic('bell')}<span class="lgt">Vie scolaire</span></a>`)); $('cvs').href = vsLink(); }
+    if (GEST && !$('cacc')) { const k = h(`<button class="hbtn" id="cacc" title="Comptes et demandes d'accès">${ic('users')}<span class="lgt">Comptes</span></button>`); document.getElementById('hInstall').before(k); k.onclick = kPanel; kBadge(NDEM); if (P.get('comptes') === '1' && !meButton.k) { meButton.k = 1; setTimeout(kPanel, 300); } }
+    if ($('cme')) return;
+    const b = h(`<button class="hbtn" id="cme" aria-haspopup="menu" title="Mon compte">${ic('user')}<span class="lgt">${esc(NOM || 'Code partagé')}</span></button>`);
+    document.getElementById('hInstall').before(b);
+    b.onclick = () => hMenu(b, [NOM && ['key', 'Changer mon mot de passe', () => viewNewPw()], ['out', 'Se déconnecter', async () => { if (/^j\./.test(CODE)) await api('deconnexion').catch(() => {}); CODE = ''; ['hm-code', 'hm-code-moi', 'hm-droits'].forEach(k => localStorage.removeItem(k)); location.reload(); }]]);
+  }
+
 
   // ---------- Écran : gestion ----------
   let items = [], saved = '', hash = '', filter = 'all';
@@ -901,18 +1194,20 @@
   addEventListener('beforeunload', (e) => { if (MODE === 'admin' && items.length && dirty()) { e.preventDefault(); e.returnValue = ''; } });
 
   async function viewAdmin() {
+    document.body.classList.remove('auth');
     document.getElementById('hsub').textContent = DEMO ? 'démo' : '';
     $app.replaceChildren(h(`<div class="empty"><span class="spin"></span> Lecture de la feuille…</div>`));
     try {
       const asked = HALL, j = await api('list');
-      ROLE = j.role || 'all'; SECTORS = !!j.secteur; SLOTS = !!j.creneaux; MULTI = !!j.multi; if (j.secteur) HALL = j.secteur;
+      ROLE = j.role || 'all'; NOM = j.nom || ''; HALLS_OK = j.halls || []; GEST = !!j.gest; NDEM = j.demandes || 0; VS_OK = j.vs || []; try { localStorage.setItem('hm-droits', JSON.stringify({ halls: HALLS_OK.length ? HALLS_OK : ROLE === 'all' ? HALL_KEYS : [ROLE], vs: VS_OK })); } catch {} SECTORS = !!j.secteur; SLOTS = !!j.creneaux; MULTI = !!j.multi; if (j.secteur) HALL = j.secteur;
       if ((!SECTORS && HALL !== 'LP') || (ROLE === 'all' && SECTORS && j.secteur !== asked)) { const nm = HALLS[asked]; HALL = 'LP'; setHall(); return viewError(`Le script Google n'est pas encore à jour : il ne connaît pas l'écran « ${nm} ». Colle la nouvelle version du script et redéploie-le (nouvelle version du même déploiement), puis réessaie.`); }
-      if (ROLE === 'all' && !COM) localStorage.setItem('hm-hall', HALL);
+      if (ROLE !== 'all' && !cMine().includes(HALL)) { HALL = cMine()[0]; setHall(); return viewAdmin(); }
+      if ((ROLE === 'all' || cMine().length > 1) && !COM) localStorage.setItem('hm-hall', HALL);
       load(j.rows); hash = j.hash; setHall();
       if (!MEDIA) MEDIA = DEMO || await api('media', { op:'list' }).then(m => { mediaItems = m.items || []; return true; }, () => false);
     }
     catch (err) { return err.message.includes('Code') ? viewLogin(err.message) : viewError(err.message); }
-    if (UI && MULTI) return COM ? comView() : hallView();
+    if (UI && MULTI) return COLS ? comView() : hallView();
     $app.replaceChildren(h(`<div>
       <div class="tools">
         <div class="chips" id="chips"></div>
@@ -1064,7 +1359,7 @@
   let mediaItems = null, mfSector = '', mfTheme = '', mfText = '';
   const themesAll = () => [...new Set(THEMES.concat((mediaItems || []).map(m => m.theme).filter(Boolean)))];
   const sectorLabel = (v) => v === ETAB ? 'Tout l\'établissement' : hallsOf(v).map(k => SHORT[k]).join(' + ');
-  const canEditMedia = (m) => ROLE === 'all' || hallsOf(m.sector).includes(ROLE);
+  const canEditMedia = (m) => ROLE === 'all' || hallsOf(m.sector).some(k => (HALLS_OK.length ? HALLS_OK : [ROLE]).includes(k));
   async function mediaApi(data) {
     if (!DEMO) return api('media', data);
     let db = JSON.parse(sessionStorage.getItem('hm-demo-media') || 'null') || [
@@ -1078,7 +1373,7 @@
     if (data.op === 'update') db = db.map(m => m.id === data.id ? Object.assign({}, m, data.theme ? { theme: data.theme } : {}, data.title != null ? { title: data.title } : {}) : m);
     try { sessionStorage.setItem('hm-demo-media', JSON.stringify(db)); } catch {}
     await new Promise(r => setTimeout(r, 250));
-    return { ok:true, items: db };
+    return { ok:true, items: ROLE === 'all' ? db : db.filter(m => hallsOf(m.sector).some(k => cMine().includes(k))) };
   }
   function themeField(cur) {
     const all = themesAll();
@@ -1489,7 +1784,7 @@
   // Trois colonnes comme dans Prodisplay : Médiathèque (dossiers, corbeille) | Mes écrans et groupes | Planning de la semaine.
   // Tout s'enregistre tout seul ; retirer un média d'un écran le garde dans la médiathèque.
   const BIN = 'Corbeille', GROUPS = { LYCEES:{ l:'Les deux lycées', s:'LP, LEGT', d:'Mexique + Japon' }, ETAB:{ l:'Tout l\'établissement', s:ETAB, d:'Les quatre écrans' } };
-  const TVC = { LP:'#e6007e', LEGT:'#0069b4', COLLEGE:'#95c11f', SELF:'#f9b000' }, SECT = { LP:'Lycée pro', LEGT:'Lycée général', COLLEGE:'Collège', SELF:'Restauration' };
+  const TVC = { LP:'#f9b000', LEGT:'#0069b4', COLLEGE:'#e6007e', SELF:'conic-gradient(#f9b000 0 25%,#0069b4 0 50%,#e6007e 0 75%,#95c11f 0)' }, SECT = { LP:'Lycée pro', LEGT:'Lycée général', COLLEGE:'Collège', SELF:'Restauration' };
   const MODELES = [
     { l:'Événement', fond:'degrade', extra:'taille=grand;align=centre', title:'Nom de l\'événement', text:'Date · heure · lieu', theme:'Événements et portes ouvertes' },
     { l:'Information', fond:'blanc', title:'Titre de l\'information', text:'Ton message ici', theme:'Vie de l\'établissement' },
@@ -1503,7 +1798,8 @@
   let cGroup = '', cMon = '', cOff = false, cTab = 'pla', cDrag = null, cHist = [], cLast = '', cTimer = 0, cSaving = null, cAt = 0, cOpen = null, cQ = '', cS = '', cPlus = false;
   const addDay = (iso, n) => isoUTC(Date.parse(iso) + n * 864e5), monday = (iso) => addDay(iso, -((new Date(iso).getUTCDay() + 6) % 7));
   const weekNo = (mon) => { const th = Date.parse(mon) + 3 * 864e5, y = new Date(th).getUTCFullYear(); return 1 + Math.floor((th - Date.UTC(y, 0, 1)) / 6048e5); };
-  const cSole = () => ROLE !== 'all';   // responsable d'un seul hall
+  const cMine = () => ROLE === 'all' ? HALL_KEYS : HALLS_OK.length ? HALL_KEYS.filter(k => HALLS_OK.includes(k)) : [HALL];
+  const cSole = () => cMine().length < 2;   // responsable d'un seul hall
   const cSector = () => cGroup ? GROUPS[cGroup].s : HALL;
   const cName = () => cGroup ? GROUPS[cGroup].l : HALLS[HALL].replace('Self', 'Selfs');
   const cTitle = (it) => it.title || (it.k === 'Annonce' ? plainText(it.text || '').slice(0, 80) : '') || ((T[it.k] || {}).auto ? it.k : '') || host(it.url) || 'Sans titre';
@@ -1567,12 +1863,14 @@
   const cCache = {}, cIdle = () => !dirty() && !cSaving && !document.getElementById('modalRoot').children.length;
   async function cReload() { const h0 = HALL, j = await api('list'); cCache[h0] = j; if (HALL !== h0) return; load(j.rows); hash = j.hash; cLast = saved; cAt = Date.now(); comRender(); }
   // Les autres écrans sont lus d'avance : on passe de l'un à l'autre sans attendre
-  async function cPreload() { if (cSole()) return; for (const k of HALL_KEYS) if (!cCache[k]) try { cCache[k] = await api('list', { secteur: k }); } catch { return; } drawMedia(); }
+  const hPend = (k) => k === HALL ? items.filter(it => !it.active && it.by && it.k !== 'Thème').length : (cCache[k]?.rows || []).filter(r => !r.active && r.by && (r.sector === ETAB || hallsOf(r.sector).includes(k))).length;
+  async function cPreload() { if (cSole()) return; for (const k of cMine()) if (!cCache[k]) try { cCache[k] = await api('list', { secteur: k }); } catch { return; } drawMedia(); if (HV) hallRender(); }
   addEventListener('keydown', (e) => { if (UI && $('cst') && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !document.getElementById('modalRoot').children.length && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); cUndo(); } });
   // De retour sur la page : on relit les écrans, pour voir ce que les autres ont changé
   addEventListener('focus', () => { if (UI && $('cst') && !DEMO && !dirty() && !cSaving && !document.getElementById('modalRoot').children.length && Date.now() - cAt > 60000) { cAt = Date.now(); const h0 = HALL; api('list').then(j => { if (HALL === h0 && !dirty() && !cSaving && j.hash !== hash && !document.getElementById('modalRoot').children.length) { load(j.rows); hash = j.hash; cLast = saved; cHist = []; comRender(); } }, () => {}); } });
 
   async function cGo(hall, group) {           // changer d'écran ou de groupe
+    setTimeout(() => { if ($('cvs')) $('cvs').href = vsLink(); }, 0); hOver = false;
     const target = group ? 'LP' : hall;
     if (dirty() && !await cFlush()) return false;
     cGroup = group || '';
@@ -1592,14 +1890,14 @@
     document.getElementById('hname').parentNode.innerHTML = `<span id="hname">${COM ? 'Communication' : cSole() ? esc(cName()) : 'Gestion des écrans'}</span> <small class="lgt">Écrans Saint Joseph</small><small id="hsub"></small>`;
     document.title = (COM ? 'Communication' : cSole() ? cName() : 'Gestion') + ' – écrans'; $('hsub').textContent = DEMO ? 'démo : rien n\'est envoyé' : '';
     if (!$('cst')) document.getElementById('hInstall').before(h('<span class="cst ok" id="cst" title="Tout est enregistré">✓<span class="lgt"> Tout est enregistré</span></span>'), h('<button class="hbtn" id="cundo" disabled title="Annuler le dernier geste">↶<span class="lgt"> Annuler</span></button>'), h('<button class="hbtn" id="chelp" title="Aide">?<span class="lgt"> Aide</span></button>'));
-    $('cundo').onclick = cUndo; $('chelp').onclick = comHelp;
+    $('cundo').onclick = cUndo; $('chelp').onclick = comHelp; meButton();
     cMon = cMon || monday(today()); cLast = saved; cAt = Date.now();
     $app.replaceChildren(h(`<div class="c3" data-tab="${cTab}">
       <section class="smed"><div class="cbar"><span>Médiathèque</span><button id="cfold" title="Nouveau dossier">📁＋</button></div>
         <button class="btn primary cnew" id="cnew">＋ Créer un média</button>
         <div class="cfind"><input id="cq" type="search" placeholder="Chercher…" aria-label="Chercher un média"><select id="cs" title="Filtrer par secteur"><option value="">Tous</option>${HALL_KEYS.map(k => `<option value="${k}">${SHORT[k]}</option>`).join('')}</select></div>
         <div class="cscroll" id="cmed"></div></section>
-      <section class="secr"><div class="cbar"><span>${cSole() ? 'Mon écran' : 'Mes écrans'}</span></div><div class="cscroll"><div id="cecr"></div>${cSole() ? '' : '<div class="cbar"><span>Groupes d\'écrans</span></div>'}<div id="cgrp"></div><div class="cdeco" id="cdeco"></div></div></section>
+      <section class="secr"><div class="cbar"><span>${cSole() ? 'Mon écran' : 'Mes écrans'}</span></div><div class="cscroll"><div id="cecr"></div>${ROLE !== 'all' ? '' : '<div class="cbar"><span>Groupes d\'écrans</span></div>'}<div id="cgrp"></div><div class="cdeco" id="cdeco"></div></div></section>
       <section class="spla"><div class="cbar"><span id="cpt"></span><button id="cprev" title="Semaine précédente">‹</button><button id="csem" title="Revenir à cette semaine"></button><button id="cnext" title="Semaine suivante">›</button></div><div class="cscroll" id="cplan"></div></section>
       <nav class="cnav"><button data-t="med"><span>🗂️</span>Médiathèque</button><button data-t="ecr"><span>📺</span>Écrans</button><button data-t="pla"><span>📅</span>Planning</button></nav></div>`));
     document.querySelectorAll('.cnav button').forEach(b => b.onclick = () => cTabTo(b.dataset.t)); cTabTo(cTab);
@@ -1719,8 +2017,8 @@
   // ---------- Colonne 2 : écrans et groupes ----------
   function drawScreens() {
     if (!$('cecr')) return;
-    $('cecr').innerHTML = (cSole() ? [HALL] : HALL_KEYS).map(k => `<button class="ec${!cGroup && k === HALL ? ' on' : ''}" data-h="${k}"><span class="tv" style="--c:${TVC[k]}"></span><span>${k === 'SELF' ? 'Selfs' : HALLS[k]}<small>${SECT[k]}</small></span></button>`).join('');
-    $('cgrp').innerHTML = cSole() ? '' : Object.entries(GROUPS).map(([k, g]) => `<button class="ec${cGroup === k ? ' on' : ''}" data-g="${k}"><span class="tv" style="--c:${k === 'ETAB' ? 'linear-gradient(90deg,#e6007e 25%,#f9b000 0 50%,#95c11f 0 75%,#0069b4 0)' : 'linear-gradient(90deg,#e6007e 50%,#0069b4 0)'}"></span><span>${g.l}<small>${g.d}</small></span></button>`).join('');
+    $('cecr').innerHTML = cMine().map(k => `<button class="ec${!cGroup && k === HALL ? ' on' : ''}" data-h="${k}"><span class="tv" style="--c:${TVC[k]}"></span><span>${k === 'SELF' ? 'Selfs' : HALLS[k]}<small>${SECT[k]}</small></span></button>`).join('');
+    $('cgrp').innerHTML = ROLE !== 'all' ? '' : Object.entries(GROUPS).map(([k, g]) => `<button class="ec${cGroup === k ? ' on' : ''}" data-g="${k}"><span class="tv" style="--c:${k === 'ETAB' ? 'linear-gradient(90deg,#e6007e 25%,#f9b000 0 50%,#95c11f 0 75%,#0069b4 0)' : 'linear-gradient(90deg,#e6007e 50%,#0069b4 0)'}"></span><span>${g.l}<small>${g.d}</small></span></button>`).join('');
     document.querySelectorAll('.ec').forEach(b => { const go = () => cGo(b.dataset.h, b.dataset.g); b.onclick = go;
       cTarget(b, async (dr) => { const src = dr.media || dr.it; if (dr.it && !MEDIA_TYPES.includes(dr.it.k)) return toast('Ouvre plutôt « ' + dr.it.k + ' » et coche les écrans.'); if (await go()) dr.media ? cPlace(src) : comEditor(null, { k: src.k, title: src.title, text: src.text, url: src.url, dur: src.dur, start: src.start, end: src.end, days: src.days, hours: src.hours, sector: cSector(), _media: '-' }); }); });
     const it = items.find(x => x.k === 'Thème' && x.sector === HALL), cur = themeKey(it), nm = cGroup ? '' : cName();
@@ -1934,19 +2232,26 @@
   }
 
   // ================= Gestion d'un hall : une seule liste (la communication garde les trois colonnes) =================
-  const HV = UI && !COM;
-  const IC = { plus:'M12 5v14M5 12h14', lib:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', eye:'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', undo:'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3', help:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.3a2.6 2.6 0 1 1 3.6 2.6c-.8.4-1.1.9-1.1 1.7M12 17h.01', dots:'M5 12h.01M12 12h.01M19 12h.01', grip:'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01', edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', copy:'M9 9h11v11H9zM5 15H4V4h11v1', up:'M12 19V5M6 11l6-6 6 6', down:'M12 5v14M6 13l6 6 6-6', trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', alert:'M12 4 2.5 20h19zM12 10v4M12 17h.01', link:'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1.200 1.200M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1.200-1.200', chev:'M9 6l6 6-6 6' };
+  const COLS = COM && P.get('colonnes') === '1';   // l'ancienne vue en trois colonnes reste possible avec ?colonnes=1
+  const HV = UI && !COLS;
+  let hOver = false;
+  const IC = { grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', check:'M5 12.5l4.5 4.5L19 7', plus:'M12 5v14M5 12h14', lib:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', eye:'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', undo:'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3', help:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.3a2.6 2.6 0 1 1 3.6 2.6c-.8.4-1.1.9-1.1 1.7M12 17h.01', dots:'M5 12h.01M12 12h.01M19 12h.01', grip:'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01', edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', copy:'M9 9h11v11H9zM5 15H4V4h11v1', up:'M12 19V5M6 11l6-6 6 6', down:'M12 5v14M6 13l6 6 6-6', trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', alert:'M12 4 2.5 20h19zM12 10v4M12 17h.01', user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', bell:'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0', users:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7M22 21a7 7 0 0 0-4.5-6.5', trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', key:'M15 7a4 4 0 1 1-3.5 6L4 20.5V17h3v-3h3l1.5-1.5', out:'M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4', link:'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1.200 1.200M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1.200-1.200', chev:'M9 6l6 6-6 6' };
   const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"${n === 'dots' || n === 'grip' ? ' style="stroke-width:3"' : ''}><path d="${IC[n]}"/></svg>`;
   let hOff = false, hTheme = '', hQ = '';
   function hallView() {
+    if (hallView.first === undefined) { hallView.first = 1; hOver = !cSole() && !P.get('secteur'); }
     document.getElementById('hname').parentNode.innerHTML = '<span class="logo"></span><span id="hname"></span><small id="hsub"></small>';
     $('hsub').textContent = DEMO ? 'démo : rien n\'est envoyé' : '';
     if (!$('cst')) document.getElementById('hInstall').before(h('<span class="cst ok" id="cst" role="status" title="Tout est enregistré">✓<span class="lgt"> Tout est enregistré</span></span>'), h(`<button class="hbtn" id="cundo" disabled title="Annuler le dernier geste (Ctrl ou Cmd + Z)">${ic('undo')}<span class="lgt">Annuler</span></button>`), h(`<button class="hbtn" id="chelp" title="Aide" aria-label="Aide">${ic('help')}</button>`));
-    $('cundo').onclick = cUndo; $('chelp').onclick = hHelp; cMon = monday(today()); cLast = saved; cAt = Date.now(); cGroup = '';
+    $('cundo').onclick = cUndo; $('chelp').onclick = hHelp; meButton(); cMon = monday(today()); cLast = saved; cAt = Date.now(); cGroup = '';
     $app.replaceChildren(h(`<div>${cSole() ? '' : '<nav class="htabs" id="htabs" aria-label="Choisir l\'écran"></nav>'}
-      <div class="htop"><div><h2 id="ht"></h2><p id="hs"></p></div>
-        <button class="hb" id="hlive" aria-label="Voir l'écran">${ic('eye')}<span class="lb">Voir l'écran</span></button><button class="hb" id="hlib">${ic('lib')}Médiathèque</button><button class="hb ico" id="hopt" title="Plus d'options" aria-label="Plus d'options">${ic('dots')}</button><button class="hb pri" id="hadd">${ic('plus')}Ajouter</button></div>
+      <section class="hhero" id="hhero"><div class="hhl"><div class="hkick" id="hk"></div><div class="htop"><div><h2 id="ht"></h2><p id="hs"></p></div></div>
+          <div class="hstats" id="hst"></div>
+          <div class="hacts"><button class="hb pri" id="hadd">${ic('plus')}Ajouter</button><button class="hb" id="hlib">${ic('lib')}Médiathèque</button><button class="hb" id="hlive" aria-label="Voir l'écran">${ic('eye')}<span class="lb">Voir l'écran</span></button><button class="hb ico" id="hopt" title="Plus d'options" aria-label="Plus d'options">${ic('dots')}</button></div></div>
+        <button class="hscr" id="hscr" aria-label="Voir l'écran en grand"><span class="hscrin" id="hscrin"></span><span class="hlivebadge"><i></i>En ce moment</span><span class="hscrcap" id="hscrcap"></span></button></section>
+      <div class="hfind" id="hfind" hidden><input type="search" id="hq" placeholder="Chercher dans la liste…" aria-label="Chercher dans la liste"></div>
       <div id="cplan"></div></div>`));
+    $('hscr').onclick = () => cLive(cName());
     $('hadd').onclick = () => comCreate(); $('hlib').onclick = () => hLib(); $('hlive').onclick = () => cLive(cName()); $('hopt').onclick = (e) => hOptions(e.currentTarget);
     if (!hallView.on) { hallView.on = true; let t;       // un fichier lâché n'importe où sur la page = un nouveau média
       const free = () => !document.getElementById('modalRoot').children.length, hide = () => document.querySelector('.hfiles')?.remove();
@@ -1994,21 +2299,32 @@
     const box = $('cplan'); if (!box || !$('ht')) return;
     document.querySelector('.hpop')?._close();
     $('hname').textContent = cSole() ? 'Mon écran' : 'Gestion des écrans'; $('ht').textContent = cName(); document.title = cName() + ' – gestion';
-    if ($('htabs')) { $('htabs').innerHTML = HALL_KEYS.map(k => `<button data-h="${k}" style="--c:${TVC[k]}" class="${k === HALL ? 'on' : ''}"${k === HALL ? ' aria-current="page"' : ''}><i></i>${k === 'SELF' ? 'Selfs' : SHORT[k]}</button>`).join(''); $('htabs').querySelectorAll('button').forEach(b => b.onclick = async () => { if (await cGo(b.dataset.h)) localStorage.setItem('hm-hall', HALL); }); }
-    const st = items.map(status), vis = items.map((it, i) => [it, i]).filter(([it]) => it.k !== 'Thème');
+    if ($('htabs')) { $('htabs').innerHTML = cMine().map(k => `<button data-h="${k}" style="--c:${TVC[k]}" class="${k === HALL ? 'on' : ''}"${k === HALL ? ' aria-current="page"' : ''}><i></i>${k === 'SELF' ? 'Selfs' : SHORT[k]}${hPend(k) ? `<b class="nbadge" title="À valider">${hPend(k)}</b>` : ''}</button>`).join(''); $('htabs').querySelectorAll('button').forEach(b => b.onclick = async () => { if (await cGo(b.dataset.h)) localStorage.setItem('hm-hall', HALL); }); }
+    if ($('htabs')) { $('htabs').insertAdjacentHTML('afterbegin', `<button data-ov="1" class="${hOver ? 'on' : ''}"${hOver ? ' aria-current="page"' : ''}>${ic('grid')}Vue d'ensemble</button>`); if (hOver || cGroup) $('htabs').querySelectorAll('[data-h]').forEach(b => { b.classList.remove('on'); b.removeAttribute('aria-current'); });
+      $('htabs').querySelector('[data-ov]').onclick = async () => { if (dirty() && !await cFlush()) return; hOver = true; hallRender(); scrollTo(0, 0); }; }
+    if (hOver) return hOverview();
+    $('hhero').hidden = false;
+    const st = items.map(status), vis = items.map((it, i) => [it, i]).filter(([it]) => it.k !== 'Thème' && (!cGroup || it.sector === GROUPS[cGroup].s));
     const val = vis.filter(([it]) => !it.active && it.by), off = vis.filter(([it, i]) => (!it.active && !it.by) || st[i].f === 'past'), on = vis.filter(([, i]) => st[i].f === 'live'), soon = vis.filter(([, i]) => st[i].f === 'soon');
     const sec = on.reduce((a, [it]) => a + (Number(it.dur) || (it.k === 'Vidéo' ? 0 : 15)), 0), urg = on.filter(([it]) => it.k === 'Annonce' && it.urgent), deco = themeKey(items.find(x => x.k === 'Thème' && x.sector === HALL));
     $('hs').textContent = [on.length ? `${on.length} média${on.length > 1 ? 's' : ''} à l'écran` : 'Rien à l\'écran : la TV affiche la météo', on.length && `un tour dure ${fmtDur(sec)}`, deco !== 'aucun' && 'décor : ' + THEME_LABELS[deco].replace(/^[^\p{L}]+/u, '')].filter(Boolean).join(' · ');
-    const row = ([it, i], mv) => `<div class="hr${it.active || it.by ? '' : ' off'}${mv ? '' : ' nomove'}" data-i="${i}"${mv ? ' draggable="true"' : ''}><span class="gr" title="Glisse pour changer l'ordre">${ic('grip')}</span>${cThumb({ type: it.k, title: it.title, text: it.text, url: it.url, urgent: it.urgent })}
+    $('hhero').style.setProperty('--hc', hColor(cGroup || HALL)); $('hk').textContent = cGroup ? 'Diapos communes · ' + GROUPS[cGroup].d : (SECT[HALL] || '') + (HALL === 'SELF' ? ' · écrans des selfs' : ' · écran du hall');
+    const tile = (n, l, id, cls) => `<button class="hstat${cls ? ' ' + cls : ''}" data-go="${id}"${n === '' ? ' disabled' : ''}><b>${n}</b><span>${l}</span></button>`;
+    $('hst').innerHTML = (val.length ? tile(val.length, 'à valider', 'sval', 'warn') : '') + tile(on.length, 'à l\'écran', 'son') + tile(soon.length, 'programmé' + (soon.length > 1 ? 's' : ''), 'ssoon') + tile(on.length ? fmtDur(sec) : '—', 'par tour', 'son', 'dur');
+    $('hst').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const s = $(b.dataset.go); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    hScreen(on.map(x => x[0]));
+    $('hfind').hidden = vis.length < 9; $('hq').oninput = () => hFilter();
+    const row = ([it, i], mv, num) => `<div class="hr${it.active || it.by ? '' : ' off'}${mv ? '' : ' nomove'}" data-i="${i}"${mv ? ' draggable="true"' : ''}><span class="gr" title="Glisse pour changer l'ordre">${ic('grip')}</span><span class="hthw">${cThumb({ type: it.k, title: it.title, text: it.text, url: it.url, urgent: it.urgent })}${num ? `<span class="hnum" title="Ordre de passage">${num}</span>` : ''}</span>
       <div class="tx"><b>${esc(cTitle(it))}</b><small>${esc([!it.active && it.by ? 'proposé par ' + it.by : it.k === cTitle(it) ? '' : it.k, it.dur ? fmtDur(Number(it.dur)) : it.k === 'Vidéo' ? 'jusqu\'à la fin' : '15 s', ...hWhen(it)].filter(Boolean).join(' · '))}</small></div>
-      <div class="ac">${!it.active && it.by ? '<button class="hb pri sm" data-a="ok">Valider</button>' : `<label class="switch" title="${it.active ? 'Mettre en pause' : 'Diffuser'}"><input type="checkbox" aria-label="Diffuser ${esc(cTitle(it))}" ${it.active ? 'checked' : ''}><span></span></label>`}<button class="hm" data-a="more" title="Plus d'actions" aria-label="Plus d'actions pour ${esc(cTitle(it))}" aria-haspopup="menu">${ic('dots')}</button></div></div>`;
-    const sect = (t, l, mv, c) => l.length ? `<h3 class="hsec">${t} <b>${l.length}</b></h3><div class="hl ${c || ''}">${l.map(x => row(x, mv)).join('')}</div>` : '', y = scrollY;
+      <div class="ac">${!it.active && it.by ? '<button class="hb sm no" data-a="no">Refuser</button><button class="hb pri sm" data-a="ok">' + ic('check') + 'Valider</button>' : `<label class="switch" title="${it.active ? 'Mettre en pause' : 'Diffuser'}"><input type="checkbox" aria-label="Diffuser ${esc(cTitle(it))}" ${it.active ? 'checked' : ''}><span></span></label>`}<button class="hm" data-a="more" title="Plus d'actions" aria-label="Plus d'actions pour ${esc(cTitle(it))}" aria-haspopup="menu">${ic('dots')}</button></div></div>`;
+    const sect = (t, l, mv, c, id) => l.length ? `<h3 class="hsec" id="${id || ''}">${t} <b>${l.length}</b></h3><div class="hl ${c || ''}">${l.map((x, n) => row(x, mv, c === 'num' ? n + 1 : 0)).join('')}</div>` : '', y = scrollY;
     box.innerHTML = `${urg.length ? `<div class="urgbar"><b>Annonce urgente : l'écran n'affiche que « ${esc(cTitle(urg[0][0]))} ».</b><button class="btn" id="cendurg">Terminer</button></div>` : ''}
-      ${sect('À valider', val, false, 'val')}
-      ${on.length ? sect('À l\'écran', on, true) : `<div class="hl hvide" style="margin-top:8px"><b>Aucun média à l'écran</b>Ajoute une image, un PDF, une vidéo ou une annonce.<br><button class="hb pri" id="hadd2" style="position:static">${ic('plus')}Ajouter un média</button></div>`}
-      ${sect('Programmés', soon, true)}
+      ${sect('À valider', val, false, 'val', 'sval')}
+      ${on.length ? sect('À l\'écran', on, true, 'num', 'son') : `<div class="hl hvide" style="margin-top:8px"><b>Aucun média à l'écran</b>Ajoute une image, un PDF, une vidéo ou une annonce.<br><button class="hb pri" id="hadd2" style="position:static">${ic('plus')}Ajouter un média</button></div>`}
+      ${sect('Programmés', soon, true, '', 'ssoon')}
       ${off.length ? `<button class="hsec" id="hoff" aria-expanded="${hOff}">${ic('chev')}En pause et terminés <b>${off.length}</b></button>${hOff ? `<div class="hl">${off.map(x => row(x, false)).join('')}</div>` : ''}` : ''}`;
     if (scrollY !== y) scrollTo(0, y);
+    if ($('hq').value) hFilter();
     if ($('hoff')) $('hoff').onclick = () => { hOff = !hOff; hallRender(); }; if ($('hadd2')) $('hadd2').onclick = () => comCreate();
     if (urg.length) $('cendurg').onclick = () => { urg.forEach(([it]) => it.active = false); touch(true); };
     const seq = on.concat(soon).map(x => x[0]);
@@ -2016,6 +2332,7 @@
       el.onclick = (e) => { if (!e.target.closest('.ac, .mth, .gr')) comEditor(it); };
       el.querySelector('.mth').onclick = () => cZoom(it); el.querySelector('.mth').title = 'Voir en grand';
       const sw = el.querySelector('.switch input'); if (sw) sw.onchange = () => { it.active = sw.checked; touch(it.urgent); cSoon(it.active ? 'À l\'écran dans la demi-minute' : 'Mis en pause', 'Annuler', cUndo); };
+      const no = el.querySelector('[data-a=no]'); if (no) no.onclick = () => cRemove(it);
       const ok = el.querySelector('[data-a=ok]'); if (ok) ok.onclick = () => { it.active = true; touch(true); cSoon('Validé : à l\'écran dans la demi-minute', 'Annuler', cUndo); };
       const more = el.querySelector('[data-a=more]'); more.onclick = () => hMenu(more, [['edit', 'Modifier', () => comEditor(it)],
         !T[it.k]?.auto && ['copy', 'Dupliquer', () => { const c = Object.assign({}, it, { _media:'-', _ref: it, _after:true }); delete c._id; delete c.row; delete c.by; comEditor(null, c); }],
@@ -2027,6 +2344,46 @@
       el.ondragover = (e) => { if (!cDrag?.it || cDrag.it === it) return; e.preventDefault(); el.classList.toggle('bot', bot(e)); el.classList.toggle('top', !bot(e)); }; el.ondragleave = (e) => { if (!el.contains(e.relatedTarget)) el.classList.remove('top', 'bot'); };
       el.ondrop = (e) => { if (!cDrag?.it) return; e.preventDefault(); const d = cDrag.it; cDrag = null; el.classList.remove('top', 'bot'); if (d !== it) cReorder(d, it, bot(e)); };
     });
+  }
+  const ALLC = 'linear-gradient(180deg,#f9b000 0 25%,#0069b4 0 50%,#e6007e 0 75%,#95c11f 0)';
+  const hColor = (k) => k === 'LYCEES' ? 'linear-gradient(180deg,#f9b000 0 50%,#0069b4 0)' : k === 'ETAB' || k === 'SELF' ? ALLC : TVC[k];
+  // ---------- Vue d'ensemble : les quatre écrans d'un coup d'œil (communication, gestionnaire) ----------
+  function hRows(k, grp) {
+    const own = !grp && k === HALL && !cGroup;
+    const L = own ? items.filter(x => x.k !== 'Thème')
+      : cCache[k] ? cCache[k].rows.map(r => Object.assign({ k: typeKey(r.type, r.url) }, r, { sector: sectorOf(r.sector) || k })).filter(x => x.k !== 'Thème') : null;
+    if (L && !own) for (const a of ['Anniversaires', 'Vie scolaire']) if ((a !== 'Anniversaires' || k === 'LP' || k === 'LEGT') && (a !== 'Vie scolaire' || VS_CODE[k]) && !L.some(x => x.k === a)) L.push({ k: a, type: a, title: a === 'Vie scolaire' ? 'Merci de passer à la vie scolaire' : '', active: true, sector: k });
+    return L && grp ? L.filter(r => r.sector === GROUPS[grp].s) : L;
+  }
+  function hOverview() {
+    clearInterval(hScrT); $('hhero').hidden = true; $('hfind').hidden = true;
+    $('hname').textContent = 'Gestion des écrans'; document.title = 'Vue d\'ensemble – gestion';
+    const card = (k, grp) => { const L = hRows(grp ? 'LP' : k, grp), name = grp ? GROUPS[grp].l : HALLS[k].replace('Self', 'Selfs'), sub = grp ? GROUPS[grp].d : SECT[k];
+      if (!L) return `<div class="hov" style="--hc:${hColor(grp || k)}"><span class="hovscr"><span class="spin"></span></span><span class="hovb"><span class="hovk">${esc(sub)}</span><b>${esc(name)}</b></span></div>`;
+      const on = L.filter(x => status(x).f === 'live'), val = L.filter(r => !r.active && r.by), soon = L.filter(x => status(x).f === 'soon'), first = on[0];
+      return `<button class="hov" data-k="${k}" data-g="${grp || ''}" style="--hc:${hColor(grp || k)}"><span class="hovscr">${first ? cThumb({ type: first.k, title: first.title, text: first.text, url: first.url }) : '<span class="hscrempty">☀️ Météo</span>'}${on.length ? '<span class="hlivebadge"><i></i>En ce moment</span>' : ''}</span>
+        <span class="hovb"><span class="hovk">${esc(sub)}</span><b>${esc(name)}</b><span class="hovn"><span><b>${on.length}</b> à l'écran</span>${soon.length ? `<span><b>${soon.length}</b> programmé${soon.length > 1 ? 's' : ''}</span>` : ''}${val.length ? `<span class="w"><b>${val.length}</b> à valider</span>` : ''}</span></span></button>`; };
+    const halls = cMine(), pend = [];
+    halls.forEach(k => (hRows(k) || []).forEach(r => { r = Object.assign({}, r, { type: r.k }); if (!r.active && r.by && !pend.some(p => p.r.title === r.title && p.r.by === r.by && p.r.text === r.text)) pend.push({ k, r }); }));
+    $('cplan').innerHTML = `<div class="hovhead"><div><div class="hkick" style="--hc:${ALLC}">${ROLE === 'all' ? 'Tous les écrans' : 'Mes écrans'}</div><h2>Vue d'ensemble</h2></div><button class="hb pri" id="hovadd">${ic('plus')}Ajouter un média</button></div>
+      ${pend.length ? `<h3 class="hsec">À valider <b>${pend.length}</b></h3><div class="hl val">${pend.map(({ k, r }) => `<div class="hr nomove hovp" data-k="${k}"><span class="gr"></span><span class="hthw">${cThumb({ type: r.type, title: r.title, text: r.text, url: r.url })}</span><div class="tx"><b>${esc(cTitle(r))}</b><small>${esc(['proposé par ' + r.by, r.sector === ETAB ? 'tous les écrans' : hallsOf(r.sector).map(x => HALLS[x].replace('Self', 'Selfs')).join(', ')].join(' · '))}</small></div><div class="ac"><button class="hb sm">Voir et valider</button></div></div>`).join('')}</div>` : ''}
+      <h3 class="hsec">Écrans</h3><div class="hovg">${halls.map(k => card(k)).join('')}</div>
+      ${ROLE === 'all' ? `<h3 class="hsec">Diapos communes</h3><div class="hovg two">${Object.keys(GROUPS).map(g => card('LP', g)).join('')}</div>` : ''}`;
+    $('hovadd').onclick = () => { hOver = false; hallRender(); comCreate(); };
+    $('cplan').querySelectorAll('.hov[data-k], .hovp').forEach(el => el.onclick = async () => { const k = el.dataset.k, g = el.dataset.g || ''; hOver = false;
+      if (k === HALL && g === cGroup) hallRender(); else await cGo(k, g); scrollTo(0, 0); if (el.classList.contains('hovp')) setTimeout(() => $('sval')?.scrollIntoView({ behavior: 'smooth' }), 150); });
+  }
+  // L'aperçu de l'écran, en haut à droite : les médias à l'écran défilent comme sur la TV (en accéléré)
+  let hScrT = 0, hScrN = 0;
+  function hScreen(list) {
+    clearInterval(hScrT); const box = $('hscrin'), cap = $('hscrcap'); if (!box) return;
+    const show = () => { if (!$('hscrin')) return clearInterval(hScrT); if (!list.length) { box.innerHTML = '<span class="hscrempty">☀️ Météo</span>'; cap.textContent = 'Rien à l\'écran'; return; }
+      const it = list[hScrN++ % list.length]; box.innerHTML = cThumb({ type: it.k, title: it.title, text: it.text, url: it.url, urgent: it.urgent }); cap.textContent = cTitle(it); };
+    hScrN = 0; show(); if (list.length > 1 && !matchMedia('(prefers-reduced-motion:reduce)').matches) hScrT = setInterval(show, 3500);
+  }
+  function hFilter() {
+    const q = norm($('hq').value.trim());
+    document.querySelectorAll('#cplan .hr').forEach(el => { const it = items[+el.dataset.i]; el.hidden = !!q && !norm([cTitle(it), it.text, it.k, it.by].join(' ')).includes(q); });
   }
   // La médiathèque : on clique sur un média pour le diffuser
   function hLib() {
@@ -2093,9 +2450,10 @@
 
   // ---------- Démarrage ----------
   function start() {
-    if (UI && DEMO) CODE = CODE || 'demo';
+    if (UI && DEMO && P.get('compte') !== '1' && P.get('inscription') !== '1') CODE = CODE || 'demo';
     if (!API) return viewSetup();
     if (MODE === 'propose') return viewPropose();
+    if (P.get('inscription') === '1' && !CODE) return viewSignup();
     if (!CODE) return viewLogin();
     viewAdmin();
   }

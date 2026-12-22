@@ -26,6 +26,7 @@
   header h1 { margin:0; font-size:18px; font-weight:800; flex:1; }
   header .stripe { height:4px; background:linear-gradient(90deg,var(--magenta) 0 25%,var(--jaune) 25% 50%,var(--vert) 50% 75%,var(--bleu) 75%); }
   header a { color:#fff; opacity:.8; font-size:14px; }
+  .inst option { color:#1d1d2b; }
   .inst { background:rgba(255,255,255,.14); color:#fff; border:0; border-radius:10px; padding:7px 11px; cursor:pointer; font-size:14px; }
   main { max-width:760px; margin:0 auto; padding:20px 16px 60px; }
   .card { background:#fff; border-radius:16px; box-shadow:0 0 0 1px var(--line); padding:20px; margin-bottom:16px; }
@@ -65,10 +66,47 @@
   .warn { margin-top:12px; padding:10px 14px; border-radius:12px; background:#fff4e0; color:#7a4b00; }
   .toast.ok { background:#1f7a37; }
   .toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:#b3261e; color:#fff; padding:10px 18px; border-radius:12px; max-width:calc(100% - 24px); }
+  /* ---------- Connexion, inscription, mot de passe ---------- */
+  body.auth { background:radial-gradient(1200px 600px at 50% -10%, #eef1fb 0, #f6f7f9 60%) fixed; -webkit-font-smoothing:antialiased; }
+  body.auth > header { display:none; } body.auth main { max-width:none; padding:0; }
+  .aw { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:28px 16px; box-sizing:border-box; }
+  .abox { width:100%; max-width:400px; background:#fff; border:1px solid #e7e9ee; border-radius:20px; padding:30px 28px 24px; box-shadow:0 1px 2px rgba(16,24,40,.04), 0 12px 32px -12px rgba(16,24,40,.14); box-sizing:border-box; animation:ain .25s ease-out; }
+  .abox.wide { max-width:480px; }
+  @keyframes ain { from { transform:translateY(6px); } }
+  .alogo { width:40px; height:40px; border-radius:11px; margin:0 auto 14px; background:conic-gradient(#f9b000 0 25%,#0069b4 0 50%,#e6007e 0 75%,#95c11f 0); box-shadow:inset 0 0 0 7px #fff, 0 0 0 1px #e7e9ee; }
+  .abox h2 { font-size:22px; font-weight:700; letter-spacing:-.01em; text-align:center; margin:0 0 4px; color:#1d1d2b; }
+  .abox .asub { text-align:center; color:#667085; font-size:14.5px; margin:0 0 22px; line-height:1.45; }
+  .af { display:block; margin-bottom:14px; }
+  .af > span { display:block; font-size:13.5px; font-weight:600; color:#344054; margin-bottom:6px; }
+  .af small { display:block; color:#98a2b3; font-size:12.5px; margin-top:5px; }
+  .ain { position:relative; }
+  .ain input { width:100%; box-sizing:border-box; height:46px; border:1px solid #d0d5dd; border-radius:11px; padding:0 14px; font-size:16px; background:#fff; color:#1d1d2b; transition:border-color .15s, box-shadow .15s; }
+  .ain input:focus { outline:none; border-color:#2d6cdf; box-shadow:0 0 0 4px rgba(45,108,223,.14); }
+  .ain input[type=password], .ain input.pw { padding-right:46px; }
+  .aeye { position:absolute; right:4px; top:4px; width:38px; height:38px; border:0; background:none; border-radius:8px; cursor:pointer; color:#98a2b3; display:flex; align-items:center; justify-content:center; }
+  .aeye:hover { color:#475467; background:#f2f4f7; } .aeye svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .acaps { color:#b54708; font-size:12.5px; margin-top:5px; display:none; } .acaps.on { display:block; }
+  .aerr { color:#b42318; background:#fef3f2; border-radius:10px; font-size:14px; padding:9px 12px; margin:2px 0 12px; display:none; } .aerr.on { display:block; }
+  .ago { width:100%; height:46px; border:0; border-radius:11px; background:#1d1d2b; color:#fff; font-size:15.5px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; margin-top:6px; transition:background .15s, transform .05s; }
+  .ago:hover { background:#000; } .ago:active { transform:scale(.99); } .ago:disabled { opacity:.6; cursor:default; }
+  .alinks { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:18px; font-size:14px; }
+  .alinks a, .alink { color:#2d6cdf; text-decoration:none; font-weight:550; background:none; border:0; padding:0; font-size:14px; cursor:pointer; } .alinks a:hover, .alink:hover { text-decoration:underline; }
+  .ahelp { text-align:center; color:#98a2b3; font-size:13px; margin-top:18px; }
+  .afoot { margin-top:18px; font-size:13px; color:#98a2b3; text-align:center; } .afoot a { color:#667085; }
+  .achk { display:flex; gap:14px; font-size:12.5px; color:#98a2b3; margin:-6px 0 12px; } .achk span::before { content:'○ '; } .achk span.ok { color:#067647; } .achk span.ok::before { content:'✓ '; }
+  .agroup { font-size:12.5px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:#98a2b3; margin:14px 0 7px; }
+  .apills { display:flex; flex-wrap:wrap; gap:7px; }
+  .apill { border:1px solid #d0d5dd; background:#fff; color:#344054; border-radius:999px; padding:8px 13px; font-size:14px; font-weight:550; cursor:pointer; display:inline-flex; align-items:center; gap:7px; transition:all .12s; }
+  .apill i { width:8px; height:8px; border-radius:50%; background:var(--c, #98a2b3); }
+  .apill[aria-pressed=true] { background:#1d1d2b; border-color:#1d1d2b; color:#fff; }
+  .aok { width:56px; height:56px; border-radius:50%; background:#ecfdf3; color:#067647; font-size:28px; display:flex; align-items:center; justify-content:center; margin:0 auto 14px; }
+  .abox .spin { border-color:rgba(255,255,255,.35); border-top-color:#fff; }
+  .modal .abox { animation:none; box-shadow:0 24px 48px -12px rgba(16,24,40,.25); }
+  @media (max-width:480px) { .abox { padding:24px 20px 20px; border-radius:18px; } .aw { justify-content:flex-start; padding-top:8vh; } }
 </style>
 </head>
 <body>
-<header><div class="in"><h1>Vie scolaire · <span id="hall">Élèves attendus</span></h1><button id="hInstall" class="inst" hidden>📥 Installer l'appli</button><a id="screen" href="./" target="_blank" rel="noopener">📺 Écran</a></div><div class="stripe"></div></header>
+<header><div class="in"><h1>Vie scolaire · <span id="hall">Élèves attendus</span></h1><a id="hGest" class="inst" hidden style="text-decoration:none">← Gestion</a><select id="hPick" class="inst" hidden aria-label="Changer de hall"></select><button id="hOut" class="inst" hidden>Se déconnecter</button><button id="hInstall" class="inst" hidden>📥 Installer l'appli</button><a id="screen" href="./" target="_blank" rel="noopener">📺 Écran</a></div><div class="stripe"></div></header>
 <main id="app"></main>
 <script>
 (() => {
@@ -80,7 +118,18 @@
   const HALL = /legt|general|japon/.test(sq) ? 'LEGT' : /college|canada/.test(sq) ? 'COLLEGE' : 'LP';
   const NAMES = { LP: 'Mexique', LEGT: 'Japon', COLLEGE: 'Canada' }, NAME = NAMES[HALL];
   const KEY = HALL === 'LP' ? 'hm-code-vs' : 'hm-code-vs-' + HALL.toLowerCase();
-  let CODE = localStorage.getItem(KEY) || '';
+  let CODE = localStorage.getItem('hm-code-moi') || localStorage.getItem(KEY) || '';
+  const keep = (c) => { if (/^j\./.test(c)) localStorage.setItem('hm-code-moi', c); else localStorage.setItem(KEY, c); };
+  const forget = () => { if (/^j\./.test(localStorage.getItem('hm-code') || '')) localStorage.removeItem('hm-code'); localStorage.removeItem('hm-code-moi'); localStorage.removeItem(KEY); CODE = ''; };
+  async function post(data) {
+    let r;
+    try { r = await fetch(API, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(data) }); }
+    catch { throw new Error('Pas de connexion avec le serveur. Réessaie dans un instant.'); }
+    const j = await r.json().catch(() => ({ ok:false, error:'Réponse inattendue du serveur.' }));
+    if (j.relogin) { forget(); setTimeout(() => login(j.error)); }
+    if (!j.ok) throw new Error(j.error || 'Erreur');
+    return j;
+  }
   if (HALL !== 'LP') {
     document.getElementById('hall').textContent = 'Hall ' + NAME;
     document.getElementById('screen').href = NAME.toLowerCase() + '/';
@@ -104,9 +153,11 @@
     try { r = await fetch(API, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action:'viesco', code: CODE, secteur: HALL }, data)) }); }
     catch { throw new Error('Pas de connexion avec le serveur. Réessaie dans un instant.'); }
     const j = await r.json().catch(() => ({ ok:false, error:'Réponse inattendue du serveur.' }));
+    if (j.relogin) { forget(); setTimeout(() => login(j.error)); }
     if (!j.ok) throw new Error(j.error || 'Erreur');
     if ((j.secteur || 'LP') !== HALL) {
       const other = NAMES[j.secteur || 'LP'] || 'Mexique';
+      if (/^j\./.test(CODE)) throw new Error(`Ton compte n'a pas accès à la vie scolaire du hall ${NAME}.`);
       throw new Error(HALL !== 'LP' && (j.secteur || 'LP') === 'LP' ? `Le script Google n'est pas encore à jour pour le hall ${NAME} (ou ce code est celui du hall Mexique).` : `Ce code est celui du hall ${other} : ouvre la page du hall ${other}.`);
     }
     return j;
@@ -227,20 +278,79 @@
   }
   function toast(m, ok) { const t = document.createElement('div'); t.className = 'toast' + (ok ? ' ok' : ''); t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 6000); }
 
+  const EYE = '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_OFF = '<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  const aField = (id, label, type, extra = '', hint = '') => `<label class="af"><span>${label}</span><div class="ain"><input id="${id}" ${type === 'password' ? 'type="password" class="pw"' : 'type="text"'} ${extra}>${type === 'password' ? `<button type="button" class="aeye" data-for="${id}" aria-label="Afficher le mot de passe">${EYE}</button>` : ''}</div>${type === 'password' ? '<div class="acaps">Majuscules activées</div>' : ''}${hint ? `<small>${hint}</small>` : ''}</label>`;
+  function aScreen(html) {
+    document.body.classList.add('auth');
+    $app.innerHTML = `<div class="aw"><form class="abox" autocomplete="on" novalidate>${html}</form><div class="afoot">Vie scolaire · Hall ${NAME}${DEMO ? ' · démo' : ''}</div></div>`;
+    const f = $app.querySelector('form');
+    f.querySelectorAll('.aeye').forEach(b => b.onclick = () => { const i = $(b.dataset.for), show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.innerHTML = show ? EYE_OFF : EYE; i.focus(); });
+    f.querySelectorAll('input.pw').forEach(i => { const c = i.closest('.af').querySelector('.acaps'); const k = (e) => c.classList.toggle('on', !!(e.getModifierState && e.getModifierState('CapsLock'))); i.addEventListener('keyup', k); i.addEventListener('keydown', k); i.addEventListener('blur', () => c.classList.remove('on')); });
+    return f;
+  }
+  const aErr = (f, msg) => { const e = f.querySelector('.aerr'); e.textContent = msg || ''; e.classList.toggle('on', !!msg); };
+  async function busyBtn(b, fn) { const o = b.innerHTML; b.disabled = true; b.innerHTML = '<span class="spin"></span> ' + o; try { return await fn(); } finally { b.disabled = false; b.innerHTML = o; } }
+  function ready(j) { document.body.classList.remove('auth'); names = j.names; main(); }
   function login(msg) {
-    $app.innerHTML = `<form class="card" style="max-width:420px;margin:30px auto">
-      <h2>Connexion</h2><p class="muted">${DEMO ? 'Démo : tape n\'importe quel code.' : 'Le code de la vie scolaire.'}</p>
-      <input class="t" id="c" type="password" autocomplete="current-password" autofocus>
-      <div class="err">${esc(msg || '')}</div>
-      <button class="btn primary" style="margin-top:14px">Entrer</button></form>`;
-    $app.querySelector('form').onsubmit = async (e) => {
-      e.preventDefault(); CODE = $('c').value.trim();
-      try { const j = await api({}); localStorage.setItem(KEY, CODE); names = j.names; main(); }
-      catch (err) { login(err.message); }
-    };
+    $('hOut').hidden = true;
+    const f = aScreen(`<div class="alogo"></div><h2>Vie scolaire</h2><p class="asub">Hall ${NAME} · élèves attendus et passage self</p>
+      ${aField('ident', 'Identifiant', 'text', 'autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="nom.p (ex. morin.g)"', 'Tu as encore l\'ancien code ? Laisse ce champ vide.')}
+      ${aField('c', 'Mot de passe', 'password', 'autocomplete="current-password"')}
+      <div class="aerr" role="alert"></div>
+      <button class="ago">Se connecter</button>
+      <div class="alinks"><a href="admin.html?inscription=1&demande=${encodeURIComponent('Vie scolaire ' + NAME)}${DEMO ? '&demo=1' : ''}">Créer mon compte</a><a href="./${NAME.toLowerCase()}/" target="_blank" rel="noopener">Voir l'écran</a></div>
+      <p class="ahelp">Mot de passe oublié ? Demande à Guillaume de le réinitialiser.</p>`);
+    aErr(f, msg); $('ident').value = localStorage.getItem('hm-ident') || ''; ($('ident').value ? $('c') : $('ident')).focus();
+    f.onsubmit = (e) => { e.preventDefault(); aErr(f);
+      const ident = $('ident').value.trim(), pass = $('c').value;
+      if (!pass) return aErr(f, ident ? 'Écris ton mot de passe.' : 'Écris ton identifiant et ton mot de passe.');
+      busyBtn(f.querySelector('.ago'), async () => {
+        try {
+          if (!ident || DEMO) { CODE = ident ? 'j.demo' : pass.trim(); const j = await api({}); keep(CODE); return ready(j); }
+          const j = await post({ action: 'connexion', ident, pass });
+          if (j.vs) localStorage.setItem('hm-droits', JSON.stringify({ halls: j.halls || [], vs: j.vs }));
+          localStorage.setItem('hm-ident', ident);
+          if (j.changer) return newPw(ident, pass, j.nom);
+          if (goOther(j)) return;
+          CODE = j.jeton; const k = await api({}); keep(CODE); ready(k);
+        } catch (err) { if (/^j\./.test(CODE)) forget(); aErr(f, err.message); $('c').value = ''; $('c').focus(); }
+      }); };
+  }
+  function newPw(ident, pass, nom) {
+    const f = aScreen(`<h2>Bienvenue${nom ? ' ' + esc(nom.split(' ')[0]) : ''} !</h2><p class="asub">Choisis ton mot de passe. Le provisoire ne servira plus.</p>
+      <input type="hidden" autocomplete="username" value="${esc(ident)}">
+      ${aField('p1', 'Nouveau mot de passe', 'password', 'autocomplete="new-password"')}
+      <div class="achk"><span id="k8">8 caractères</span></div>
+      ${aField('p2', 'Confirme le mot de passe', 'password', 'autocomplete="new-password"')}
+      <div class="aerr" role="alert"></div><button class="ago">Enregistrer</button>`);
+    $('p1').focus(); $('p1').oninput = () => $('k8').classList.toggle('ok', $('p1').value.length >= 8);
+    f.onsubmit = (e) => { e.preventDefault(); aErr(f);
+      if ($('p1').value.length < 8) return aErr(f, 'Au moins 8 caractères.');
+      if ($('p1').value !== $('p2').value) return aErr(f, 'Les deux mots de passe sont différents.');
+      busyBtn(f.querySelector('.ago'), async () => {
+        try { const j = await post({ action: 'motdepasse', ident, pass, nouveau: $('p1').value }); if (goOther(j)) return; CODE = j.jeton; const k = await api({}); keep(CODE); ready(k); }
+        catch (err) { aErr(f, err.message); }
+      }); };
   }
 
+  function goOther(j) {
+    if (!j.vs || !j.vs.length || j.vs.includes(HALL)) return false;
+    localStorage.setItem('hm-code-moi', j.jeton);
+    location.replace('?secteur=' + j.vs[0].toLowerCase() + (DEMO ? '&demo=1' : '')); return true;
+  }
+
+
+
+  function nav() {
+    let d = {}; try { d = JSON.parse(localStorage.getItem('hm-droits') || '{}'); } catch {}
+    const g = $('hGest'), p = $('hPick'), vs = (d.vs || []).filter(k => NAMES[k]);
+    if ((d.halls || []).length) { g.hidden = false; g.href = 'admin.html?secteur=' + ((d.halls.includes(HALL) ? HALL : d.halls[0]) || 'LP').toLowerCase() + (DEMO ? '&demo=1' : ''); }
+    if (vs.length > 1) { p.hidden = false; p.innerHTML = vs.map(k => `<option value="${k}"${k === HALL ? ' selected' : ''}>Hall ${NAMES[k]}</option>`).join(''); p.onchange = () => location.replace('?secteur=' + p.value.toLowerCase() + (DEMO ? '&demo=1' : '')); }
+  }
   function main() {
+    nav();
+    const ho = $('hOut'); ho.hidden = false; ho.onclick = async () => { if (/^j\./.test(CODE) && !DEMO) await post({ action: 'deconnexion', code: CODE }).catch(() => {}); forget(); localStorage.removeItem('hm-droits'); ho.hidden = true; $('hGest').hidden = $('hPick').hidden = true; login(); };
     $app.innerHTML = `
       <div class="card">
         <h2>Merci de passer à la vie scolaire</h2>
@@ -311,7 +421,7 @@
     };
   })();   // si un collègue modifie la liste sur un autre poste
 
-  if (!CODE) login(); else api({}).then(j => { names = j.names; main(); }).catch(err => login(/code|script/i.test(err.message) ? err.message : ''));
+  if (!CODE) login(); else api({}).then(j => ready(j)).catch(err => login(/code|script/i.test(err.message) ? err.message : ''));
 })();
 </script>
 </body>
