@@ -415,6 +415,12 @@
 
   .hastuce { margin:10px 0 0; font-size:14.5px; color:var(--ink); font-weight:650; }
   @media (hover:none) { .hastuce { display:none; } }
+
+  /* tri : l'aperçu remplace le bouton Voir l'écran sur ordinateur */
+  @media (min-width:641px) { #hlive { display:none; } }
+  .hscr { cursor:zoom-in; }
+  #hst { display:none !important; }
+  .hhero .hacts { margin-top:14px; }
   /* ---------- Connexion, inscription, mot de passe ---------- */
   body.auth { background:radial-gradient(1200px 600px at 50% -10%, #eef1fb 0, #f6f7f9 60%) fixed; -webkit-font-smoothing:antialiased; }
   body.auth > header { display:none; }
@@ -1704,7 +1710,7 @@
       });
     }
     root.querySelectorAll('select.t').forEach(x => x.addEventListener('change', () => { readForm(root, d); preview(root.querySelector('.pv'), d); }));
-    let tm; root.querySelectorAll('input.t, textarea.t, #fText').forEach(inp => inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { readForm(root, d); preview(root.querySelector('.pv'), d); }, inp.id === 'fUrl' ? 600 : 150); }));
+    let tm; root.querySelectorAll('input.t, textarea.t, #fText').forEach(inp => inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { if (!root.isConnected) return; readForm(root, d); preview(root.querySelector('.pv'), d); }, inp.id === 'fUrl' ? 600 : 150); }));
     const ds = root.querySelector('#dropSelf'), fs = root.querySelector('#fileSelf');
     if (ds) {
       const take = async (files) => {
@@ -2181,7 +2187,7 @@
       root.innerHTML = `<div class="modal"><div class="box cedit"><form class="form" autocomplete="off">
         <h2>${d.urgent && isNew ? '🚨 Média prioritaire' : batch.length ? `${batch.length + 1} médias à diffuser` : isNew ? 'Diffuser ce média' : esc(cTitle(d))}</h2>${d.by ? `<p class="muted" style="margin:0">Proposé par ${esc(d.by)}</p>` : ''}
         <div id="ce">${fieldsHTML(d, false)}</div><div class="err" id="fErr"></div>
-        <div class="foot"><button type="button" class="btn ghost" id="cancel">Annuler</button><span class="sp"></span>${!isNew && !T[d.k].auto ? '<button type="button" class="btn" id="cdup">⧉ Dupliquer</button>' : ''}${isNew && !from && arch ? '<button type="button" class="btn" id="only">Garder pour plus tard</button>' : ''}<button class="btn ${isNew ? 'green' : 'primary'}">${isNew ? '▶ Diffuser' : 'Enregistrer'}</button></div></form>
+        <div class="foot"><button type="button" class="btn ghost" id="cancel">Annuler</button><span class="sp"></span>${isNew && !from && arch ? '<button type="button" class="btn" id="only">Garder pour plus tard</button>' : ''}<button class="btn ${isNew ? 'green' : 'primary'}">${isNew ? '▶ Diffuser' : 'Enregistrer'}</button></div></form>
         <div class="side"><div><b>Aperçu</b><div class="pv" style="margin-top:10px"></div><p class="hint" style="margin-top:12px">${batch.length ? 'Le premier média est montré ici. Les réglages valent pour tous.' : ''}</p></div></div></div></div>`;
       const E = $('ce'), q = (s) => E.querySelector(s), block = (n, t) => { const b = h(`<div class="st"><h3><i>${n}</i>${t}</h3></div>`); return b; }, fold = (t, open) => h(`<details${open ? ' open' : ''}><summary>${t}</summary></details>`);
       // Mêmes champs que la gestion, regroupés en trois étapes
@@ -2199,14 +2205,13 @@
       if (urgc) { if (d.urgent) s1.append(urgc); else { const x = h('<div hidden></div>'); x.append(urgc); s1.append(x); } }
       if (batch.length) s1.hidden = true;
       if (scr) s2.append(scr); else s2.hidden = true;
-      const mon = monday(today()), Q = [['En continu', '', ''], ['Aujourd\'hui', today(), today()], ['Cette semaine', today(), addDay(mon, 4) < today() ? addDay(mon, 6) : addDay(mon, 4)], ['Semaine prochaine', addDay(mon, 7), addDay(mon, 11)], ['2 semaines', today(), addDay(today(), 13)],
+      const mon = monday(today()), Q = [['En continu', '', ''], ['Cette semaine', today(), addDay(mon, 4) < today() ? addDay(mon, 6) : addDay(mon, 4)], ['2 semaines', today(), addDay(today(), 13)],
         ['Ce mois-ci', today(), (() => { const [y, m] = today().split('-').map(Number); return today().slice(0, 8) + String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0'); })()]];
       const cur = pick ? -1 : Q.findIndex(x => x[1] === (d.start || '') && x[2] === (d.end || ''));
       const qs = h(`<div class="scr" style="margin-top:10px">${Q.map((x, i) => `<button type="button" data-q="${i}" class="${i === cur ? 'on' : ''}">${x[0]}</button>`).join('')}<button type="button" data-q="x" class="${cur < 0 ? 'on' : ''}">Choisir les dates</button></div>`);
       const [du, ds, de] = dates.children; du.querySelector('label').innerHTML = 'Durée à chaque passage <span class="muted">(secondes)</span>'; ds.querySelector('label').textContent = 'Du'; de.querySelector('label').textContent = 'Au';
       const dd = h('<div class="row2"></div>'); dd.append(ds, de); dd.hidden = cur >= 0; s3.append(qs, dd);
-      if (slot) { const f = fold('Seulement certains jours ou certaines heures', !!slotText(d)); slot.style.marginTop = '8px'; slot.querySelector('b').textContent = '🗓️ Jours et heures'; f.append(slot); s3.append(f); }
-      s3.append(du);
+      { const f = fold(slot ? 'Plus de réglages : jours, heures, durée' : 'Plus de réglages : durée', !!(slot && slotText(d))); if (slot) { slot.style.marginTop = '8px'; slot.querySelector('b').textContent = '🗓️ Jours et heures'; f.append(slot); } du.style.marginTop = '10px'; f.append(du); s3.append(f); }
       E.replaceChildren(E.querySelector('.types') || '', s1, s2, s3); E.querySelector('.types')?.remove(); s1.querySelector('.types')?.remove();
       if (isNew && !from && arch) { const f = h(`<div class="st"><label class="f" for="mTheme" style="margin-top:0">📁 Dossier dans la médiathèque</label>${themeField(theme)}</div>`); E.append(f); root._th = wireTheme(f); f.querySelector('#mTheme').addEventListener('change', () => theme = root._th()); f.querySelector('#mThemeNew').addEventListener('input', () => theme = root._th()); }
       if (batch.length) { s2.querySelector('h3 i').textContent = 1; s3.querySelector('h3 i').textContent = 2; }
@@ -2271,7 +2276,7 @@
     $('cundo').onclick = cUndo; $('chelp').onclick = hHelp; meButton(); cMon = monday(today()); cLast = saved; cAt = Date.now(); cGroup = '';
     $app.replaceChildren(h(`<div>${cSole() ? '' : '<nav class="htabs" id="htabs" aria-label="Choisir l\'écran"></nav>'}
       <section class="hhero" id="hhero"><div class="hhl"><div class="hkick" id="hk"></div><div class="htop"><div><h2 id="ht"></h2><p id="hs"></p><div class="htv" id="htv"></div></div></div>
-          <div class="hstats" id="hst"></div>
+          <div class="hstats" id="hst" hidden></div>
           <div class="hacts"><button class="hb pri" id="hadd">${ic('plus')}Ajouter</button><button class="hb" id="hlib">${ic('lib')}Médiathèque</button><button class="hb" id="hlive" aria-label="Voir l'écran">${ic('eye')}<span class="lb">Voir l'écran</span></button><button class="hb ico" id="hopt" title="Plus d'options" aria-label="Plus d'options">${ic('dots')}</button></div><p class="hastuce">📎 Tu peux aussi glisser un fichier n'importe où sur la page pour l'ajouter.</p></div>
         <button class="hscr" id="hscr" aria-label="Voir l'écran en grand"><span class="hscrin" id="hscrin"></span><span class="hlivebadge"><i></i>En ce moment</span><span class="hscrcap" id="hscrcap"></span></button></section>
       <div class="hfind" id="hfind" hidden><input type="search" id="hq" placeholder="Chercher dans la liste…" aria-label="Chercher dans la liste"></div>
@@ -2340,7 +2345,7 @@
     $('hst').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const s = $(b.dataset.go); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     hScreen(on.map(x => x[0]));
     hTvDraw();
-    $('hfind').hidden = vis.length < 9; $('hq').oninput = () => hFilter();
+    $('hfind').hidden = vis.length < 15; $('hq').oninput = () => hFilter();
     const row = ([it, i], mv, num) => `<div class="hr${it.active || it.by ? '' : ' off'}${mv ? '' : ' nomove'}" data-i="${i}"${mv ? ' draggable="true"' : ''}><span class="gr" title="Glisse pour changer l'ordre">${ic('grip')}</span><span class="hthw">${cThumb({ type: it.k, title: it.title, text: it.text, url: it.url, urgent: it.urgent })}${num ? `<span class="hnum" title="Ordre de passage">${num}</span>` : ''}</span>
       <div class="tx"><b>${esc(cTitle(it))}</b><small>${esc([!it.active && it.by ? 'proposé par ' + it.by : it.k === cTitle(it) ? '' : it.k, it.dur ? fmtDur(Number(it.dur)) : it.k === 'Vidéo' ? 'jusqu\'à la fin' : '15 s', ...hWhen(it)].filter(Boolean).join(' · '))}</small></div>
       <div class="ac">${!it.active && it.by ? '<button class="hb sm no" data-a="no">Refuser</button><button class="hb pri sm" data-a="ok">' + ic('check') + 'Valider</button>' : `<label class="switch" title="${it.active ? 'Mettre en pause' : 'Diffuser'}"><input type="checkbox" aria-label="Diffuser ${esc(cTitle(it))}" ${it.active ? 'checked' : ''}><span></span></label>`}<button class="hm" data-a="more" title="Plus d'actions" aria-label="Plus d'actions pour ${esc(cTitle(it))}" aria-haspopup="menu">${ic('dots')}</button></div></div>`;
